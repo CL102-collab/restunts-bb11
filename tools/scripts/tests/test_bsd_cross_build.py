@@ -151,6 +151,8 @@ class BsdCrossToolchainTests(unittest.TestCase):
                 linker_flags = "-fuse-ld=" + sys.executable
                 if target == "netbsd-armv7":
                     linker_flags += " -Wl,-m,armelf"
+                elif target == "netbsd-riscv64":
+                    linker_flags += " -Wl,--threads=1"
                 self.assertEqual(lines[9], linker_flags)
                 if not (system == "NetBSD" and version == "10.2"):
                     self.assertEqual(lines[10:12], [lines[9]] * 2)

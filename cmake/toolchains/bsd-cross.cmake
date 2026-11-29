@@ -121,6 +121,9 @@ foreach(kind EXE SHARED MODULE)
         # Clang names GNU's NetBSD-specific emulation, which LLD does not
         # implement. ARM ELF plus the release startup objects preserve its ABI.
         string(APPEND CMAKE_${kind}_LINKER_FLAGS_INIT " -Wl,-m,armelf")
+    elseif(RESTUNTS_BSD_TARGET STREQUAL "netbsd-riscv64")
+        # NetBSD 11's LLD can crash in libpthread when linking this target.
+        string(APPEND CMAKE_${kind}_LINKER_FLAGS_INIT " -Wl,--threads=1")
     endif()
 endforeach()
 if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD" AND CMAKE_SYSTEM_VERSION VERSION_LESS 11)
