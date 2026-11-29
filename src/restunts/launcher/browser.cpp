@@ -154,6 +154,14 @@ static wxFileName browser_portal_file(const wxFileName &editor, const wxString &
 legacy_int launcher_open_web_browser(const wxFileName &editor, const wxExecuteEnv &environment,
 									 wxString *error)
 {
+	if (browser_variable(environment, "FLATPAK_ID") == "com.recomplauncher.RecompLauncher") {
+		// The sandbox's xdg-open hands the local file to the host browser through the portal.
+		wxString opener;
+		if (wxFindFileInPath(&opener, browser_variable(environment, "PATH"), "xdg-open") &&
+			browser_execute({opener, editor.GetFullPath()}, environment)) {
+			return 1;
+		}
+	}
 	wxFileName desktop;
 	for (const auto query : BROWSER_QUERIES) {
 		wxArrayString output, errors;

@@ -550,6 +550,10 @@ else()
     target_compile_definitions(restunts PRIVATE RESTUNTS_FULL)
 endif()
 target_link_libraries(restunts PRIVATE restunts_game)
+if(CMAKE_SYSTEM_NAME MATCHES "^(Windows|Linux|Darwin)$")
+    target_sources(restunts PRIVATE ${platform}/recomplauncher.c)
+    target_compile_definitions(restunts PRIVATE RESTUNTS_RECOMPLAUNCHER)
+endif()
 if(ANDROID AND TARGET mt32emu)
     # JNI exports have no static call sites; retain their object in libmain.
     target_sources(restunts PRIVATE ${platform}/mt32_roms_jni.cpp)
@@ -1183,6 +1187,13 @@ if(RESTUNTS_BUILD_TESTS)
             WORKING_DIRECTORY "${command_line_test_directory}"
             ENVIRONMENT "SDL_VIDEODRIVER=restunts-invalid-driver;SDL_AUDIODRIVER=restunts-invalid-driver"
             TIMEOUT 10)
+        if(CMAKE_SYSTEM_NAME MATCHES "^(Windows|Linux|Darwin)$"
+                AND EXISTS "${CMAKE_SOURCE_DIR}/stunts/MISC.PRE")
+            add_test(NAME recomplauncher-setup COMMAND "${restunts_test_python}"
+                "${CMAKE_SOURCE_DIR}/tools/scripts/test-recomplauncher.py"
+                "$<TARGET_FILE:restunts>" "${CMAKE_SOURCE_DIR}")
+            set_tests_properties(recomplauncher-setup PROPERTIES TIMEOUT 20)
+        endif()
         if(TARGET genghost)
             add_test(NAME genghost-help COMMAND genghost
                 --data-dir "${command_line_test_directory}/missing" --help)

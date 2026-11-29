@@ -1,5 +1,7 @@
 # Chocolate Stunts
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 Website: https://commonloon102.github.io/restunts-bb11/
 
 Vanilla, Chocolate and SDL port for Stunts 1.1 (Brøderbund).
@@ -17,6 +19,11 @@ Go to the website and find them at the downloads section:
 https://commonloon102.github.io/restunts-bb11/#downloads
 
 You will need to provide the **game files** yourself, they are **not included** in the downloads.
+
+For desktop play, open the startup window or RecompLauncher Easy Setup and
+choose your extracted Brøderbund Stunts 1.1 game folder (February 12, 1991).
+See [RecompLauncher setup](docs/launcher.md#recomplauncher) for import and
+save locations.
 
 All packages were created by GitHub CI and released as an immutable release directly from the pipeline, so it is guaranteed that the binaries are built directly from the source available on GitHub.
 

@@ -406,21 +406,21 @@ The launcher also accepts the build directory with `--runtime-dir`.
 
 The **PR validation** and **Release** workflows build one Universal package for
 Apple Silicon and Intel, targeting macOS 11.0 or newer. The
-`packages-macos-universal` artifact contains `restunts-macos-universal.tar.gz`,
+`packages-macos-universal` artifact contains `restunts-macos-universal.zip`,
 which preserves executable permissions. CI runs game tests on native Linux
 and/or 16-bit DOS; the macOS job builds and checks package contents.
 
 #### macOS: running an already compiled package
 
 No compiler, Homebrew, CMake, or separate SDL installation is needed for the
-default runtime package. Download `restunts-macos-universal.tar.gz` from a
+default runtime package. Download `restunts-macos-universal.zip` from a
 release for either Apple Silicon or Intel. When downloading the
 `packages-macos-universal` CI artifact instead, unzip its outer GitHub Actions
 archive first. Extract the runtime archive to a writable folder:
 
 ```sh
 mkdir -p "$HOME/Games/restunts"
-tar -xzf "$HOME/Downloads/restunts-macos-universal.tar.gz" -C "$HOME/Games/restunts"
+unzip "$HOME/Downloads/restunts-macos-universal.zip" -d "$HOME/Games/restunts"
 ```
 
 Keep the entire extracted package together, including `bin/`, `lib/`, `share/`,

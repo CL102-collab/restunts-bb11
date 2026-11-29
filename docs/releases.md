@@ -44,7 +44,7 @@ archives and a SHA-256 sidecar for each archive:
 | `restunts-netbsd-x86-no-sse2.tar.gz` | 32-bit x86 without SSE2, NetBSD 10.2 |
 | `restunts-haiku-x64.tar.gz` | x86_64, Haiku R1/beta6 |
 | `restunts-haiku-x86.tar.gz` | 32-bit x86 with SSE2, modern GCC ABI, Haiku R1/beta6 |
-| `restunts-macos-universal.tar.gz` | Intel and Apple Silicon, macOS 11.0+ |
+| `restunts-macos-universal.zip` | Intel and Apple Silicon, macOS 11.0+ |
 | `restunts-browser.zip` | Serial HTML/WebAssembly for direct offline play |
 | `restunts-browser-threaded.zip` | Threaded HTML/WebAssembly with Windows 11, Linux, and macOS local launchers |
 | `restunts-templeos.zip` | Native HolyC port and RedSea installation CD for stock TempleOS 5.03 |
@@ -79,6 +79,9 @@ That target uses a GTK 2 launcher because the repository does not provide GTK 3;
 other ordinary Linux/BSD packages use GTK 3. AppImages bundle GTK 2.
 
 ## Package contents
+
+Each archive includes `recomplauncher.json` at its root. AppImages
+also include the RecompLauncher manifest at the AppDir root.
 
 Supply your own original Broderbund Stunts 1.1 game files. None of those files
 are distributed in these archives. Enhanced opponent portraits and skyboxes

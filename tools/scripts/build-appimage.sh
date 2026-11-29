@@ -83,6 +83,7 @@ if [[ -n "$custom_runtime_arch" ]]; then
 fi
 metadata_dir="$repo_dir/tools/appimage"
 install -m 0755 "$metadata_dir/AppRun" "$appdir/AppRun"
+install -m 0644 "$repo_dir/recomplauncher.json" "$appdir/recomplauncher.json"
 install -m 0644 "$metadata_dir/restunts.desktop" "$appdir/restunts.desktop"
 install -Dm 0644 "$metadata_dir/restunts.desktop" "$appdir/usr/share/applications/restunts.desktop"
 install -m 0644 "$metadata_dir/restunts.png" "$appdir/restunts.png"

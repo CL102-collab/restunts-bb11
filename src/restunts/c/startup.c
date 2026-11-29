@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdarg.h>
 #ifdef RESTUNTS_SDL3
+#include <stdlib.h>
 #include "renderer/settings.h"
 #include "hires/widescreen.h"
 #ifndef __DJGPP__
@@ -352,7 +353,12 @@ static void startup_parse_options(legacy_s16 argc, legacy_s8 *argv[],
 	options->multi_core_specified = 0;
 #endif
 #ifdef STARTUP_FULLSCREEN_PREFIX
-	options->fullscreen_enabled = SDL3_STARTUP_FULLSCREEN_OFF;
+	const legacy_char *managed = getenv("RECOMPLAUNCHER");
+	const legacy_char *mode = getenv("RECOMPLAUNCHER_MODE");
+	options->fullscreen_enabled = managed != NULL && strcmp(managed, "1") == 0 && mode != NULL &&
+										  strcmp(mode, "bigpicture") == 0
+									  ? SDL3_STARTUP_FULLSCREEN_ON
+									  : SDL3_STARTUP_FULLSCREEN_OFF;
 	options->fullscreen_specified = 0;
 #endif
 #ifdef STARTUP_INPUT_METHOD_PREFIX

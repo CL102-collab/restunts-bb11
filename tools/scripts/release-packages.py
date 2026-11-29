@@ -31,6 +31,8 @@ CAR_ARCHIVE_LOCAL_SIGNATURE = b"PK\x03\x04"
 MANIFEST = "PACKAGE-MANIFEST.json"
 MANIFEST_VERSION = 1
 README = "README-PACKAGE.txt"
+RECOMPLAUNCHER = "recomplauncher.json"
+GENERATED_PACKAGE_FILES = {README, RECOMPLAUNCHER}
 DOS_EXECUTABLES = ("restunts", "restunto", "repldump", "repldumo", "pixldump", "pixldumo")
 DOS32_EXECUTABLES = ("restunts", "repldump", "pixldump")
 NATIVE_EXECUTABLES = (*DOS32_EXECUTABLES, "genghost", "restunts-launcher", "genghost-gui")
@@ -81,7 +83,7 @@ TARGETS = {
     "windows-x86": ".zip",
     "windows-x86-no-sse2": ".zip",
     "windows-x64": ".zip",
-    "macos-universal": ".tar.gz",
+    "macos-universal": ".zip",
     "browser": ".zip",
     "browser-threaded": ".zip",
     "templeos": ".zip",
@@ -649,7 +651,7 @@ def validate_android_genghost_apk(target, content):
 
 
 def required_files(target):
-    required = {README} | optional_music_files(target)
+    required = GENERATED_PACKAGE_FILES | optional_music_files(target)
     if target in SDL3_TARGETS:
         required.add(track_editor_path(target))
         document_directory = "" if target in BROWSER_TARGETS else "share/docs/restunts/"
@@ -774,6 +776,8 @@ def validate_contents(target, files, modes):
         required |= browser_audio_relink_archives(target, files)
     missing = required - files.keys()
     require(not missing, f"{target}: missing packaged files: {', '.join(sorted(missing))}")
+    require(files[RECOMPLAUNCHER] == (ROOT / RECOMPLAUNCHER).read_bytes(),
+            f"{target}: {RECOMPLAUNCHER} differs from source")
     for name, content in files.items():
         path = checked_path(name)
         require(content, f"Empty package file: {name}")
@@ -791,7 +795,8 @@ def validate_contents(target, files, modes):
     validate_custom_resources(files, custom_track_source, "track")
     validate_windows_gui_audits(target, files)
     if target == "templeos":
-        validate_templeos_package({name: content for name, content in files.items() if name != README})
+        validate_templeos_package({name: content for name, content in files.items()
+                                  if name not in GENERATED_PACKAGE_FILES})
     if target == "amiga-m68k":
         require(files["README.md"] == (ROOT / "docs/amiga.md").read_bytes(),
                 "Amiga package guide differs from source")
@@ -803,7 +808,7 @@ def validate_contents(target, files, modes):
             require(sha256(files[name]) == digest, f"Embedded Python file differs from upstream: {name}")
         for name in BROWSER_UNIX_LAUNCHERS:
             require(modes.get(name, 0) & stat.S_IXUSR, f"Missing executable permission: {name}")
-    if TARGETS[target] == ".tar.gz":
+    if TARGETS[target] == ".tar.gz" or target == "macos-universal":
         executables = ({AMIGA_EXECUTABLE} if target == "amiga-m68k" else
                        {f"bin/{name}" for name in NATIVE_EXECUTABLES})
         if target == "macos-universal":
@@ -1007,11 +1012,13 @@ def create_package(args):
             continue
         require(source.is_file(), f"Unsupported package entry: {source}")
         name = source.relative_to(args.runtime).as_posix()
-        require(name not in (README, MANIFEST), f"Generated package file already exists: {name}")
+        require(name not in GENERATED_PACKAGE_FILES | {MANIFEST},
+                f"Generated package file already exists: {name}")
         files[name] = source.read_bytes()
         modes[name] = EXECUTABLE_MODE if source.stat().st_mode & stat.S_IXUSR else FILE_MODE
     files[README] = readme(args.target, args.commit)
-    modes[README] = FILE_MODE
+    files[RECOMPLAUNCHER] = (ROOT / RECOMPLAUNCHER).read_bytes()
+    modes.update(dict.fromkeys(GENERATED_PACKAGE_FILES, FILE_MODE))
     validate_contents(args.target, files, modes)
     manifest = {
         "version": MANIFEST_VERSION,
@@ -1059,10 +1066,8 @@ def validate_templeos_package(files):
 
 
 def create_imported_package(args, target, files, modes):
-    expected = required_files(target) - {README}
+    expected = required_files(target) - GENERATED_PACKAGE_FILES
     require(files.keys() == expected, f"{target}: imported distribution file set differs")
-    validate_contents(target, {**files, README: readme(target, args.commit)},
-                      {**modes, README: FILE_MODE})
     with tempfile.TemporaryDirectory(prefix=f"restunts-{target}-release-") as temporary:
         runtime = Path(temporary)
         for name, content in files.items():
@@ -1097,7 +1102,7 @@ def import_amiga(args):
     files = {}
     modes = {}
     directories = set()
-    expected = required_files("amiga-m68k") - {README}
+    expected = required_files("amiga-m68k") - GENERATED_PACKAGE_FILES
     allowed_directories = {".", "cars", "tracks"}
     with tarfile.open(args.archive, "r:gz") as source:
         for entry in source:

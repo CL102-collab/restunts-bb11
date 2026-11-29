@@ -56,7 +56,7 @@ class BuildPagesTests(unittest.TestCase):
         runtime = self.root / target
         if not hasattr(type(self), "car_archives"):
             type(self).car_archives = PACKAGES.build_custom_car_archives()
-        for name in PACKAGES.required_files(target) - {PACKAGES.README}:
+        for name in PACKAGES.required_files(target) - PACKAGES.GENERATED_PACKAGE_FILES:
             path = runtime / name
             path.parent.mkdir(parents=True, exist_ok=True)
             if name in self.browser_python_data:

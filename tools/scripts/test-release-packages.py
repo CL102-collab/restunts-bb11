@@ -85,6 +85,7 @@ class ReleasePackageTests(unittest.TestCase):
     def copy_bundled_sources(self, source):
         track_readme = source / "assets/tracks/README.TXT"
         track_readme.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(PACKAGES.ROOT / PACKAGES.RECOMPLAUNCHER, source / PACKAGES.RECOMPLAUNCHER)
         track_readme.write_bytes((PACKAGES.ROOT / "assets/tracks/README.TXT").read_bytes())
         for name in PACKAGES.CUSTOM_TRACK_FILES:
             shutil.copyfile(PACKAGES.ROOT / "assets/tracks" / name, track_readme.parent / name)
@@ -283,6 +284,8 @@ class ReleasePackageTests(unittest.TestCase):
         return self.output / PACKAGES.archive_name(target)
 
     def runtime_data(self, target, name):
+        if name == PACKAGES.RECOMPLAUNCHER:
+            return (PACKAGES.ROOT / name).read_bytes()
         if target in PACKAGES.BROWSER_TARGETS and name == "share/restunts/wasm-relink/CMakeLists.txt":
             mode = "ON" if target == "browser-threaded" else "OFF"
             return f"set(RESTUNTS_WASM_THREADS {mode})\n".encode()
@@ -339,7 +342,7 @@ class ReleasePackageTests(unittest.TestCase):
         executables = {f"bin/{name}" for name in PACKAGES.NATIVE_EXECUTABLES} | {
             "restunts", "run-restunts.sh", PACKAGES.MACOS_LAUNCHER, PACKAGES.MACOS_GENGHOST_GUI,
             PACKAGES.APPIMAGE} | PACKAGES.BROWSER_UNIX_LAUNCHERS
-        for name in PACKAGES.required_files(target) - {PACKAGES.README}:
+        for name in PACKAGES.required_files(target) - PACKAGES.GENERATED_PACKAGE_FILES:
             path = runtime / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(self.runtime_data(target, name))
@@ -362,8 +365,13 @@ class ReleasePackageTests(unittest.TestCase):
             f"{PACKAGES.sha256(archive.read_bytes())}  {archive.name}\n", encoding="ascii")
 
     def test_complete_matrix_from_mixed_attempts_preserves_executable_permissions(self):
+        expected_profile = (PACKAGES.ROOT / "recomplauncher.json").read_bytes()
         for index, target in enumerate(PACKAGES.TARGETS):
-            self.create(target, run_attempt="1" if index % 2 else RUN_ATTEMPT)
+            archive = self.create(target, run_attempt="1" if index % 2 else RUN_ATTEMPT)
+            with self.subTest(target=target):
+                files, modes = PACKAGES.archive_contents(archive)
+                self.assertEqual(files["recomplauncher.json"], expected_profile)
+                self.assertEqual(modes["recomplauncher.json"], PACKAGES.FILE_MODE)
         arguments = argparse.Namespace(directory=self.output, commit=COMMIT, all=True,
                                        run_id=RUN_ID, run_attempt=RUN_ATTEMPT)
         with contextlib.redirect_stdout(io.StringIO()):
@@ -845,14 +853,17 @@ class ReleasePackageTests(unittest.TestCase):
                     self.assertEqual(PACKAGES.archive_name(target), "restunts-templeos.zip")
                 else:
                     original = {name: self.runtime_data(target, name) for name in
-                                PACKAGES.required_files(target) - {PACKAGES.README}}
+                                PACKAGES.required_files(target) - PACKAGES.GENERATED_PACKAGE_FILES}
                     source_files = original
                     source_name = "restunts-amiga.tar.gz"
                     self.assertEqual(PACKAGES.archive_name(target), "restunts-amiga-m68k.tar.gz")
                 source = self.source_archive(source_name, source_files)
                 archive = self.import_package(target, source)
                 files, modes = PACKAGES.archive_contents(archive)
-                self.assertEqual(set(files), original.keys() | {PACKAGES.README, PACKAGES.MANIFEST})
+                self.assertEqual(set(files), original.keys() | PACKAGES.GENERATED_PACKAGE_FILES |
+                                 {PACKAGES.MANIFEST})
+                self.assertEqual(files["recomplauncher.json"],
+                                 (PACKAGES.ROOT / "recomplauncher.json").read_bytes())
                 for name, content in original.items():
                     self.assertEqual(files[name], content)
                 if target == "amiga-m68k":
@@ -873,7 +884,7 @@ class ReleasePackageTests(unittest.TestCase):
                 extra = f"{PACKAGES.TEMPLEOS_PREFIX}/MISC.RES"
             else:
                 original = {name: self.runtime_data(target, name) for name in
-                            PACKAGES.required_files(target) - {PACKAGES.README}}
+                            PACKAGES.required_files(target) - PACKAGES.GENERATED_PACKAGE_FILES}
                 archive_name = "source-amiga.tar.gz"
                 extra = "MISC.RES"
             variants = [(name, {key: content for key, content in original.items() if key != name})
@@ -894,7 +905,7 @@ class ReleasePackageTests(unittest.TestCase):
                 existing = f"{PACKAGES.TEMPLEOS_PREFIX}/{PACKAGES.TEMPLEOS_ISO}"
             else:
                 original = {name: self.runtime_data(target, name) for name in
-                            PACKAGES.required_files(target) - {PACKAGES.README}}
+                            PACKAGES.required_files(target) - PACKAGES.GENERATED_PACKAGE_FILES}
                 archive_name = "source-amiga.tar.gz"
                 existing = "restunts"
             for name, mode in ((existing, stat.S_IFREG), (existing, stat.S_IFLNK),
@@ -1169,7 +1180,9 @@ class ReleasePackageTests(unittest.TestCase):
                 self.assertIn(PACKAGES.MACOS_GENGHOST_GUI, files)
                 self.assertIn("Genghost.app/Contents/Info.plist", files)
                 archive = self.create(target)
+                self.assertEqual(archive.name, "restunts-macos-universal.zip")
                 _, modes = PACKAGES.archive_contents(archive)
+                self.assertTrue(modes[PACKAGES.MACOS_LAUNCHER] & stat.S_IXUSR)
                 self.assertTrue(modes[PACKAGES.MACOS_GENGHOST_GUI] & stat.S_IXUSR)
 
     def test_elf_archives_reject_wrong_or_missing_elf_architecture(self):

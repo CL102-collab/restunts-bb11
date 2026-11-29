@@ -20,7 +20,7 @@ separate application-menu entries on Linux and BSD and `Genghost.app` on macOS.
 `tracked.html` in your default browser. The startup window stays open. Select
 your game folder in the editor; you can open it before choosing a folder in
 the startup window.
-On Linux, this opens a persistent copy under your Downloads folder at
+In standalone Linux play, this opens a persistent copy under your Downloads folder at
 `Chocolate Stunts/Track Editor/tracked.html`, with a home-folder fallback when
 Downloads is not configured. The launcher refreshes that copy from the package
 when it changes. The game's **New/Edit Tracks** entry for an extended track uses
@@ -132,6 +132,25 @@ alive until the game exits; the AppImage uses this mode automatically.
 `restunts-launcher --track-editor` opens only the track editor, without showing
 the startup window or changing saved settings.
 
+## RecompLauncher
+
+For Easy Setup, choose your extracted Brøderbund Stunts 1.1 game folder
+(February 12, 1991). RecompLauncher imports the game files into the install
+folder and starts the game directly. To add an extracted desktop package,
+open **Bring Your Recomps** in the **Library** and select the folder
+containing `recomplauncher.json`.
+
+Use the game page to change startup settings or choose **Open game data**.
+The imported files are under `recompdata/game` in the install folder. The
+import leaves your original folder alone. Tracks, replays, and high scores in
+`recompdata/game` and its `tracks` subfolder are included in RecompLauncher
+backups. Running Easy Setup again keeps the managed copy and any progress in
+it. You can add custom cars and tracks to the managed game folder.
+
+On Linux, RecompLauncher starts the unpacked AppImage. When the in-game
+track editor opens in a browser, its HTML is staged under
+`recompdata/cache/Track Editor/`.
+
 ## Per-user settings
 
 Preferences are stored in `launcher.ini` at these locations:
@@ -226,7 +245,7 @@ verified package and its source commit:
 ```sh
 python3 -m pip install -r tools/scripts/requirements-macos-smoke.txt
 python3 tools/scripts/test-macos-smoke.py \
-    dist/packages/restunts-macos-universal.tar.gz /path/to/Stunts \
+    dist/packages/restunts-macos-universal.zip /path/to/Stunts \
     out/macos-smoke --commit "$(git rev-parse HEAD)"
 ```
 

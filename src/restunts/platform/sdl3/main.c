@@ -13,6 +13,9 @@
 #include "../../c/asset_path.h"
 #include "../../c/fileio.h"
 #include "sdl3.h"
+#ifdef RESTUNTS_RECOMPLAUNCHER
+#include "recomplauncher.h"
+#endif
 #if defined(RESTUNTS_AUDIO_WORKER) && !defined(__DJGPP__) && defined(RESTUNTS_FULL)
 #include "audio_commands.h"
 #endif
@@ -29,6 +32,7 @@ extern legacy_s16 stuntsmain(legacy_s16 argc, legacy_s8 *argv[]);
 #define SDL3_FIRST_OPTION_INDEX 1
 #define SDL3_DATA_DIRECTORY_INDEX 2
 #define SDL3_DATA_DIRECTORY_ARGUMENT_COUNT 2
+#define SDL3_RECOMPLAUNCHER_PLAY_ARGUMENT_COUNT 1
 #define SDL3_DIRECTORY_SUCCESS 0
 #define SDL3_DIRECTORY_FAILURE (-1)
 #ifdef _WIN32
@@ -43,7 +47,7 @@ static void free_game_arguments(void)
 	game_arguments = NULL;
 }
 
-static legacy_int enter_data_directory(const legacy_char *directory)
+legacy_int sdl3_enter_data_directory(const legacy_char *directory)
 {
 #ifdef _WIN32
 	/* SDL supplies UTF-8 arguments. The XP ANSI CRT cannot open every folder
@@ -73,6 +77,13 @@ static legacy_int enter_data_directory(const legacy_char *directory)
 /* Match the argument and result types required by the C runtime. */
 legacy_int main(legacy_int argc, legacy_char **argv)
 {
+#ifdef RESTUNTS_RECOMPLAUNCHER
+	if (argc > SDL3_FIRST_OPTION_INDEX &&
+		strcmp(argv[SDL3_FIRST_OPTION_INDEX], "--prepare-recomplauncher") == 0) {
+		return recomplauncher_prepare(argc - (SDL3_FIRST_OPTION_INDEX + 1),
+									  argv + SDL3_FIRST_OPTION_INDEX + 1);
+	}
+#endif
 #ifdef RESTUNTS_FULL
 	legacy_s16 info_result = command_line_print_info((legacy_s32)argc, (legacy_s8 **)argv);
 	if (info_result != COMMAND_LINE_CONTINUE) {
@@ -152,13 +163,22 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 	if (argc > SDL3_FIRST_OPTION_INDEX &&
 		strcmp(argv[SDL3_FIRST_OPTION_INDEX], "--data-dir") == 0) {
 		if (argc <= SDL3_DATA_DIRECTORY_INDEX ||
-			enter_data_directory(argv[SDL3_DATA_DIRECTORY_INDEX]) != SDL3_DIRECTORY_SUCCESS) {
+			sdl3_enter_data_directory(argv[SDL3_DATA_DIRECTORY_INDEX]) != SDL3_DIRECTORY_SUCCESS) {
 			fputs("Cannot open --data-dir directory\n", stderr);
 			return 1;
 		}
 		argument_offset = SDL3_DATA_DIRECTORY_ARGUMENT_COUNT;
-		argc -= argument_offset;
 	}
+#ifdef RESTUNTS_RECOMPLAUNCHER
+	else if (argc > SDL3_FIRST_OPTION_INDEX &&
+			 strcmp(argv[SDL3_FIRST_OPTION_INDEX], "--recomplauncher-play") == 0) {
+		if (!recomplauncher_enter_game()) {
+			return COMMAND_LINE_FAILURE;
+		}
+		argument_offset = SDL3_RECOMPLAUNCHER_PLAY_ARGUMENT_COUNT;
+	}
+#endif
+	argc -= argument_offset;
 	if (argc > (legacy_int)LEGACY_S16_MAX) {
 		fputs("Too many arguments\n", stderr);
 		return 1;

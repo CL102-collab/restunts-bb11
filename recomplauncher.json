@@ -1,0 +1,269 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "CommonLoon102/restunts-bb11",
+  "name": "Chocolate Stunts",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your extracted Brøderbund Stunts 1.1 game folder (Feb 12, 1991)",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "FONTDEF.FNT" }
+    }
+  ],
+  "start": {
+    "program": ["bin/restunts.AppImage", "bin/restunts.exe", "bin/restunts"],
+    "args": ["--recomplauncher-play"]
+  },
+  "prepare": {
+    "program": ["bin/restunts.AppImage", "bin/restunts.exe", "bin/restunts"],
+    "args": ["--prepare-recomplauncher", "--stunts-folder={input:game}"],
+    "label": "Import original Stunts 1.1 files",
+    "done": ["{data}/game/.stunts-ready"],
+    "keeps_copy": true
+  },
+  "folders": {
+    "game": [{ "path": "{data}/game" }]
+  },
+  "actions": [
+    { "id": "game_data", "label": "Open game data", "open": "game" }
+  ],
+  "saves": [
+    "{data}/game/*.trk",
+    "{data}/game/*.cstrk",
+    "{data}/game/*.rpl",
+    "{data}/game/*.csrpl",
+    "{data}/game/*.hig",
+    "{data}/game/*.cshig",
+    "{data}/game/tracks/*.trk",
+    "{data}/game/tracks/*.cstrk",
+    "{data}/game/tracks/*.rpl",
+    "{data}/game/tracks/*.csrpl",
+    "{data}/game/tracks/*.hig",
+    "{data}/game/tracks/*.cshig"
+  ],
+  "groups": [
+    { "id": "Driving rules", "advanced": true }
+  ],
+  "settings": [
+    {
+      "id": "window_mode",
+      "label": "Window mode",
+      "help": "Automatic opens fullscreen in Big Picture mode and windowed on the desktop.",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "Automatic", "args": [] },
+        { "label": "Windowed", "args": ["--fullscreen:off"] },
+        { "label": "Fullscreen", "args": ["--fullscreen:on"] }
+      ]
+    },
+    {
+      "id": "hypervision",
+      "label": "HyperVision",
+      "help": "Extend visibility and raise the rendering resolution.",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "Auto", "args": ["--hv:auto"] },
+        { "label": "Full", "args": ["--hv:full"] },
+        { "label": "High", "args": ["--hv:high"] },
+        { "label": "Medium", "args": ["--hv:medium"] },
+        { "label": "Low", "args": ["--hv:low"] }
+      ]
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "help": "Use a wider view in HyperVision races and replays.",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--widescreen:on"] }
+      ]
+    },
+    {
+      "id": "video_mode",
+      "label": "Classic video mode",
+      "help": "Choose the graphics adapter emulated by the classic renderer.",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "VGA", "args": [] },
+        { "label": "EGA", "args": ["--videomode:ega"] },
+        { "label": "CGA", "args": ["--videomode:cga"] },
+        { "label": "Tandy", "args": ["--videomode:tandy"] }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "label": "Show dashboard",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "On", "args": [] },
+        { "label": "Off", "args": ["--dashboard:off"] }
+      ]
+    },
+    {
+      "id": "show_fps",
+      "label": "Show FPS",
+      "group": "Display",
+      "advanced": true,
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--fps:on"] }
+      ]
+    },
+    {
+      "id": "show_mph",
+      "label": "Show MPH",
+      "help": "Show speed in miles per hour while driving or watching a replay.",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--mph:on"] }
+      ]
+    },
+    {
+      "id": "multicore",
+      "label": "Multi-core rendering",
+      "group": "Display",
+      "advanced": true,
+      "in": "args",
+      "choices": [
+        { "label": "On", "args": [] },
+        { "label": "Off", "args": ["--multi-core:off"] }
+      ]
+    },
+    {
+      "id": "sound_mode",
+      "label": "Sound mode",
+      "group": "Audio",
+      "in": "args",
+      "choices": [
+        { "label": "Ad Lib", "args": [] },
+        { "label": "PC Speaker", "args": ["--soundmode:pc-speaker"] },
+        { "label": "Tandy", "args": ["--soundmode:tandy"] },
+        { "label": "No sound", "args": ["--nosound"] }
+      ]
+    },
+    {
+      "id": "ogg_music",
+      "label": "Ogg music replacement",
+      "group": "Audio",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--ogg:on"] }
+      ]
+    },
+    {
+      "id": "input_method",
+      "label": "Driving input",
+      "group": "Controls",
+      "in": "args",
+      "choices": [
+        { "label": "Keyboard", "args": [] },
+        { "label": "Joystick", "args": ["--input-method:joystick"] },
+        { "label": "Mouse", "args": ["--input-method:mouse"] }
+      ]
+    },
+    {
+      "id": "controller_vibration",
+      "label": "Controller vibration",
+      "group": "Controls",
+      "in": "args",
+      "choices": [
+        { "label": "On", "args": [] },
+        { "label": "Off", "args": ["--controller-vibration:off"] }
+      ]
+    },
+    {
+      "id": "skip_intro",
+      "label": "Skip intro",
+      "group": "Startup",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--nointro"] }
+      ]
+    },
+    {
+      "id": "power_gear",
+      "label": "Power gear",
+      "group": "Driving rules",
+      "in": "args",
+      "choices": [
+        { "label": "Original behavior", "args": [] },
+        { "label": "Disabled", "args": ["--pg:off"] }
+      ]
+    },
+    {
+      "id": "collisions",
+      "label": "Collision bugs",
+      "group": "Driving rules",
+      "in": "args",
+      "choices": [
+        { "label": "Original behavior", "args": [] },
+        { "label": "Fixed", "args": ["--lc:off"] }
+      ]
+    },
+    {
+      "id": "left_corner_bias",
+      "label": "Left-corner bias",
+      "group": "Driving rules",
+      "in": "args",
+      "choices": [
+        { "label": "Original behavior", "args": [] },
+        { "label": "Fixed", "args": ["--lcb:off"] }
+      ]
+    },
+    {
+      "id": "dual_way_switching",
+      "label": "Dual-way switching",
+      "group": "Driving rules",
+      "in": "args",
+      "choices": [
+        { "label": "Original behavior", "args": [] },
+        { "label": "Penalize skipped elements", "args": ["--dws:off"] }
+      ]
+    },
+    {
+      "id": "chicane_fast_grass",
+      "label": "Chicane fast grass",
+      "group": "Driving rules",
+      "in": "args",
+      "choices": [
+        { "label": "Fast grass", "args": [] },
+        { "label": "Ordinary grass", "args": ["--cfg:off"] }
+      ]
+    },
+    {
+      "id": "amiga_grass",
+      "label": "Amiga grass grip",
+      "help": "Use the Amiga version's grass grip for stock cars.",
+      "group": "Driving rules",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--amigagrass"] }
+      ]
+    },
+    {
+      "id": "owoot",
+      "label": "One Wheel On or Over Track",
+      "group": "Driving rules",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--owoot:on"] }
+      ]
+    }
+  ]
+}

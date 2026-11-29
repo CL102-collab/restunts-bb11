@@ -11,6 +11,7 @@
 
 extern legacy_s32 sdl3_batch_mode;
 
+legacy_int sdl3_enter_data_directory(const legacy_char *directory);
 void sdl3_platform_pump(void);
 void sdl3_platform_delay(legacy_u32 milliseconds);
 #ifdef __EMSCRIPTEN__

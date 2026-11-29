@@ -199,6 +199,7 @@ jobs:
           trap 'rm -rf -- "$work_dir"' EXIT
           mkdir -p dist/appimage-hub
           screenshot="$PWD/dist/appimage-hub/launcher.png"
+          launcher_profile="$PWD/recomplauncher.json"
           tar -xzf dist/packages/restunts-linux-appimage-x64.tar.gz -C "$work_dir" bin/restunts.AppImage
           cd "$work_dir"
           hub=https://raw.githubusercontent.com/AppImage/appimage.github.io/c3789edcdac1c5c84fb64e81381d5913601fd56e/code
@@ -206,6 +207,7 @@ jobs:
             "$hub/appdir-lint.sh" "$hub/check-screenshot.sh" \
             https://raw.githubusercontent.com/AppImage/AppImages/15a64c20dc23a0154622ba25829364323903b6b5/excludelist
           bin/restunts.AppImage --appimage-extract > /dev/null
+          cmp "$launcher_profile" squashfs-root/recomplauncher.json
           bash appdir-lint.sh squashfs-root
           mkdir home
           sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- \
@@ -1072,7 +1074,7 @@ jobs:
             | shasum --algorithm 256 --check --strict
           unzip -oq "$RUNNER_TEMP/BB11.zip" -d "$RUNNER_TEMP/macos-game-data"
           python tools/scripts/test-macos-smoke.py \
-            dist/packages/restunts-macos-universal.tar.gz "$RUNNER_TEMP/macos-game-data" \
+            dist/packages/restunts-macos-universal.zip "$RUNNER_TEMP/macos-game-data" \
             dist/macos-smoke --commit "$GITHUB_SHA"
 
       - name: Upload macOS screenshots, intro audio and validation diagnostics

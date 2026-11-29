@@ -5,7 +5,9 @@
 #include <wx/file.h>
 #include <wx/init.h>
 #include <wx/log.h>
+#include <wx/utils.h>
 #include <cstdio>
+#include <cstdlib>
 #include <stdexcept>
 #include <string>
 #ifdef __UNIX__
@@ -42,6 +44,9 @@ static std::string read_bytes(const wxFileName &path)
 
 static void scenarios(const wxString &root)
 {
+#ifdef __linux__
+	require(wxSetEnv("RECOMPLAUNCHER", "0"), "Cannot disable inherited launcher mode");
+#endif
 	const wxFileName source(root, "packaged.html");
 	wxFileName downloads = wxFileName::DirName(root);
 	downloads.AppendDir(wxString::FromUTF8("Downloads with spaces \xc3\xa9"));
@@ -126,6 +131,26 @@ static void scenarios(const wxString &root)
 	require(!launcher_export_editor(source, downloads.GetPath(), repeated).empty() &&
 				repeated.GetFullPath() == sentinel.GetFullPath() && read_bytes(keep) == "preserved",
 			"Failed commit damaged the existing destination");
+
+#ifdef __linux__
+	const wxFileName data(root, wxString::FromUTF8("Launcher data \xc3\xa9"));
+	require(wxSetEnv("RECOMPLAUNCHER", "1") &&
+				setenv("RECOMPLAUNCHER_DATA", data.GetFullPath().fn_str(), 1) == 0,
+			"Cannot set launcher environment");
+	wxFileName cached;
+	require(launcher_export_editor(source, "", cached).empty(),
+			"Managed editor did not use the launcher data cache");
+	wxFileName expected = wxFileName::DirName(data.GetFullPath());
+	expected.AppendDir("cache");
+	expected.AppendDir("Track Editor");
+	expected.SetFullName("tracked.html");
+	require(cached.GetFullPath() == expected.GetFullPath() && read_bytes(cached) == FIRST_PAYLOAD,
+			"Managed editor was not exported inside the launcher data cache");
+	require(wxSetEnv("RECOMPLAUNCHER_DATA", "relative-data") &&
+				!launcher_export_editor(source, root, repeated).empty() &&
+				repeated.GetFullPath() == sentinel.GetFullPath(),
+			"Invalid launcher data path was accepted or fell back to Downloads");
+#endif
 }
 
 legacy_int main()

@@ -1,10 +1,13 @@
 #include "editor_export.h"
 #include "../c/legacy.h"
 #include <wx/file.h>
+#include <wx/utils.h>
+#include <cstdlib>
 #include <new>
 #include <vector>
 
 static const legacy_char EXPORT_APPLICATION_DIRECTORY[] = "Chocolate Stunts";
+static const legacy_char EXPORT_CACHE_DIRECTORY[] = "cache";
 static const legacy_char EXPORT_EDITOR_DIRECTORY[] = "Track Editor";
 static const legacy_char EXPORT_EDITOR_FILENAME[] = "tracked.html";
 typedef std::vector<legacy_u8> EditorBytes;
@@ -35,16 +38,27 @@ static legacy_int editor_read_bytes(const wxFileName &path, EditorBytes &bytes)
 wxString launcher_export_editor(const wxFileName &source, const wxString &downloads,
 								wxFileName &exported)
 {
-	wxFileName directory = wxFileName::DirName(downloads);
-	if (downloads.empty() || !directory.IsAbsolute() ||
+	wxString base = downloads;
+	legacy_int managed = 0;
+#ifdef __linux__
+	const legacy_char *data = std::getenv("RECOMPLAUNCHER_DATA");
+	wxString launcher;
+	if (data && *data && wxGetEnv("RECOMPLAUNCHER", &launcher) && launcher == "1") {
+		base = wxString(data, wxConvFile);
+		managed = 1;
+	}
+#endif
+	wxFileName directory = wxFileName::DirName(base);
+	if (base.empty() || !directory.IsAbsolute() ||
 		!directory.Normalize(wxPATH_NORM_DOTS | wxPATH_NORM_ABSOLUTE)) {
-		return "Cannot find an absolute Downloads folder for the track editor.";
+		return managed ? "Cannot find an absolute RecompLauncher data folder for the track editor."
+					   : "Cannot find an absolute Downloads folder for the track editor.";
 	}
 	EditorBytes payload;
 	if (!editor_read_bytes(source, payload)) {
 		return "Cannot read the packaged track editor: " + source.GetFullPath();
 	}
-	directory.AppendDir(EXPORT_APPLICATION_DIRECTORY);
+	directory.AppendDir(managed ? EXPORT_CACHE_DIRECTORY : EXPORT_APPLICATION_DIRECTORY);
 	directory.AppendDir(EXPORT_EDITOR_DIRECTORY);
 	wxFileName destination(directory.GetPath(), EXPORT_EDITOR_FILENAME);
 	EditorBytes existing;
