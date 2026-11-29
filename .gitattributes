@@ -37,6 +37,7 @@
 .gitignore text eol=lf
 .editorconfig text eol=lf
 .editorconfig-checker.json text eol=lf
+recomplauncher.json text eol=lf
 .clang-format text eol=lf
 *.sh text eol=lf
 *.command text eol=lf
