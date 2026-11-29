@@ -21,6 +21,7 @@ PACKAGES = PAGES.PACKAGES
 COMMIT = "a" * 40
 OTHER_COMMIT = "b" * 40
 FIXTURE_DATA = b"Pages fixture\n"
+GAME_ENTRY_DATA = b"Browser launcher fixture\n"
 
 
 class BuildPagesTests(unittest.TestCase):
@@ -34,6 +35,7 @@ class BuildPagesTests(unittest.TestCase):
             path = self.site / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(FIXTURE_DATA)
+        (self.site / "browser-game.html").write_bytes(GAME_ENTRY_DATA)
         (self.site / "assets/icon.svg").write_bytes(b"<svg/>")
         downloads = self.site / PAGES.TEMPLEOS_DOWNLOAD_DIRECTORY
         downloads.mkdir(parents=True)
@@ -42,28 +44,41 @@ class BuildPagesTests(unittest.TestCase):
         (downloads / PAGES.TEMPLEOS_CHECKSUM_FILE).write_text(
             "".join(f"{PACKAGES.sha256(FIXTURE_DATA)}  {name}\n"
                     for name in PAGES.TEMPLEOS_DOWNLOAD_FILES), encoding="ascii")
-        runtime = self.root / "runtime"
+        self.browser_python_data = {name: name.encode() for name in PACKAGES.BROWSER_PYTHON_FILES}
+        fixture_hashes = {name: PACKAGES.sha256(data) for name, data in self.browser_python_data.items()}
+        patch = mock.patch.object(PACKAGES, "BROWSER_PYTHON_FILES", fixture_hashes)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.archive = self.create_package("browser-threaded")
+        self.output = self.root / "published"
+
+    def create_package(self, target):
+        runtime = self.root / target
         if not hasattr(type(self), "car_archives"):
             type(self).car_archives = PACKAGES.build_custom_car_archives()
-        for name in PACKAGES.required_files("browser") - {PACKAGES.README}:
+        for name in PACKAGES.required_files(target) - {PACKAGES.README}:
             path = runtime / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            if PACKAGES.custom_car_archive_members(name) is not None:
+            if name in self.browser_python_data:
+                content = self.browser_python_data[name]
+            elif PACKAGES.custom_car_archive_members(name) is not None:
                 content = self.car_archives[path.name]
             else:
                 source = (PACKAGES.custom_car_source(name) or PACKAGES.custom_horizon_source(name)
                           or PACKAGES.custom_track_source(name))
                 content = source.read_bytes() if source is not None else FIXTURE_DATA
             path.write_bytes(content)
+            if name in PACKAGES.BROWSER_UNIX_LAUNCHERS:
+                path.chmod(PACKAGES.EXECUTABLE_MODE)
+        mode = "ON" if target == "browser-threaded" else "OFF"
         (runtime / "share/restunts/wasm-relink/CMakeLists.txt").write_bytes(
-            b"set(RESTUNTS_WASM_THREADS OFF)\n")
-        args = argparse.Namespace(target="browser", runtime=runtime,
+            f"set(RESTUNTS_WASM_THREADS {mode})\n".encode())
+        args = argparse.Namespace(target=target, runtime=runtime,
                                   directory=self.root / "packages", commit=COMMIT)
         with mock.patch.object(PACKAGES.subprocess, "check_output", return_value=COMMIT + "\n"), \
                 contextlib.redirect_stdout(io.StringIO()):
             PACKAGES.create_package(args)
-        self.archive = args.directory / PACKAGES.archive_name("browser")
-        self.output = self.root / "published"
+        return args.directory / PACKAGES.archive_name(target)
 
     def build(self, commit=COMMIT):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -89,11 +104,16 @@ class BuildPagesTests(unittest.TestCase):
         self.build()
         published_archive = self.output / "game" / PAGES.DOWNLOAD_NAME
         self.assertEqual(published_archive.read_bytes(), self.archive.read_bytes())
-        PACKAGES.verify_package(published_archive, "browser", COMMIT)
+        PACKAGES.verify_package(published_archive, "browser-threaded", COMMIT)
+        game_files, _ = PACKAGES.archive_contents(self.archive)
+        self.assertEqual((self.output / "game/restunts.html").read_bytes(), GAME_ENTRY_DATA)
+        self.assertEqual((self.output / "game/runtime.html").read_bytes(), game_files["restunts.html"])
+        self.assertFalse((self.output / "browser-game.html").exists())
         for name in PAGES.WEBSITE_FILES:
             self.assertEqual((self.output / name).read_bytes(), FIXTURE_DATA)
         for name in PAGES.HOSTED_GAME_FILES:
-            self.assertEqual((self.output / "game" / name).read_bytes(), FIXTURE_DATA)
+            if name != "restunts.html":
+                self.assertEqual((self.output / "game" / name).read_bytes(), game_files[name])
         self.assertEqual((self.output / "game/share/licenses/restunts/MAME-PSG-LICENSE").read_bytes(),
                          FIXTURE_DATA)
         self.assertTrue((self.output / ".nojekyll").is_file())
@@ -163,6 +183,12 @@ class BuildPagesTests(unittest.TestCase):
     def test_wrong_source_revision_fails_before_writing_output(self):
         with self.assertRaisesRegex(ValueError, "Wrong source commit"):
             self.build(OTHER_COMMIT)
+        self.assertFalse(self.output.exists())
+
+    def test_serial_browser_package_fails_before_writing_output(self):
+        self.archive = self.create_package("browser")
+        with self.assertRaisesRegex(ValueError, "Wrong target"):
+            self.build()
         self.assertFalse(self.output.exists())
 
     def test_modified_package_fails_before_writing_output(self):

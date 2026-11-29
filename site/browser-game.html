@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Play Chocolate Stunts</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+    <main class="wrap">
+        <h1>Play Chocolate Stunts</h1>
+        <p id="browser-game-status" role="status"></p>
+        <noscript><p>Enable JavaScript to play here.</p></noscript>
+        <p><a href="../quick-guide.html#browser">Browser downloads and setup</a></p>
+    </main>
+    <script src="../browser-isolation.js"></script>
+    <script>
+        const gameStatus = document.getElementById("browser-game-status");
+        gameStatus.textContent = "Preparing multi-core rendering…";
+        function showBrowserGameUnavailable() {
+            gameStatus.textContent = "Multi-core rendering is unavailable in this browser. Try an offline browser package.";
+        }
+        if (browserIsolationWorkerControlsPage()) {
+            showBrowserGameUnavailable();
+        } else {
+            activateBrowserIsolation().then(() => window.location.reload(), showBrowserGameUnavailable);
+        }
+    </script>
+</body>
+</html>

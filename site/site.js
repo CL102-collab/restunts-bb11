@@ -62,18 +62,45 @@ const loadGameButton = document.getElementById("load-game");
 const gameFrame = document.getElementById("game-frame");
 const playerStart = document.getElementById("player-start");
 const playerStatus = document.getElementById("player-status");
+const playerUrl = new URL(window.location.href);
+const playerLaunchParameter = "load-browser-game";
+const resumeBrowserGame = playerUrl.searchParams.has(playerLaunchParameter);
+
+if (resumeBrowserGame) {
+    playerUrl.searchParams.delete(playerLaunchParameter);
+    history.replaceState(history.state, "", playerUrl);
+}
 
 loadGameButton.hidden = false;
 
-loadGameButton.addEventListener("click", () => {
-    playerStart.hidden = true;
+async function loadBrowserGame() {
     playerStatus.hidden = false;
+    if (!browserGameIsReady()) {
+        loadGameButton.disabled = true;
+        playerStatus.textContent = "Preparing multi-core rendering…";
+        try {
+            if (resumeBrowserGame) {
+                throw new Error("The page did not become cross-origin isolated.");
+            }
+            await activateBrowserIsolation();
+            // The isolation headers can replace the browsing context during navigation.
+            playerUrl.searchParams.set(playerLaunchParameter, "1");
+            window.location.replace(playerUrl);
+            return;
+        } catch {
+            playerStatus.textContent = "Multi-core rendering is unavailable in this browser. Try the offline browser package below.";
+            loadGameButton.disabled = false;
+            return;
+        }
+    }
+
+    playerStart.hidden = true;
     playerStatus.textContent = "Loading the browser edition…";
     gameFrame.hidden = false;
 
     gameFrame.addEventListener("load", () => {
-        const hasGameCanvas = gameFrame.contentDocument?.getElementById("canvas");
-        if (!hasGameCanvas) {
+        const gameDocument = gameFrame.contentDocument;
+        if (!gameDocument?.getElementById("canvas") || !gameDocument.defaultView.crossOriginIsolated) {
             gameFrame.hidden = true;
             playerStatus.textContent = "The browser game could not load. Try opening it in a new tab.";
             playerStart.hidden = false;
@@ -85,4 +112,9 @@ loadGameButton.addEventListener("click", () => {
     }, { once: true });
 
     gameFrame.src = gameFrame.dataset.src;
-});
+}
+
+loadGameButton.addEventListener("click", loadBrowserGame);
+if (resumeBrowserGame) {
+    loadBrowserGame();
+}

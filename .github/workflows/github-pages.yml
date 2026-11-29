@@ -43,15 +43,15 @@ jobs:
           python3 -m unittest discover -s tools/scripts/tests -p test_build_pages.py
 
       - name: Install the pinned browser toolchain
-        run: bash tools/scripts/install-package-dependencies.sh browser
+        run: bash tools/scripts/install-package-dependencies.sh browser-threaded
 
-      - name: Build and verify the complete browser package
-        run: RESTUNTS_BUILD_JOBS="$(nproc)" bash tools/scripts/build-package.sh browser
+      - name: Build and verify the threaded browser package
+        run: RESTUNTS_BUILD_JOBS="$(nproc)" bash tools/scripts/build-package.sh browser-threaded
 
       - name: Assemble the website
         run: |
           python3 tools/scripts/build-pages.py \
-            --browser-package dist/packages/restunts-browser.zip \
+            --browser-package dist/packages/restunts-browser-threaded.zip \
             --commit "$GITHUB_SHA" --output out/github-pages
 
       - name: Upload the website

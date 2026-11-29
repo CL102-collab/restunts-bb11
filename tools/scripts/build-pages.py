@@ -13,6 +13,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
 WEBSITE_FILES = ("index.html", "quick-guide.html", "styles.css", "site.js",
+                 "browser-isolation.js", "browser-isolation-worker.js",
                  "hypervision-timing.html", "hypervision-timing.css", "hypervision-timing.js",
                  "templeos/index.html", "templeos/templeos.css")
 TEMPLEOS_DOWNLOAD_DIRECTORY = "downloads/templeos"
@@ -24,6 +25,8 @@ HOSTED_GAME_FILES = ("restunts.html", "tracked.html", "THIRD-PARTY-NOTICES.txt",
                      "share/licenses/restunts/SDL-LICENSE.txt",
                      "share/licenses/restunts/Nuked-OPL2-LICENSE",
                      "share/licenses/restunts/MAME-PSG-LICENSE")
+HOSTED_GAME_ENTRY = "game/restunts.html"
+HOSTED_GAME_RUNTIME = "game/runtime.html"
 DOWNLOAD_NAME = "browser-runtime.zip"
 SPEC = importlib.util.spec_from_file_location("release_packages", ROOT / "tools/scripts/release-packages.py")
 PACKAGES = importlib.util.module_from_spec(SPEC)
@@ -35,14 +38,14 @@ def website_files(source):
     files = {}
     downloads = tuple(f"{TEMPLEOS_DOWNLOAD_DIRECTORY}/{name}"
                       for name in (*TEMPLEOS_DOWNLOAD_FILES, TEMPLEOS_CHECKSUM_FILE))
-    for name in (*WEBSITE_FILES, *downloads):
+    for name in (*WEBSITE_FILES, "browser-game.html", *downloads):
         path = source / name
         PACKAGES.checked_path(name)
         for parent in path.relative_to(source).parents:
             PACKAGES.require(not (source / parent).is_symlink(),
                              f"Website directory must not be a symlink: {source / parent}")
         PACKAGES.require(path.is_file() and not path.is_symlink(), f"Missing regular website file: {path}")
-        files[name] = path
+        files[HOSTED_GAME_ENTRY if name == "browser-game.html" else name] = path
     verify_templeos_downloads(source / TEMPLEOS_DOWNLOAD_DIRECTORY)
     assets = source / "assets"
     PACKAGES.require(assets.is_dir() and not assets.is_symlink(), f"Missing website assets: {assets}")
@@ -81,7 +84,7 @@ def build_pages(browser_package, output, commit, source=SITE):
                      not browser_package.is_symlink(), f"Missing regular browser ZIP: {browser_package}")
     checksum = browser_package.with_name(browser_package.name + ".sha256")
     PACKAGES.require(checksum.is_file() and not checksum.is_symlink(), f"Missing regular checksum: {checksum}")
-    PACKAGES.verify_package(browser_package, "browser", commit)
+    PACKAGES.verify_package(browser_package, "browser-threaded", commit)
     game_files, _ = PACKAGES.archive_contents(browser_package)
     landing_files = website_files(source)
     PACKAGES.require(not output.is_symlink(), f"Output must not be a symlink: {output}")
@@ -101,7 +104,7 @@ def build_pages(browser_package, output, commit, source=SITE):
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, destination)
     for name in HOSTED_GAME_FILES:
-        destination = output / "game" / name
+        destination = output / (HOSTED_GAME_RUNTIME if name == "restunts.html" else f"game/{name}")
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(game_files[name])
     archive_data = browser_package.read_bytes()
@@ -115,7 +118,7 @@ def build_pages(browser_package, output, commit, source=SITE):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser-package", required=True, type=Path,
-                        help="Complete browser ZIP with its adjacent .sha256 sidecar")
+                        help="Complete threaded browser ZIP with its adjacent .sha256 sidecar")
     parser.add_argument("--output", type=Path, default=ROOT / "out/github-pages",
                         help="New or empty destination directory (default: out/github-pages)")
     parser.add_argument("--commit", help="Expected package source commit (default: repository HEAD)")

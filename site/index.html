@@ -8,6 +8,7 @@
     <title>Chocolate Stunts — the classic, with more possibilities</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
+    <script src="browser-isolation.js" defer></script>
     <script src="site.js" defer></script>
 </head>
 <body>
@@ -1106,7 +1107,7 @@
                 <p>Choose your own game folder, then start your engine. Your game files and saves stay on your device and are never uploaded.</p>
             </div>
             <div class="player-panel">
-                <div class="player-toolbar"><span><span class="flag" aria-hidden="true"></span>Browser edition</span><a href="game/restunts.html" target="_blank" rel="noopener">Open in a new tab</a></div>
+                <div class="player-toolbar"><span><span class="flag" aria-hidden="true"></span>Multi-core browser edition</span><a href="game/restunts.html" target="_blank" rel="noopener">Open in a new tab</a></div>
                 <div class="player-start" id="player-start">
                     <h3>The track is waiting.</h3>
                     <p>Bring a folder containing your Brøderbund Stunts 1.1 game files. Play with a keyboard, controller, or the touch-control overlay on your phone.</p>
@@ -1115,10 +1116,10 @@
                     <p class="small">Loads on request, so browsing the page stays lightweight.</p>
                 </div>
                 <p class="player-status" id="player-status" role="status" hidden></p>
-                <iframe id="game-frame" title="Play Chocolate Stunts" data-src="game/restunts.html" allow="fullscreen; autoplay" allowfullscreen hidden></iframe>
+                <iframe id="game-frame" title="Play Chocolate Stunts" data-src="game/restunts.html" allow="fullscreen; autoplay; cross-origin-isolated" allowfullscreen hidden></iframe>
             </div>
             <p class="note">Download v1.4.0 for offline play: <a href="https://github.com/CommonLoon102/restunts-bb11/releases/download/v1.4.0/restunts-browser.zip">serial browser package</a> or <a href="https://github.com/CommonLoon102/restunts-bb11/releases/download/v1.4.0/restunts-browser-threaded.zip">threaded browser package</a>. See the <a href="quick-guide.html#browser">browser guide</a> for setup and saves.</p>
-            <p class="note">Click or tap inside the game to focus it. Enable the control overlay in the startup screen for touch play, or connect a controller. The player includes setup instructions, save controls, and a key reference. Use its Fullscreen button for a larger view. You can also save <a href="game/restunts.html" download>restunts.html</a> for offline play.</p>
+            <p class="note">Click or tap inside the game to focus it. Enable the control overlay in the startup screen for touch play, or connect a controller. The player includes setup instructions, save controls, and a key reference. Use its Fullscreen button for a larger view.</p>
         </section>
     </main>
 

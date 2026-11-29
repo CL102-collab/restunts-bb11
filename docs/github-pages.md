@@ -30,10 +30,10 @@ Publication is manual. Pushes, pull requests, and game releases do not publish
 the site automatically. GitHub must have the workflow on the default branch
 before its manual run button is available.
 
-The workflow uses the same pinned Emscripten toolchain and browser packaging
-script as release builds. It validates the archive's target, source commit,
-checksum, file inventory, licenses, and relink materials before assembling the
-site. It does not run the full game replay validation suite; publish a reviewed
+The workflow uses the same pinned Emscripten toolchain and threaded browser
+packaging target as release builds. It validates the archive's target, source
+commit, checksum, file inventory, licenses, and relink materials before
+assembling the site. It does not run the full game replay validation suite; publish a reviewed
 commit whose normal project checks have passed.
 
 No original Stunts game resources are copied to the website. Visitors choose
@@ -41,15 +41,21 @@ their own Broderbund Stunts 1.1 folder locally. The browser's own folder picker
 and save controls work inside the same-origin frame; the page also provides a
 link to open the game separately and allows fullscreen.
 
+The hosted player uses WebAssembly threads for multi-core rendering. GitHub
+Pages serves static files, so a service worker adds the cross-origin isolation
+headers to navigations within the site's directory. Loading the game can
+reload the page once while the worker starts. The browser needs HTTPS or
+localhost, service workers, and shared memory support.
+
 ## Build and preview locally
 
-Use the complete `restunts-browser.zip` and its matching
-`restunts-browser.zip.sha256` from the package workflow. The assembly command
-checks that its source commit matches the current repository HEAD:
+Use the complete `restunts-browser-threaded.zip` and its matching
+`restunts-browser-threaded.zip.sha256` from the package workflow. The assembly
+command checks that its source commit matches the current repository HEAD:
 
 ```sh
 python3 tools/scripts/build-pages.py \
-    --browser-package /path/to/restunts-browser.zip \
+    --browser-package /path/to/restunts-browser-threaded.zip \
     --output out/github-pages
 python3 -m http.server 8000 --directory out/github-pages
 ```
@@ -67,10 +73,10 @@ To build a fresh package on a clean checkout in the Debian 12 build environment,
 install the base tools listed in `.github/workflows/github-pages.yml`, then run:
 
 ```sh
-bash tools/scripts/install-package-dependencies.sh browser
-GITHUB_SHA=$(git rev-parse HEAD) bash tools/scripts/build-package.sh browser
+bash tools/scripts/install-package-dependencies.sh browser-threaded
+GITHUB_SHA=$(git rev-parse HEAD) bash tools/scripts/build-package.sh browser-threaded
 python3 tools/scripts/build-pages.py \
-    --browser-package dist/packages/restunts-browser.zip \
+    --browser-package dist/packages/restunts-browser-threaded.zip \
     --output out/github-pages
 ```
 
@@ -79,7 +85,8 @@ toolchain installer downloads its verified tools separately. See
 [the browser build guide](wasm.md) for a direct local Emscripten build;
 the Pages builder requires the complete release ZIP, not a standalone HTML file.
 
-The hosted game is `game/restunts.html`. Its matching, unmodified browser ZIP is
+The hosted game opens at `game/restunts.html`. The service worker serves the
+unmodified game HTML from `game/runtime.html` at that URL. Its threaded ZIP is
 available as `game/browser-runtime.zip`, with a checksum sidecar. That archive
 includes the dependency notices, licenses, Nuked source, and complete relink kit.
 Keep the archive and notice links with the hosted game. Release package entries
