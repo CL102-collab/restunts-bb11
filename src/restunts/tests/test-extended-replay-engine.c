@@ -95,6 +95,11 @@ void test_unit_pilot_desktop(void);
 #define ENGINE_UNIT_COVERED_BANK_LAST 178
 #define ENGINE_UNIT_COVERING_RAMP 179
 #define ENGINE_UNIT_STANDALONE_BANK 171
+#define ENGINE_UNIT_SPAN_WEST_COLUMN (ENGINE_TEST_LEFT_COLUMN + 2U)
+#define ENGINE_UNIT_SPAN_EAST_COLUMN (ENGINE_TEST_RIGHT_COLUMN - 1U)
+#define ENGINE_UNIT_SPAN_WEST_RAMP_ID 36U
+#define ENGINE_UNIT_SPAN_EAST_RAMP_ID 37U
+#define ENGINE_UNIT_NATIVE_SLOPE_HEIGHT_TOLERANCE 2.0
 
 enum ENGINE_OPPONENT_TERRAIN {
 	ENGINE_OPPONENT_FLAT,
@@ -137,14 +142,54 @@ static legacy_u8 grade_height(legacy_u16 row)
 											   : row - ENGINE_TEST_FIRST_SLOPE_ROW;
 }
 
-static void create_track(legacy_int raised_start)
+enum ENGINE_TEST_TRACK_PROFILE {
+	ENGINE_TEST_TRACK_FLAT,
+	ENGINE_TEST_TRACK_RAISED_START,
+	ENGINE_TEST_TRACK_FLAT_SPANS
+};
+
+static legacy_u8 flat_span_terrain_height(legacy_u16 column)
+{
+	return column <= ENGINE_UNIT_SPAN_WEST_COLUMN || column > ENGINE_UNIT_SPAN_EAST_COLUMN;
+}
+
+static void add_flat_spans(struct CSTRK_TRACK *track)
+{
+	/* Across the valley, the north straight stays level on two substituted
+	 * ramp spans while the south straight follows the native sloped roads. */
+	for (legacy_u16 row = 0U; row <= track->height; row++) {
+		for (legacy_u16 column = 0U; column <= track->width; column++) {
+			track->corner_heights[row * (track->width + 1U) + column] =
+				flat_span_terrain_height(column);
+		}
+	}
+	for (legacy_u32 index = 0U; index < track->object_count; index++) {
+		struct CSTRK_OBJECT *object = &track->objects[index];
+		object->base_height = flat_span_terrain_height(object->x);
+		object->slope_x = flat_span_terrain_height(object->x + 1U) - object->base_height;
+		if (object->y != ENGINE_TEST_TOP_ROW || object->x < ENGINE_UNIT_SPAN_WEST_COLUMN ||
+			object->x > ENGINE_UNIT_SPAN_EAST_COLUMN) {
+			continue;
+		}
+		if (object->x == ENGINE_UNIT_SPAN_WEST_COLUMN) {
+			object->legacy_id = ENGINE_UNIT_SPAN_WEST_RAMP_ID;
+		} else if (object->x == ENGINE_UNIT_SPAN_EAST_COLUMN) {
+			object->legacy_id = ENGINE_UNIT_SPAN_EAST_RAMP_ID;
+		} else {
+			object->legacy_id = ENGINE_OPPONENT_ELEVATED_CROSS_ROAD_ID;
+		}
+	}
+}
+
+static void create_track(enum ENGINE_TEST_TRACK_PROFILE profile)
 {
 	struct CSTRK_TRACK track;
 	cstrk_init(&track);
 	legacy_char error[ENGINE_TEST_ERROR_CAPACITY];
 	assert(cstrk_create(&track, 90U, 90U, error, sizeof(error)));
 	assert(cstrk_set_notes(&track, "Long replay integration fixture", 31U, error, sizeof(error)));
-	legacy_u16 start_row = raised_start ? ENGINE_TEST_RAISED_START_ROW : ENGINE_TEST_FLAT_START_ROW;
+	legacy_u16 start_row = profile == ENGINE_TEST_TRACK_RAISED_START ? ENGINE_TEST_RAISED_START_ROW
+																	 : ENGINE_TEST_FLAT_START_ROW;
 	add_piece(&track, 6U, ENGINE_TEST_LEFT_COLUMN, ENGINE_TEST_TOP_ROW);
 	add_piece(&track, 7U, ENGINE_TEST_RIGHT_COLUMN, ENGINE_TEST_TOP_ROW);
 	add_piece(&track, 8U, ENGINE_TEST_LEFT_COLUMN, ENGINE_TEST_BOTTOM_ROW);
@@ -158,7 +203,7 @@ static void create_track(legacy_int raised_start)
 		add_piece(&track, row == start_row ? 1U : 4U, ENGINE_TEST_LEFT_COLUMN, row);
 		add_piece(&track, 4U, ENGINE_TEST_RIGHT_COLUMN, row);
 	}
-	if (raised_start) {
+	if (profile == ENGINE_TEST_TRACK_RAISED_START) {
 		for (legacy_u16 row = 0U; row <= track.height; row++) {
 			for (legacy_u16 column = 0U; column <= track.width; column++) {
 				track.corner_heights[row * (track.width + 1U) + column] = grade_height(row);
@@ -169,6 +214,8 @@ static void create_track(legacy_int raised_start)
 			object->base_height = grade_height(object->y);
 			object->slope_y = (legacy_s8)(grade_height(object->y + 1U) - object->base_height);
 		}
+	} else if (profile == ENGINE_TEST_TRACK_FLAT_SPANS) {
+		add_flat_spans(&track);
 	}
 	if (!extended_track_activate(&track, error, sizeof(error))) {
 		fprintf(stderr, "Track activation: %s\n", error);
@@ -401,7 +448,8 @@ static void test_extended_opponent_laps(void)
 				if (terrain == ENGINE_OPPONENT_ELEVATED) {
 					create_elevated_opponent_track();
 				} else {
-					create_track(terrain == ENGINE_OPPONENT_RAISED);
+					create_track(terrain == ENGINE_OPPONENT_RAISED ? ENGINE_TEST_TRACK_RAISED_START
+																   : ENGINE_TEST_TRACK_FLAT);
 				}
 				ghost_load_simulation_resources();
 				extended_replay_runtime_begin();
@@ -438,6 +486,48 @@ static void test_extended_opponent_laps(void)
 	ghost_load_simulation_resources();
 	puts("Extended opponents: all six finish flat, four-level and sloped elevated circuits at 10 "
 		 "and 20 Hz.");
+}
+
+static void test_unit_native_hill_heights(void)
+{
+	const struct GAMEINFO saved_config = gameconfig;
+	ghost_free_simulation_resources();
+	gameconfig.game_opponenttype = OPPONENT_UNIT;
+	create_track(ENGINE_TEST_TRACK_FLAT_SPANS);
+	ghost_load_simulation_resources();
+	struct UNIT_ROUTE route = {0};
+	assert(unit_route_build(&route) && !route.classic_track);
+	legacy_u32 flat_span_points = 0U, sloped_road_points = 0U;
+	for (legacy_u32 index = 0; index < route.count; index++) {
+		const struct UNIT_ROUTE_POINT *point = &route.points[index];
+		legacy_s16 piece = point->route_index;
+		legacy_u8 column = (legacy_u8)track_route_columns[piece];
+		legacy_u8 row = (legacy_u8)track_route_rows[piece];
+		if (column != ENGINE_UNIT_SPAN_WEST_COLUMN && column != ENGINE_UNIT_SPAN_EAST_COLUMN) {
+			continue;
+		}
+		legacy_u8 id = (legacy_u8)track_route_element_ids[piece];
+		if (row == ENGINE_TEST_TOP_ROW) {
+			assert(trkObjectList[id].ss_physicalModel == PHYSICAL_MODEL_ELEVATED_SPAN);
+			assert(!point->height_unspecified && point->y == CSTRK_LEVEL_WORLD_HEIGHT);
+			flat_span_points++;
+		} else if (row == ENGINE_TEST_BOTTOM_ROW) {
+			legacy_s32 local_x = (legacy_s32)point->x - column * CSTRK_TILE_WORLD_SIZE;
+			legacy_s32 local_z =
+				(extended_track_height() - row) * CSTRK_TILE_WORLD_SIZE - (legacy_s32)point->z;
+			legacy_s16 ground = extended_track_elevation(column, row, local_x, local_z);
+			assert(ground > 0 && ground < CSTRK_LEVEL_WORLD_HEIGHT);
+			assert(!point->height_unspecified &&
+				   fabs(point->y - ground) <= ENGINE_UNIT_NATIVE_SLOPE_HEIGHT_TOLERANCE);
+			sloped_road_points++;
+		}
+	}
+	assert(flat_span_points && sloped_road_points);
+	unit_route_free(&route);
+	ghost_free_simulation_resources();
+	extended_track_unload();
+	gameconfig = saved_config;
+	ghost_load_simulation_resources();
 }
 
 static void test_unit_bank_admission_flags(void)
@@ -637,7 +727,7 @@ static void test_ninhbinh_opponent_finish(void)
 static void create_rotated_slope_track(legacy_u8 rotation, legacy_u8 surface,
 									   legacy_u16 slope_stunt)
 {
-	create_track(1);
+	create_track(ENGINE_TEST_TRACK_RAISED_START);
 	const struct CSTRK_TRACK *source = extended_track_model();
 	struct CSTRK_TRACK track;
 	cstrk_init(&track);
@@ -1681,7 +1771,7 @@ static void test_long_extended_names(void)
 	legacy_char track_path[128], saved_path[128];
 	snprintf(track_path, sizeof(track_path), "%s/%s.cstrk", temporary_directory, first_name);
 	snprintf(saved_path, sizeof(saved_path), "%s/%s.csrpl", temporary_directory, first_name);
-	create_track(0);
+	create_track(ENGINE_TEST_TRACK_FLAT);
 	legacy_char error[ENGINE_TEST_ERROR_CAPACITY];
 	legacy_u8 *track_bytes = NULL;
 	size_t track_size = 0;
@@ -1764,7 +1854,7 @@ legacy_s16 stuntsmain(legacy_s16 argc, legacy_s8 *argv[])
 	gameconfig.game_opponenttype = 0;
 	gameconfig.game_playermaterial = gameconfig.game_opponentmaterial = 0;
 	gameconfig.game_framespersec = 20U;
-	create_track(0);
+	create_track(ENGINE_TEST_TRACK_FLAT);
 	ghost_load_simulation_resources();
 	extended_replay_runtime_begin();
 	initialize_simulation();
@@ -1898,7 +1988,7 @@ legacy_s16 stuntsmain(legacy_s16 argc, legacy_s8 *argv[])
 	assert(extended_replay_clocks.player_finish == ENGINE_TEST_FRAMES + 80000U);
 	extended_replay_runtime_clear();
 	extended_track_unload();
-	create_track(1);
+	create_track(ENGINE_TEST_TRACK_RAISED_START);
 	extended_replay_runtime_begin();
 	initialize_simulation();
 	legacy_s32 raised_start_height =
@@ -1945,6 +2035,7 @@ legacy_s16 stuntsmain(legacy_s16 argc, legacy_s8 *argv[])
 	test_terrain_below_roll_ramp_does_not_arm();
 	test_extended_opponent_laps();
 	test_ninhbinh_opponent_finish();
+	test_unit_native_hill_heights();
 	test_unit_bank_solver_roles();
 	test_long_extended_names();
 #ifdef RESTUNTS_TEST_UNIT_PILOT_DESKTOP
@@ -1955,7 +2046,7 @@ legacy_s16 stuntsmain(legacy_s16 argc, legacy_s8 *argv[])
 	gameconfig.game_opponenttransmission = TRANSMISSION_AUTOMATIC;
 	gameconfig.game_opponenttype = OPPONENT_UNIT;
 	gameconfig.game_framespersec = GAME_FRAME_RATE_NORMAL;
-	create_track(0);
+	create_track(ENGINE_TEST_TRACK_FLAT);
 	ghost_load_simulation_resources();
 	extended_replay_runtime_begin();
 	initialize_simulation();

@@ -212,9 +212,12 @@ static legacy_int unit_route_append(struct UNIT_ROUTE *route, legacy_s16 piece,
 			legacy_f64 center_x = (object->x + object->width * 0.5) * TRACK_TILE_SIZE;
 			legacy_f64 center_z =
 				(extended_track_height() - object->y - object->height * 0.5) * TRACK_TILE_SIZE;
-			point->y = origin.y +
-					   extended_geometry_support_grade(object, (legacy_s16)(point->x - center_x),
-													   (legacy_s16)(point->z - center_z));
+			point->y = origin.y;
+			/* A native span can replace a ramp over a hill with a flat deck. */
+			if (model != PHYSICAL_MODEL_ELEVATED_SPAN || extended_geometry_uses_grade(object)) {
+				point->y += extended_geometry_support_grade(
+					object, (legacy_s16)(point->x - center_x), (legacy_s16)(point->z - center_z));
+			}
 			if (model >= PHYSICAL_MODEL_ELEVATED_ROAD && model <= PHYSICAL_MODEL_ELEVATED_CORNER) {
 				point->y += hillHeightConsts[TERRAIN_RAISED_HEIGHT_INDEX];
 			}
