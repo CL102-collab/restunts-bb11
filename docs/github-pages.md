@@ -88,36 +88,31 @@ are maintained independently of this required runtime-materials link.
 ## Update release download links
 
 The published package cards in `site/index.html` link directly to the
-[v1.3.0 release archives](https://github.com/CommonLoon102/restunts-bb11/releases/tag/v1.3.0).
+[v1.4.0 release archives](https://github.com/CommonLoon102/restunts-bb11/releases/tag/v1.4.0).
 Available downloads use `a.package` with the matching published asset URL as
 `href` and a **Download** label. Include only published packages and omit empty
-architecture groups. FreeBSD and OpenBSD each show their sole 64-bit package
-card directly under the operating system, without an architecture subgroup;
-keep the card’s bitness badge. NetBSD retains its **64 bit** and **32 bit** groups.
+architecture groups.
 
 For a new release, verify the published asset inventory before updating each
 available card's `href`. Update the version, release link, and availability in
-the download notice and corresponding What's new entry. Update the offline
-browser-package link in the Play section to that release's `restunts-browser.zip`.
-Keep this release download separate from the local `game/browser-runtime.zip`
-link, which must continue to match the hosted game. Add package cards and their
-architecture groups only when matching assets have been published, using
-`a.package` with the published asset URL as `href` and a **Download** label.
-Remove entries for unavailable packages and any architecture groups left empty.
+the download notice and corresponding What's new entry. Update both browser
+package links in the Play section to that release's `restunts-browser.zip` and
+`restunts-browser-threaded.zip`. The local `game/browser-runtime.zip` must
+continue to match the hosted game.
 
 The download hierarchy uses native `details` and `summary` elements, collapsed
-by default. Keep the operating systems in this order: Windows, Linux, MacOS,
-Android, DOS, BSD, Haiku, TempleOS, Amiga500+. BSD contains FreeBSD, OpenBSD,
-and NetBSD in that order. Where both are available, architecture groups list
-**64 bit** before **32 bit**; DOS lists **32 bit** before **16 bit**. Keep
-operating-system icons in their summaries, and bitness badges on architecture
-summaries and package cards.
+by default. List Browser, Windows, Linux, MacOS, Android, DOS, BSD, Haiku,
+TempleOS, and Amiga500+ in that order. BSD contains FreeBSD, OpenBSD, and NetBSD
+in that order. Each BSD lists its **64 bit** packages
+before its **32 bit** packages. The same ordering applies to other platforms
+with both bitness groups, except DOS lists **32 bit** before **16 bit**. Keep
+platform icons in group summaries and bitness badges on architecture summaries
+and native package cards. The Browser group lists the serial and threaded
+packages directly, without architecture groups or bitness badges.
 
 Match each card's `data-target` to the archive names in
-[the release package list](releases.md); the SSE2 and no-SSE2 variants remain
-separate packages. Preserve CPU labels, bitness badges, and platform requirements
-when enabling downloads. The browser game and its required runtime-materials
-archive remain together in the Play section.
+[the release package list](releases.md). Keep the SSE2 and no-SSE2 variants as
+separate packages and preserve CPU labels and platform requirements.
 
 The website uses plain HTML, CSS, and JavaScript; no npm installation or separate
 frontend compilation is needed. HTML and Markdown use CRLF working-tree line

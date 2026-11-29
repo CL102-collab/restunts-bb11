@@ -301,6 +301,14 @@
                     <dd>Open the <a href="index.html#play">browser player</a>, select your Brøderbund Stunts 1.1 folder (12 February 1991), then choose Start game. Files stay on your device. You can also download <a href="game/restunts.html" download>restunts.html</a> and open it for offline play.</dd>
                 </div>
                 <div>
+                    <dt>Serial browser package — Open the game directly.</dt>
+                    <dd>Download <code>restunts-browser.zip</code> from the <a href="index.html#browser-downloads">Browser downloads</a>, extract it, and open <code>restunts.html</code>. This package runs offline without a local server.</dd>
+                </div>
+                <div>
+                    <dt>Threaded browser package — Use the launcher for your system.</dt>
+                    <dd>Extract <code>restunts-browser-threaded.zip</code> to play offline with multi-core rendering. On Windows 11, open <code>Play-In-Browser.bat</code>. Its x64 Python runtime is included and runs under x64 emulation on Windows 11 on Arm64. On Linux, run <code>./Play-In-Browser.sh</code>. On macOS, open <code>Play-In-Browser.command</code> in Finder or run <code>./Play-In-Browser.command</code> in Terminal. Linux and macOS require Python 3.7 or later available as <code>python3</code>. The launcher serves the game locally and opens it in your browser.</dd>
+                </div>
+                <div>
                     <dt>Startup options — Choose graphics, controls, and driving rules.</dt>
                     <dd>HyperVision offers Off, Auto, Full, High, Medium, and Low; Auto is the browser default. Sound settings lists No sound, PC Speaker, Tandy, Ad Lib, MT-32 in that order; Ad Lib is the default. OGG music replacement starts off unless a saved choice enables it. Graphics settings also contains Video mode (VGA, EGA, CGA, or Tandy; VGA is the default), Show FPS, Show MPH (Shift+F11), Show Control Layout, and Fullscreen. The selected classic video mode returns when HyperVision is turned off. Check Fullscreen before Start game to request it immediately. Driving rules includes Dual-Way Switching and Amiga Grass alongside the other physics choices. Selections are remembered. Use F12, Shift+F12, and Shift+F10 to change graphics or music in game.</dd>
                 </div>
@@ -373,7 +381,7 @@
                 </div>
                 <div>
                     <dt><code>--multi-core:on/off</code> — Use multiple CPU cores for rendering.</dt>
-                    <dd>On by default. Clear Multi-core rendering in Graphics settings or pass <code>--multi-core:off</code> for serial rendering. Saved choices are remembered. SDL3 builds except DOS32 support it; browser threads require a threaded build and an isolated hosted page, while offline builds stay serial. Physics are unaffected. When enabled, <code>RESTUNTS_RENDER_WORKERS</code> overrides the background worker count for measurements.</dd>
+                    <dd>On by default. Clear Multi-core rendering in Graphics settings or pass <code>--multi-core:off</code> for serial rendering. Saved choices are remembered. SDL3 builds except DOS32 support it; browser threads require a threaded build served with isolation headers, including by the threaded package’s local launcher. Physics are unaffected. When enabled, <code>RESTUNTS_RENDER_WORKERS</code> overrides the background worker count for measurements.</dd>
                 </div>
             </dl>
             <p class="note">Linux/macOS example: <code>RESTUNTS_BORDERLESS=1 ./restunts</code>.<br>PowerShell example: <code>$env:RESTUNTS_BORDERLESS = '1'</code>, then run <code>.\restunts.exe</code>.</p>

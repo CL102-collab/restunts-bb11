@@ -104,7 +104,9 @@ code { color: #f6d59e; overflow-wrap: anywhere; }
 
 .whats-new { padding-bottom: 76px; }
 .downloads { padding-top: 76px; }
-.release-notes { padding: 28px 32px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.release-notes { padding: 28px 32px; border: 1px solid var(--line); border-radius: var(--radius); }
+.release-notes + .release-notes { margin-top: 16px; }
+.release-notes.latest-release { background: var(--surface); }
 .release-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
 .release-heading h3 { margin-bottom: 0; }
 .download-notice { padding: 15px 18px; border-left: 3px solid var(--accent); background: var(--surface); color: var(--muted); margin-bottom: 22px; }
