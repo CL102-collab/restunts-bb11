@@ -90,6 +90,7 @@ jobs:
       amiga-artifact: ${{ needs.validate.outputs.amiga-artifact }}
       templeos-artifact: ${{ needs.validate.outputs.templeos-artifact }}
       attest: true
+      release-tag: ${{ inputs.tag }}
       android-release: true
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

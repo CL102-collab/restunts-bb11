@@ -126,6 +126,20 @@ The ordinary binaries and source kit remain available outside the AppImage.
 CI also uploads each standalone image as an `appimage-<target>` artifact for
 direct download; restore its executable bit with `chmod +x restunts.AppImage`
 after downloading. Release archives retain the complete package and its manifest.
+The Release workflow also publishes `ChocolateStunts-<version>-x86_64.AppImage`
+and its `.sha256` file. A release tag such as `v1.4.1` produces
+`ChocolateStunts-1.4.1-x86_64.AppImage`. CI verifies the standalone image is
+byte-for-byte identical to the one in the x86_64 archive and attests both files.
+
+The AppImageHub CI job checks the extracted AppDir and starts the x86_64 image
+under X11 on Ubuntu 22.04 with networking disabled and an empty home directory.
+AppImageHub accepts the host glibc, and the build checks that all bundled
+binaries require glibc 2.11 or older.
+
+Once a public release carries the asset, the catalog entry `data/Chocolate_Stunts`
+can contain the repository URL `https://github.com/CommonLoon102/restunts-bb11`.
+[AppImageHub submission instructions](https://github.com/AppImage/appimage.github.io#how-to-submit-appimages-to-the-catalog)
+
 With no arguments, the AppImage opens the game startup window. To open the ghost
 generator window, put `--genghost` first. Remaining arguments go to that GUI.
 Game arguments without this selector continue to start the game directly:

@@ -21,6 +21,10 @@ on:
         description: Attest package archives and checksums for a release run.
         type: boolean
         default: false
+      release-tag:
+        description: Release tag used to name the standalone x86_64 AppImage.
+        type: string
+        default: ''
       android-release:
         description: Build signed Android release APKs for a trusted release dispatch.
         type: boolean
@@ -102,6 +106,12 @@ jobs:
       - name: Build and verify the complete AppImage runtime archive
         run: bash tools/scripts/build-package.sh "$PACKAGE_TARGET"
 
+      - name: Stage the versioned x86_64 AppImage and checksum
+        if: matrix.target == 'linux-appimage-x64' && inputs.release-tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        run: python3 tools/scripts/release-packages.py stage-appimage --tag "$RELEASE_TAG" --directory dist/packages
+
       - name: Download game data for ARM userspace tests
         if: startsWith(matrix.target, 'linux-appimage-arm')
         run: |
@@ -150,11 +160,77 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-      - name: Attest the package and its checksum
+      - name: Attest the release files and their checksums
         if: inputs.attest
         uses: actions/attest-build-provenance@v4.2.2
         with:
           subject-path: dist/packages/*
+
+  appimage-hub:
+    name: Test x86_64 AppImage for AppImageHub
+    needs: appimage
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8.0.1
+        with:
+          name: packages-linux-appimage-x64
+          path: dist/packages
+
+      - name: Verify the downloaded archive before testing
+        run: |
+          python3 tools/scripts/release-packages.py verify --target linux-appimage-x64 \
+            --directory dist/packages --commit "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+
+      - name: Install AppImageHub validation and X11 test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends appstream desktop-file-utils \
+            imagemagick libfile-mimeinfo-perl tesseract-ocr tesseract-ocr-eng xauth xdotool xvfb
+
+      - name: Check AppImageHub metadata and offline X11 startup
+        run: |
+          work_dir=$(mktemp -d)
+          trap 'rm -rf -- "$work_dir"' EXIT
+          mkdir -p dist/appimage-hub
+          screenshot="$PWD/dist/appimage-hub/launcher.png"
+          tar -xzf dist/packages/restunts-linux-appimage-x64.tar.gz -C "$work_dir" bin/restunts.AppImage
+          cd "$work_dir"
+          hub=https://raw.githubusercontent.com/AppImage/appimage.github.io/c3789edcdac1c5c84fb64e81381d5913601fd56e/code
+          curl --fail --silent --show-error --retry 3 --remote-name-all \
+            "$hub/appdir-lint.sh" "$hub/check-screenshot.sh" \
+            https://raw.githubusercontent.com/AppImage/AppImages/15a64c20dc23a0154622ba25829364323903b6b5/excludelist
+          bin/restunts.AppImage --appimage-extract > /dev/null
+          bash appdir-lint.sh squashfs-root
+          mkdir home
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- \
+            env HOME="$work_dir/home" XDG_CONFIG_HOME="$work_dir/home/.config" LC_ALL=C \
+            APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s '-screen 0 800x600x24 -nolisten tcp' \
+            bash -euo pipefail -s -- "$work_dir/bin/restunts.AppImage" "$screenshot" <<'X11_TEST'
+          setsid "$1" &
+          launcher=$!
+          trap 'kill -- -"$launcher" 2>/dev/null || true' EXIT
+          windows=$(timeout 30s xdotool search --sync --onlyvisible --name '^Chocolate Stunts$')
+          read -r window <<< "$windows"
+          sleep 1
+          kill -0 "$launcher"
+          import -window "$window" "$2"
+          X11_TEST
+          bash check-screenshot.sh "$screenshot"
+
+      - name: Upload startup screenshot
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: appimage-hub-screenshot
+          path: dist/appimage-hub/launcher.png
+          if-no-files-found: ignore
+          retention-days: 14
 
   appimage-compatibility:
     name: Test ${{ matrix.target }} on ${{ matrix.distro }}

@@ -6,7 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -15,9 +15,9 @@ from urllib.parse import quote
 
 BUILD_WORKFLOW = ".github/workflows/build-packages.yml"
 RELEASE_WORKFLOW = ".github/workflows/release.yml"
+PACKAGE_SCRIPT = Path(__file__).with_name("release-packages.py")
 API_VERSION = "2026-03-10"
 HASH_BLOCK_SIZE = 1024 * 1024
-TAG_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*")
 
 
 def command(arguments, **kwargs):
@@ -45,8 +45,7 @@ def sha256(path):
 
 
 def check_tag(repository, tag):
-    if TAG_PATTERN.fullmatch(tag) is None:
-        raise ValueError("Tag contains unsupported characters")
+    runpy.run_path(str(PACKAGE_SCRIPT))["release_appimage_name"](tag)
     command(["git", "check-ref-format", f"refs/tags/{tag}"])
     refs = command(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"],
                    stdout=subprocess.PIPE).stdout
@@ -81,10 +80,10 @@ def check_release_tag(refs, tag, commit):
         raise ValueError("The release tag does not point directly to the verified source commit")
 
 
-def verify_artifacts(directory, repository, commit, source_ref, run_id, attempt):
-    command([sys.executable, str(Path(__file__).with_name("release-packages.py")), "verify",
-             "--directory", str(directory), "--commit", commit, "--all",
-             "--run-id", run_id, "--run-attempt", attempt])
+def verify_artifacts(directory, repository, commit, source_ref, run_id, attempt, release_tag):
+    command([sys.executable, str(PACKAGE_SCRIPT), "verify", "--directory", str(directory),
+             "--commit", commit, "--all", "--run-id", run_id, "--run-attempt", attempt,
+             "--release-tag", release_tag])
     files = sorted(directory.iterdir())
     for path in files:
         result = command([
@@ -162,7 +161,7 @@ def publish(args, environment):
     run_id = environment["GITHUB_RUN_ID"]
     attempt = environment["GITHUB_RUN_ATTEMPT"]
     check_tag(repository, args.tag)
-    expected = verify_artifacts(args.directory, repository, commit, source_ref, run_id, attempt)
+    expected = verify_artifacts(args.directory, repository, commit, source_ref, run_id, attempt, args.tag)
     body = release_notes(repository, args.tag, commit, source_ref, run_id, args.platforms, args.draft)
     # JSON stdin preserves titles/notes verbatim without shell interpolation.
     release = api(repository, "releases", {

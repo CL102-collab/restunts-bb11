@@ -81,20 +81,24 @@ if [[ -n "$custom_runtime_arch" ]]; then
     cp "$script_dir/build-appimage-runtime.sh" "$appdir/usr/share/sources/appimage-runtime/"
     cp -a "$runtime_build/relink" "$appdir/usr/share/sources/appimage-runtime/"
 fi
-cp "$repo_dir/tools/appimage/AppRun" "$appdir/AppRun"
-chmod +x "$appdir/AppRun"
-cp "$repo_dir/tools/appimage/restunts.desktop" "$appdir/"
-cp "$repo_dir/site/assets/favicon.svg" "$appdir/restunts.svg"
+metadata_dir="$repo_dir/tools/appimage"
+install -m 0755 "$metadata_dir/AppRun" "$appdir/AppRun"
+install -m 0644 "$metadata_dir/restunts.desktop" "$appdir/restunts.desktop"
+install -Dm 0644 "$metadata_dir/restunts.desktop" "$appdir/usr/share/applications/restunts.desktop"
+install -m 0644 "$metadata_dir/restunts.png" "$appdir/restunts.png"
+install -Dm 0644 "$metadata_dir/restunts.png" "$appdir/usr/share/icons/hicolor/256x256/apps/restunts.png"
+metainfo=io.github.commonloon102.chocolatestunts.appdata.xml
+install -Dm 0644 "$metadata_dir/$metainfo" "$appdir/usr/share/metainfo/$metainfo"
+ln -s restunts.png "$appdir/.DirIcon"
 find "$appdir" -type d -exec chmod 755 {} +
 find "$appdir" -type f -exec chmod a+r {} +
-chmod 755 "$appdir/AppRun" \
+chmod 755 \
     "$appdir/usr/bin/"{restunts,restunts-launcher,genghost-gui,repldump,pixldump,genghost,restunts-gtk-modules}
 python3 "$script_dir/check-appimage-abi.py" "$appdir" "$target" --runtime "$runtime"
 
 if [[ "$architecture" == riscv64 ]]; then
     # The pinned appimagetool has no riscv64 architecture support. Type 2
     # AppImages are an ELF runtime followed by SquashFS at its reported offset.
-    ln -s restunts.svg "$appdir/.DirIcon"
     squashfs="$appdir_parent/runtime.squashfs"
     mksquashfs "$appdir" "$squashfs" -noappend -root-owned -no-xattrs -comp zstd \
         -processors "${RESTUNTS_BUILD_JOBS:-2}"
@@ -115,6 +119,7 @@ with Path(output).open("wb") as stream, Path(payload).open("rb") as filesystem:
 PYIMAGE
 else
     # Extracted appimagetool and a pinned static runtime avoid FUSE and network use.
+    # CI validates the metadata in the finished AppImage.
     ARCH="$architecture" "$tool_root/appimagetool/squashfs-root/AppRun" --no-appstream \
         --runtime-file "$runtime" \
         --mksquashfs-opt -processors --mksquashfs-opt "${RESTUNTS_BUILD_JOBS:-2}" \

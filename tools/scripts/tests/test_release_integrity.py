@@ -109,10 +109,17 @@ class ReleaseIntegrityTests(unittest.TestCase):
 
     @patch.object(RELEASE, "command")
     def test_tag_input_cannot_inject_cli_options(self, run):
-        for tag in ("--draft", "v1\nmalicious", "v1; touch pwned", "$(whoami)"):
+        for tag in ("--draft", "v1\nmalicious", "v1; touch pwned", "$(whoami)", "releases/"):
             with self.subTest(tag=tag), self.assertRaises(ValueError):
                 RELEASE.check_tag(REPOSITORY, tag)
         run.assert_not_called()
+
+    @patch.object(RELEASE, "api", return_value=[])
+    @patch.object(RELEASE, "command")
+    def test_checks_original_tag_when_appimage_version_is_namespaced(self, run, _api):
+        run.return_value.stdout = ""
+        RELEASE.check_tag(REPOSITORY, "releases/v1.4.1")
+        self.assertEqual(run.call_args.args[0][-1], "refs/tags/releases/v1.4.1")
 
     @patch.object(RELEASE, "command")
     def test_verifier_cryptographically_constrains_source_and_signer(self, run):
@@ -120,7 +127,9 @@ class ReleaseIntegrityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             (directory / "package.zip").write_bytes(b"package")
-            RELEASE.verify_artifacts(directory, REPOSITORY, COMMIT, SOURCE_REF, RUN_ID, ATTEMPT)
+            RELEASE.verify_artifacts(directory, REPOSITORY, COMMIT, SOURCE_REF, RUN_ID, ATTEMPT, "v1.4.1")
+        verification = run.call_args_list[0].args[0]
+        self.assertEqual(verification[verification.index("--release-tag") + 1], "v1.4.1")
         arguments = run.call_args_list[-1].args[0]
         for option, value in (("--source-digest", COMMIT), ("--signer-digest", COMMIT),
                               ("--source-ref", SOURCE_REF), ("--repo", REPOSITORY),

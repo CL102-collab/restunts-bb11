@@ -791,6 +791,49 @@ class ReleasePackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "injected.exe"):
             PACKAGES.verify_directory(arguments)
 
+    def test_release_appimage_name_uses_the_tag_as_a_safe_version(self):
+        self.assertEqual(PACKAGES.release_appimage_name("v1.4.1"), "ChocolateStunts-1.4.1-x86_64.AppImage")
+        self.assertEqual(PACKAGES.release_appimage_name("releases/v1.4.1"),
+                         "ChocolateStunts-1.4.1-x86_64.AppImage")
+        self.assertEqual(PACKAGES.release_appimage_name("2.0.0-rc.1"),
+                         "ChocolateStunts-2.0.0-rc.1-x86_64.AppImage")
+        self.assertEqual(PACKAGES.release_appimage_name("version"), "ChocolateStunts-version-x86_64.AppImage")
+        for tag in ("releases/", "../v1.4.1", "releases/..", "a" * 255):
+            with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "release asset filename"):
+                PACKAGES.release_appimage_name(tag)
+
+    def test_release_checks_standalone_appimage_against_archived_bytes(self):
+        target = PACKAGES.RELEASE_APPIMAGE_TARGET
+        tag = "releases/v1.4.1"
+        arguments = argparse.Namespace(directory=self.output, commit=COMMIT, all=True,
+                                       run_id=RUN_ID, run_attempt=RUN_ATTEMPT)
+        environment = {"GITHUB_SHA": COMMIT, "GITHUB_RUN_ID": RUN_ID, "GITHUB_RUN_ATTEMPT": RUN_ATTEMPT}
+        with mock.patch.dict(PACKAGES.TARGETS, {target: PACKAGES.TARGETS[target]}, clear=True), \
+                mock.patch.dict(os.environ, environment), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.create(target)
+            with self.assertRaisesRegex(ValueError, "missing=.*ChocolateStunts-1.4.1-x86_64.AppImage"):
+                PACKAGES.verify_directory(arguments, release_tag=tag)
+            stage_arguments = argparse.Namespace(directory=self.output, tag=tag)
+            with mock.patch.dict(os.environ, GITHUB_SHA=OTHER_COMMIT), \
+                    self.assertRaisesRegex(ValueError, "Wrong source commit"):
+                PACKAGES.stage_appimage(stage_arguments)
+            PACKAGES.stage_appimage(stage_arguments)
+            appimage = self.output / "ChocolateStunts-1.4.1-x86_64.AppImage"
+            self.assertEqual(appimage.read_bytes(), self.runtime_data(target, PACKAGES.APPIMAGE))
+            self.assertEqual(stat.S_IMODE(appimage.stat().st_mode), PACKAGES.EXECUTABLE_MODE)
+            PACKAGES.verify_directory(arguments, release_tag=tag)
+            with self.assertRaisesRegex(ValueError, "unexpected=.*ChocolateStunts-1.4.1-x86_64.AppImage"):
+                PACKAGES.verify_directory(arguments)
+            appimage.write_bytes(b"substituted AppImage")
+            with self.assertRaisesRegex(ValueError, "SHA256 mismatch"):
+                PACKAGES.verify_directory(arguments, release_tag=tag)
+            self.checksum(appimage)
+            with self.assertRaisesRegex(ValueError, "differs from the archived AppImage"):
+                PACKAGES.verify_directory(arguments, release_tag=tag)
+            PACKAGES.stage_appimage(stage_arguments)
+            PACKAGES.verify_directory(arguments, release_tag=tag)
+
     def test_imported_platform_archives_preserve_tested_payloads_and_provenance(self):
         for target in PORTED_TARGETS:
             with self.subTest(target=target):

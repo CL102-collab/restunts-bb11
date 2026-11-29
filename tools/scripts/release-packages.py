@@ -168,6 +168,10 @@ ANDROID_GENGHOST_ASSETS = {"assets/genghost.md", "assets/genghost-android.md",
 ANDROID_GENGHOST_RESOURCES = {"res/drawable/ic_genghost.xml"}
 ELF_MAGIC = b"\x7fELF"
 APPIMAGE = "bin/restunts.AppImage"
+RELEASE_APPIMAGE_TARGET = "linux-appimage-x64"
+RELEASE_ASSET_NAME_MAX = 255
+RELEASE_TAG_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*")
+RELEASE_ASSET_VERSION_PATTERN = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*")
 APPIMAGE_TARGETS = {
     "linux-appimage-x64": "x64",
     "linux-appimage-x86": "x86",
@@ -279,6 +283,17 @@ def sha256(data):
 
 def archive_name(target):
     return f"restunts-{target}{TARGETS[target]}"
+
+
+def release_appimage_name(tag):
+    version = tag.rsplit("/", 1)[-1]
+    require(RELEASE_TAG_PATTERN.fullmatch(tag) and RELEASE_ASSET_VERSION_PATTERN.fullmatch(version),
+            "Tag cannot be used in a release asset filename")
+    if version.startswith("v") and version[1:2].isdigit():
+        version = version[1:]
+    name = f"ChocolateStunts-{version}-x86_64.AppImage"
+    require(len(name + ".sha256") <= RELEASE_ASSET_NAME_MAX, "Tag is too long for a release asset filename")
+    return name
 
 
 def track_editor_path(target):
@@ -1127,17 +1142,27 @@ def archive_contents(archive):
     return files, modes
 
 
-def verify_package(archive, target, commit, run_id=None, run_attempt=None):
-    """Allow earlier producer attempts only when their workflow run also matches."""
-    expected_checksum = f"{sha256(archive.read_bytes())}  {archive.name}\n"
-    actual_checksum = archive.with_name(archive.name + ".sha256").read_text(encoding="ascii")
-    require(actual_checksum == expected_checksum, f"SHA256 mismatch or malformed checksum: {archive.name}")
+def verify_checksum(path):
+    checksum = path.with_name(path.name + ".sha256")
+    require(path.is_file() and not path.is_symlink(), f"Missing regular file: {path}")
+    require(checksum.is_file() and not checksum.is_symlink(), f"Missing regular checksum: {checksum}")
+    digest = sha256(path.read_bytes())
+    require(checksum.read_text(encoding="ascii") == f"{digest}  {path.name}\n",
+            f"SHA256 mismatch or malformed checksum: {path.name}")
+    return digest
+
+
+def verify_package(archive, target, commit, run_id=None, run_attempt=None, *, member=None):
+    """Verify an archive and return the requested member if supplied."""
+    verify_checksum(archive)
     files, modes = archive_contents(archive)
     require(MANIFEST in files, f"Missing {MANIFEST} in {archive.name}")
     manifest = json.loads(files.pop(MANIFEST))
     require(manifest.get("version") == MANIFEST_VERSION, "Unsupported package manifest version")
     require(manifest.get("target") == target, f"Wrong target in {archive.name}")
-    require(manifest.get("source_commit") == commit, f"Wrong source commit in {archive.name}")
+    source_commit = manifest.get("source_commit")
+    require(isinstance(source_commit, str) and COMMIT_PATTERN.fullmatch(source_commit)
+            and (commit is None or source_commit == commit), f"Wrong source commit in {archive.name}")
     if run_id is not None:
         require(run_id and manifest.get("github_run_id") == run_id,
                 f"Wrong workflow run in {archive.name}")
@@ -1147,6 +1172,7 @@ def verify_package(archive, target, commit, run_id=None, run_attempt=None):
         producer_attempt = manifest.get("github_run_attempt")
         require(isinstance(producer_attempt, str) and RUN_ATTEMPT_PATTERN.fullmatch(producer_attempt),
                 f"Invalid producer run attempt in {archive.name}")
+        # Reused artifacts from earlier attempts must belong to this run.
         if run_id is not None:
             require(int(producer_attempt) <= int(run_attempt), f"Wrong run attempt in {archive.name}")
         else:
@@ -1165,23 +1191,48 @@ def verify_package(archive, target, commit, run_id=None, run_attempt=None):
     require(len(names) == len(set(names)), "Duplicate file in package manifest")
     require(set(names) == files.keys(), f"Unlisted files in {archive.name}")
     validate_contents(target, files, modes)
+    return files[member] if member is not None else None
 
 
-def verify_directory(args):
+def stage_appimage(args):
+    name = release_appimage_name(args.tag)
+    archive = args.directory / archive_name(RELEASE_APPIMAGE_TARGET)
+    content = verify_package(archive, RELEASE_APPIMAGE_TARGET, os.environ.get("GITHUB_SHA"),
+                             os.environ.get("GITHUB_RUN_ID"), os.environ.get("GITHUB_RUN_ATTEMPT"),
+                             member=APPIMAGE)
+    digest = sha256(content)
+    with tempfile.TemporaryDirectory(dir=args.directory) as temporary:
+        appimage = Path(temporary) / name
+        checksum = appimage.with_name(name + ".sha256")
+        appimage.write_bytes(content)
+        appimage.chmod(EXECUTABLE_MODE)
+        checksum.write_text(f"{digest}  {name}\n", encoding="ascii")
+        require(verify_checksum(appimage) == digest, f"{name} differs from the archived AppImage")
+        appimage.replace(args.directory / name)
+        checksum.replace(args.directory / checksum.name)
+    print(f"Staged {name} from {archive.name}")
+
+
+def verify_directory(args, *, release_tag=None):
     require(COMMIT_PATTERN.fullmatch(args.commit), "Source commit must be a full Git SHA-1")
     targets = TARGETS if args.all else (args.target,)
+    appimage_name = release_appimage_name(release_tag) if release_tag is not None else None
+    require(appimage_name is None or args.all, "--release-tag requires --all")
     if args.all:
         expected = {name for target in targets for name in
                     (archive_name(target), archive_name(target) + ".sha256")}
+        if appimage_name is not None:
+            expected.update((appimage_name, appimage_name + ".sha256"))
         actual = {path.name for path in args.directory.iterdir()}
         require(actual == expected, f"Release file set differs: missing={sorted(expected - actual)}, "
                                    f"unexpected={sorted(actual - expected)}")
     for target in targets:
         archive = args.directory / archive_name(target)
-        require(archive.is_file() and not archive.is_symlink(), f"Missing regular archive: {archive}")
-        checksum = archive.with_name(archive.name + ".sha256")
-        require(checksum.is_file() and not checksum.is_symlink(), f"Missing regular checksum: {checksum}")
-        verify_package(archive, target, args.commit, args.run_id, args.run_attempt)
+        member = APPIMAGE if appimage_name is not None and target == RELEASE_APPIMAGE_TARGET else None
+        content = verify_package(archive, target, args.commit, args.run_id, args.run_attempt, member=member)
+        if member is not None:
+            require(verify_checksum(args.directory / appimage_name) == sha256(content),
+                    f"{appimage_name} differs from the archived AppImage")
     print(f"Verified {len(targets)} complete package(s) from {args.commit}")
 
 
@@ -1199,12 +1250,16 @@ def main():
         imported.add_argument("--archive", required=True, type=Path)
         imported.add_argument("--directory", required=True, type=Path)
         imported.add_argument("--commit", required=True)
+    stage = commands.add_parser("stage-appimage", help="Copy the archived x86-64 AppImage into the release inventory")
+    stage.add_argument("--tag", required=True)
+    stage.add_argument("--directory", required=True, type=Path)
     verify = commands.add_parser("verify", help="Verify downloaded release artifacts before publishing")
     group = verify.add_mutually_exclusive_group(required=True)
     group.add_argument("--target", choices=TARGETS)
     group.add_argument("--all", action="store_true")
     verify.add_argument("--directory", required=True, type=Path)
     verify.add_argument("--commit", required=True)
+    verify.add_argument("--release-tag", help="Require the versioned standalone AppImage with --all")
     verify.add_argument("--run-id", help="Require this workflow run ID")
     verify.add_argument("--run-attempt", help="Current positive workflow attempt; accept matching or "
                         "earlier producer attempts with --run-id (exact match without --run-id)")
@@ -1216,8 +1271,10 @@ def main():
             import_templeos(args)
         elif args.command == "import-amiga":
             import_amiga(args)
+        elif args.command == "stage-appimage":
+            stage_appimage(args)
         else:
-            verify_directory(args)
+            verify_directory(args, release_tag=args.release_tag)
     except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, tarfile.TarError) as error:
         parser.exit(1, f"Package validation failed: {error}\n")
 
