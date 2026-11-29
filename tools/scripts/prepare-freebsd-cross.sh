@@ -5,6 +5,7 @@ set -eu
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 target=${1:?Usage: prepare-freebsd-cross.sh TARGET SYSROOT}
 sysroot=${2:?Usage: prepare-freebsd-cross.sh TARGET SYSROOT}
+package_channel=quarterly
 
 case "$target" in
     freebsd-x86)
@@ -13,6 +14,8 @@ case "$target" in
         architecture=i386
         clang_backend=x86
         abi=FreeBSD:14:i386
+        # The official i386 quarterly catalogue is empty. Use signed latest packages.
+        package_channel=latest
         gtk_package=gtk3
         ;;
     freebsd-armv7)
@@ -198,7 +201,7 @@ PY
 else
     cat > "$repository_dir/FreeBSD.conf" <<EOF
 FreeBSD-cross: {
-  url: "https://pkg.freebsd.org/$abi/quarterly",
+  url: "https://pkg.freebsd.org/$abi/$package_channel",
   enabled: yes,
   signature_type: "fingerprints",
   fingerprints: "/usr/share/keys/pkg"

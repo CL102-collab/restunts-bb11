@@ -39,6 +39,11 @@ elif command == "pkg":
                                                     os.environ.get("ASSUME_ALWAYS_YES")]]) + "\n")
         if arguments[3] == "update" and 'url: "https://' in repository:
             raise SystemExit("No route to host")
+    elif arguments[0] == "-r":
+        repository = pathlib.Path(arguments[arguments.index("-R") + 1]) / "FreeBSD.conf"
+        if repository.is_file():
+            with open(os.environ["SDK_EVENTS"], "a") as events:
+                events.write(json.dumps(["target-repo", [repository.read_text()]]) + "\n")
 elif command == "fetch":
     shutil.copyfile(os.environ["SDK_ARCHIVE"], arguments[2])
 elif command == "sha256":
@@ -133,10 +138,10 @@ class FreebsdCrossPreparationTests(unittest.TestCase):
         self.assertFalse(image_path.parent.exists())
 
     def test_new_targets_use_matching_release_target_abi_and_native_clang_backend(self):
-        cases = (("freebsd-x86", "i386/i386/14.5-RELEASE/base.txz", "i386"),
+        cases = (("freebsd-x86", "i386/i386/14.5-RELEASE/base.txz", "i386", "latest"),
                  ("freebsd-armv7", "arm/armv7/ISO-IMAGES/14.5/"
-                  "FreeBSD-14.5-RELEASE-arm-armv7-GENERICSD.img.xz", "armv7"))
-        for target, path, architecture in cases:
+                  "FreeBSD-14.5-RELEASE-arm-armv7-GENERICSD.img.xz", "armv7", "quarterly"))
+        for target, path, architecture, channel in cases:
             with self.subTest(target=target):
                 result = self.run_preparation(target)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -147,6 +152,10 @@ class FreebsdCrossPreparationTests(unittest.TestCase):
                 self.assertIn("ABI=FreeBSD:14:" + architecture, install)
                 self.assertIn("RUN_SCRIPTS=false", install)
                 self.assertIn("gtk3", install)
+                (repository,) = self.events("target-repo")[-1]
+                self.assertIn(f'url: "https://pkg.freebsd.org/FreeBSD:14:{architecture}/{channel}"',
+                              repository)
+                self.assertIn('signature_type: "fingerprints"', repository)
                 self.assertEqual((self.sdk / "usr/include/target.h").read_bytes(), b"SDK header\n")
                 self.assertEqual((self.sdk / "usr/lib/libtarget-link.so").read_bytes(),
                                  b"SDK library\n")
