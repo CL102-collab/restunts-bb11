@@ -95,7 +95,7 @@ are maintained independently of this required runtime-materials link.
 ## Update release download links
 
 The published package cards in `site/index.html` link directly to the
-[v1.4.0 release archives](https://github.com/CommonLoon102/restunts-bb11/releases/tag/v1.4.0).
+[v1.4.1 release archives](https://github.com/CommonLoon102/restunts-bb11/releases/tag/v1.4.1).
 Available downloads use `a.package` with the matching published asset URL as
 `href` and a **Download** label. Include only published packages and omit empty
 architecture groups.
