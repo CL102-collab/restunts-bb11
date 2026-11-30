@@ -17,6 +17,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -25,6 +26,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -324,12 +326,20 @@ public final class GeneratorService extends Service {
         return false;
     }
 
-    static synchronized void prepareCars(Context context) throws IOException {
+    private static synchronized void prepareCars(Context context) throws IOException {
         if (!carsReady) {
             CarResources.prepare(context.getFilesDir(), context.getAssets().list(CarResources.DIRECTORY),
                 name -> context.getAssets().open(CarResources.DIRECTORY + "/" + name));
             carsReady = true;
         }
+    }
+
+    private static File nativeExecutable(Context context) throws IOException {
+        File executable = new File(context.getApplicationInfo().nativeLibraryDir, "libgenghost_exec.so");
+        if (!executable.isFile() || !executable.canExecute()) {
+            throw new IOException("The packaged generator is unavailable.");
+        }
+        return executable;
     }
 
     private static ProcessBuilder nativeProcess(Context context, List<String> command, File game)
@@ -338,6 +348,33 @@ public final class GeneratorService extends Service {
         ProcessBuilder builder = new ProcessBuilder(command).directory(game).redirectErrorStream(true);
         builder.environment().put(CarResources.ASSETS_ENVIRONMENT, context.getFilesDir().getAbsolutePath());
         return builder;
+    }
+
+    static List<String> availableCars(Context context, File game) throws IOException {
+        List<String> command = Arrays.asList(nativeExecutable(context).getAbsolutePath(), "--list-cars");
+        Process process = nativeProcess(context, command, game).start();
+        try (BufferedReader output = new BufferedReader(new InputStreamReader(process.getInputStream(),
+                StandardCharsets.UTF_8))) {
+            List<String> cars = new ArrayList<>();
+            String diagnostic = null;
+            String line;
+            while ((line = output.readLine()) != null) {
+                if (CarResources.validCode(line)) {
+                    cars.add(line);
+                } else if (!line.isEmpty()) {
+                    diagnostic = line;
+                }
+            }
+            if (process.waitFor() != 0) {
+                throw new IOException(diagnostic == null ? "Cannot list cars." : diagnostic);
+            }
+            return cars;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while reading the car list.", interrupted);
+        } finally {
+            process.destroy();
+        }
     }
 
     /** Call on a storage worker before refresh/select can replace the old game's cache. */
@@ -489,8 +526,7 @@ public final class GeneratorService extends Service {
         }
         JSONObject physics = report.getJSONObject("physics");
         List<String> command = new ArrayList<>();
-        command.add(new File(context.getApplicationInfo().nativeLibraryDir,
-            "libgenghost_exec.so").getAbsolutePath());
+        command.add(nativeExecutable(context).getAbsolutePath());
         command.add("--data-dir");
         File game = new File(context.getFilesDir(), "game");
         command.add(game.getAbsolutePath());
@@ -670,10 +706,7 @@ public final class GeneratorService extends Service {
             checkCancelled();
             File track = request.validate(game);
             String car = request.resolvedCar(track);
-            File executable = new File(getApplicationInfo().nativeLibraryDir, "libgenghost_exec.so");
-            if (!executable.isFile() || !executable.canExecute()) {
-                throw new IOException("The packaged generator is unavailable.");
-            }
+            File executable = nativeExecutable(this);
             String outputName = uniqueOutputName(game, track);
             File output = new File(game, outputName);
             synchronized (stateLock) {

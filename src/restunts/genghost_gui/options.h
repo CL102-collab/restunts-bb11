@@ -45,9 +45,8 @@ void genghost_read_options(const wxString &path, GenghostOptions &options,
 						   const wxString &shared_folder = wxEmptyString);
 wxString genghost_save_options(const wxString &path, const GenghostOptions &options);
 
-/* assets is the resource base directory whose cars/ folder accompanies genghost.
- * Inputs are absolute paths; car codes are sorted uppercase four-character ids. */
-wxString genghost_scan_catalog(const wxString &folder, const wxString &assets,
+/* Inputs are absolute paths; car codes come from the generator's game resource lookup. */
+wxString genghost_scan_catalog(const wxString &folder, const wxString &generator,
 							   GenghostCatalog &catalog);
 wxString genghost_resolved_input(const GenghostOptions &options);
 wxString genghost_resolved_car(const GenghostOptions &options);

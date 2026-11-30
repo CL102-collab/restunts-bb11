@@ -332,7 +332,9 @@ function(restunts_add_desktop_launcher)
         if(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
             target_link_libraries(test-genghost-gui-options PRIVATE be)
         endif()
-        add_test(NAME genghost-gui-options COMMAND test-genghost-gui-options)
+        add_dependencies(test-genghost-gui-options genghost)
+        add_test(NAME genghost-gui-options COMMAND test-genghost-gui-options
+            "$<TARGET_FILE:genghost>")
     endif()
 endfunction()
 

@@ -46,7 +46,8 @@ static const legacy_char help[] =
 	"       genghost [--data-dir DIR] REPLAY[.RPL|.CSRPL] [CAR] --fine-tune [options]\n"
 	"       genghost [--data-dir DIR] REPLAY[.RPL|.CSRPL] [CAR] --verify [options]\n"
 	"       genghost [--data-dir DIR] REPLAY[.RPL|.CSRPL] [CAR] --fine-tune-gears-only "
-	"[options]\n\n"
+	"[options]\n"
+	"       genghost [--data-dir DIR] --list-cars\n\n"
 	"  --output FILE          Replay destination (.rpl for TRK, .csrpl for CSTRK).\n"
 	"  --seconds N            Search budget; default 1800 seconds, 0 until stopped.\n"
 	"  --evaluations N        Deterministic candidate budget (disables default timer).\n"
@@ -64,6 +65,7 @@ static const legacy_char help[] =
 	"  --fine-tune            Refine driving and gear inputs of a completed replay.\n"
 	"  --fine-tune-gears-only Refine gear timing, preserving every driving input.\n"
 	"  --verify               Validate the input replay and print its score; no search.\n"
+	"  --list-cars            Print installed car codes, one per line.\n"
 	"  --help, -h             Show this help without loading game resources.\n"
 	"  --version, -v          Show version.\n\n"
 	"CAR is a four-character resource code, such as COUN, PMIN, or DIA3.\n"
@@ -177,6 +179,44 @@ static legacy_int parse_integer(const legacy_char *text, legacy_u64 maximum, leg
 	}
 	*value = number;
 	return 0;
+}
+
+static legacy_int car_code_characters_valid(const legacy_char *code)
+{
+	for (; *code; ++code) {
+		if (!isalnum((legacy_u8)*code) && *code != '_') {
+			return 0;
+		}
+	}
+	return 1;
+}
+
+static legacy_int compare_car_codes(const void *left, const void *right)
+{
+	return strcmp(left, right);
+}
+
+static legacy_int list_installed_cars(const legacy_char *data_dir)
+{
+	if (chdir(data_dir)) {
+		perror(data_dir);
+		return 1;
+	}
+	legacy_s8(*codes)[FILE_CAR_ID_BUFFER_SIZE] = malloc(LEGACY_U16_MAX * sizeof(*codes));
+	if (!codes) {
+		fputs("Cannot allocate car catalog\n", stderr);
+		return 1;
+	}
+	legacy_u16 count = file_find_car_ids(codes, LEGACY_U16_MAX);
+	qsort(codes, count, sizeof(*codes), compare_car_codes);
+	for (legacy_u16 index = 0; index < count; ++index) {
+		const legacy_char *code = (const legacy_char *)codes[index];
+		if (car_code_characters_valid(code)) {
+			puts(code);
+		}
+	}
+	free(codes);
+	return fflush(stdout) == 0 && !ferror(stdout) ? 0 : 1;
 }
 
 static legacy_int physics_option(const legacy_char *argument, const legacy_char *name,
@@ -425,6 +465,7 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 	legacy_char *stop_file = NULL;
 	legacy_char car[REPLAY_CAR_ID_SIZE + 1U] = {0}, track_name[GENGHOST_SOURCE_TRACK_NAME_SIZE];
 	legacy_int transmission = TRANSMISSION_MANUAL, verify = 0, explicit_seconds = 0, status = 1;
+	legacy_int list_cars = 0, search_arguments = 0;
 	legacy_uint cores = 1U;
 	legacy_u16 simulation_rate = GENGHOST_FRAME_RATE;
 	legacy_u16 explicit_rules = 0;
@@ -447,6 +488,13 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 	}
 	for (legacy_int i = 1; i < argc; ++i) {
 		const legacy_char *argument = argv[i];
+		if (!strcmp(argument, "--list-cars")) {
+			list_cars = 1;
+			continue;
+		}
+		if (strcmp(argument, "--data-dir")) {
+			search_arguments = 1;
+		}
 		legacy_int flag = physics_option(argument, "--pg:", &options.powergear);
 		legacy_u16 selected_rule = DRIVING_RULE_POWER_GEAR;
 		if (!flag) {
@@ -572,6 +620,13 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 			goto done;
 		}
 	}
+	if (list_cars) {
+		if (search_arguments) {
+			fputs("--list-cars accepts only --data-dir\n", stderr);
+			return 1;
+		}
+		return list_installed_cars(data_argument);
+	}
 	if (options.fine_tune && options.fine_tune_gears_only) {
 		fputs("--fine-tune and --fine-tune-gears-only cannot be combined\n", stderr);
 		goto done;
@@ -605,11 +660,11 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 			fputs("CAR must have exactly four letters, digits or underscores\n", stderr);
 			goto done;
 		}
+		if (!car_code_characters_valid(car_argument)) {
+			fputs("Invalid CAR code\n", stderr);
+			goto done;
+		}
 		for (legacy_uint i = 0; i < REPLAY_CAR_ID_SIZE; ++i) {
-			if (!isalnum((legacy_u8)car_argument[i]) && car_argument[i] != '_') {
-				fputs("Invalid CAR code\n", stderr);
-				goto done;
-			}
 			car[i] = (legacy_char)toupper((legacy_u8)car_argument[i]);
 		}
 	}

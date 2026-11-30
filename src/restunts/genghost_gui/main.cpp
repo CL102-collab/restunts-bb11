@@ -276,8 +276,8 @@ class GenghostFrame : public wxFrame
 		const wxString previous_input = input_->GetValue();
 		const wxString previous_car = car_->GetValue();
 		GenghostCatalog catalog;
-		const wxString error =
-			genghost_scan_catalog(folder_->GetValue(), wxFileName(generator_).GetPath(), catalog);
+		const wxBusyCursor busy;
+		const wxString error = genghost_scan_catalog(folder_->GetValue(), generator_, catalog);
 		input_->Freeze();
 		input_->Clear();
 		for (const wxString &path : catalog.inputs) {

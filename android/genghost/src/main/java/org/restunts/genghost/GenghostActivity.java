@@ -39,7 +39,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -515,11 +514,10 @@ public final class GenghostActivity extends Activity {
         refreshState();
         FILE_WORKER.execute(() -> {
             List<String> tracks = new ArrayList<>();
-            Set<String> cars = Collections.emptySet();
+            List<String> cars = Collections.emptyList();
             String message;
             boolean success = false;
             try {
-                GeneratorService.prepareCars(context);
                 if (!readCacheOnly) {
                     GeneratorService.recoverInterrupted(context);
                 }
@@ -531,7 +529,7 @@ public final class GenghostActivity extends Activity {
                 File game = new File(context.getFilesDir(), "game");
                 collectTracks(game, game, tracks, 0);
                 Collections.sort(tracks, String.CASE_INSENSITIVE_ORDER);
-                cars = CarResources.available(game, context.getFilesDir());
+                cars = GeneratorService.availableCars(context, game);
                 message = tracks.size() + " tracks / replays · " + cars.size() + " cars";
                 if (tracks.isEmpty()) {
                     message += "\nAdd .TRK, .CSTRK, .RPL or .CSRPL files to your game folder, then tap Refresh.";
@@ -545,7 +543,7 @@ public final class GenghostActivity extends Activity {
             }
             final String resultMessage = message;
             final boolean resultSuccess = success;
-            final List<String> resultCars = new ArrayList<>(cars);
+            final List<String> resultCars = cars;
             MAIN_THREAD.post(() -> {
                 folderBusy = false;
                 catalogReady = resultSuccess;

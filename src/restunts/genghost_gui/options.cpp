@@ -3,9 +3,12 @@
 #include <wx/fileconf.h>
 #include <wx/filename.h>
 #include <wx/log.h>
+#include <wx/process.h>
+#include <wx/sstream.h>
+#include <wx/tokenzr.h>
+#include <wx/utils.h>
 #include <algorithm>
 #include <cstddef>
-#include <set>
 #ifdef __WXMSW__
 #include <windows.h>
 #endif
@@ -49,15 +52,12 @@ static const legacy_char MODE_KEY[] = "mode";
 static const legacy_char SECONDS_KEY[] = "seconds";
 static const legacy_char CORES_KEY[] = "cores";
 static const legacy_char STRATEGY_KEY[] = "strategy";
-static const legacy_char CAR_PREFIX[] = "CAR";
-static const legacy_char CAR_DIRECTORY[] = "cars";
 static const legacy_char REPORT_SUFFIX[] = ".json";
 static const legacy_char *const MODE_VALUES[GENGHOST_MODE_COUNT] = {"generate", "fine-tune",
 																	"gears-only"};
 static const legacy_char *const STRATEGY_VALUES[GENGHOST_SEARCH_COUNT] = {"legacy", "state"};
 static const legacy_uint GENERATION_PREFIX_LENGTH = 3U;
 static const legacy_uint FINE_TUNE_PREFIX_LENGTH = 5U;
-static const legacy_uint CAR_PREFIX_LENGTH = sizeof(CAR_PREFIX) - 1U;
 static const legacy_uint REPLAY_SLOW_FRAME_RATE = 10U;
 static const legacy_uint TRANSMISSION_AUTOMATIC = 1U;
 
@@ -168,35 +168,69 @@ static legacy_int read_selection(wxFileConfig &config, const legacy_char *key,
 	return 0;
 }
 
-static wxString collect_directory(const wxString &path, legacy_bool required,
-								  std::vector<wxString> *inputs, std::set<wxString> &cars)
+static wxString collect_inputs(const wxString &folder, std::vector<wxString> &inputs)
 {
-	if (!required && !wxDirExists(path)) {
-		return wxEmptyString;
+	if (!wxFileName::IsDirReadable(folder)) {
+		return "Cannot read files in: " + folder;
 	}
-	if (!wxFileName::IsDirReadable(path)) {
-		return "Cannot read files in: " + path;
-	}
-	wxDir directory(path);
+	wxDir directory(folder);
 	if (!directory.IsOpened()) {
-		return "Cannot read files in: " + path;
+		return "Cannot read files in: " + folder;
 	}
 	wxString name;
 	for (legacy_bool more = directory.GetFirst(&name, wxEmptyString, wxDIR_FILES); more;
 		 more = directory.GetNext(&name)) {
-		const wxFileName file(path, name);
+		const wxFileName file(folder, name);
 		const wxString extension = file.GetExt().Upper();
-		if (inputs != nullptr && (extension == "TRK" || extension == "RPL" ||
-								  extended_genghost_input(file.GetFullPath()))) {
-			inputs->push_back(absolute_path(file.GetFullPath(), wxEmptyString));
+		if (extension == "TRK" || extension == "RPL" ||
+			extended_genghost_input(file.GetFullPath())) {
+			inputs.push_back(absolute_path(file.GetFullPath(), wxEmptyString));
 		}
-		const wxString stem = file.GetName().Upper();
-		if ((extension == "RES" || extension == "PRE") && stem.StartsWith(CAR_PREFIX) &&
-			stem.length() == CAR_PREFIX_LENGTH + REPLAY_CAR_ID_SIZE) {
-			const wxString car = stem.Mid(CAR_PREFIX_LENGTH);
-			if (genghost_gui_valid_car(car)) {
-				cars.insert(car);
+	}
+	std::sort(inputs.begin(), inputs.end(), [](const wxString &left, const wxString &right) {
+		const legacy_int comparison = left.CmpNoCase(right);
+		return comparison != 0 ? comparison < 0 : left < right;
+	});
+	return wxEmptyString;
+}
+
+static wxString collect_cars(const wxString &folder, const wxString &generator,
+							 std::vector<wxString> &cars)
+{
+	const wxString list_cars = "--list-cars";
+	const wxChar *arguments[] = {generator.c_str(), list_cars.c_str(), nullptr};
+	wxExecuteEnv environment;
+	environment.cwd = absolute_path(folder, wxEmptyString);
+	wxProcess process;
+	process.Redirect();
+	legacy_s64 result;
+	{
+		wxLogNull quiet;
+		result = wxExecute(arguments, wxEXEC_SYNC | wxEXEC_NOEVENTS | wxEXEC_HIDE_CONSOLE, &process,
+						   &environment);
+	}
+	if (result != 0) {
+		wxString error = "Cannot list cars using the generator: " + generator;
+		if (process.GetErrorStream() != nullptr) {
+			wxStringOutputStream stderr_output;
+			process.GetErrorStream()->Read(stderr_output);
+			wxString details = stderr_output.GetString();
+			details.Trim();
+			if (!details.empty()) {
+				error += "\n" + details;
 			}
+		}
+		return error;
+	}
+	wxStringOutputStream output;
+	if (process.GetInputStream() != nullptr) {
+		process.GetInputStream()->Read(output);
+	}
+	wxStringTokenizer lines(output.GetString(), "\r\n");
+	while (lines.HasMoreTokens()) {
+		const wxString car = lines.GetNextToken();
+		if (genghost_gui_valid_car(car)) {
+			cars.push_back(car);
 		}
 	}
 	return wxEmptyString;
@@ -295,34 +329,12 @@ wxString genghost_save_options(const wxString &path, const GenghostOptions &opti
 	return wxEmptyString;
 }
 
-wxString genghost_scan_catalog(const wxString &folder, const wxString &assets,
+wxString genghost_scan_catalog(const wxString &folder, const wxString &generator,
 							   GenghostCatalog &catalog)
 {
 	catalog = GenghostCatalog();
-	std::set<wxString> cars;
-	wxString error = collect_directory(folder, true, &catalog.inputs, cars);
-	if (!error.empty()) {
-		return error;
-	}
-	error =
-		collect_directory(wxFileName(folder, CAR_DIRECTORY).GetFullPath(), false, nullptr, cars);
-	if (!error.empty()) {
-		return error;
-	}
-	if (!assets.empty()) {
-		error = collect_directory(wxFileName(assets, CAR_DIRECTORY).GetFullPath(), false, nullptr,
-								  cars);
-		if (!error.empty()) {
-			return error;
-		}
-	}
-	std::sort(catalog.inputs.begin(), catalog.inputs.end(),
-			  [](const wxString &left, const wxString &right) {
-				  const legacy_int comparison = left.CmpNoCase(right);
-				  return comparison != 0 ? comparison < 0 : left < right;
-			  });
-	catalog.cars.assign(cars.begin(), cars.end());
-	return wxEmptyString;
+	const wxString error = collect_inputs(folder, catalog.inputs);
+	return error.empty() ? collect_cars(folder, generator, catalog.cars) : error;
 }
 
 wxString genghost_resolved_input(const GenghostOptions &options)

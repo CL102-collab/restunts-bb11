@@ -2,6 +2,7 @@
 #include <wx/fileconf.h>
 #include <wx/filename.h>
 #include <wx/init.h>
+#include <wx/utils.h>
 #include <algorithm>
 #include <cstddef>
 #include <cerrno>
@@ -133,12 +134,13 @@ static std::vector<legacy_u8> extended_replay(legacy_u16 version, legacy_u16 rat
 	return result;
 }
 
-legacy_int main()
+legacy_int main(legacy_int argc, legacy_char **argv)
 {
 	wxInitializer initialize;
-	if (!initialize.IsOk()) {
+	if (!initialize.IsOk() || argc != 2) {
 		return TEST_FAILURE;
 	}
+	const wxString generator(argv[1]);
 	const wxString directory = wxFileName::CreateTempFileName("restunts-genghost-options-");
 	check(!directory.empty() && wxRemoveFile(directory) && wxFileName::Mkdir(directory),
 		  "Cannot create test directory.");
@@ -161,6 +163,20 @@ legacy_int main()
 				extended_replay(CSRPL_VERSION, GENGHOST_FRAME_RATE, TEST_REPLAY_FRAMES));
 	touch(wxFileName(game, "CarCoun.pRe").GetFullPath());
 	touch(wxFileName(game_cars, "cardia3.res").GetFullPath());
+	// A stored ZIP with a single CARZIPP.RES member.
+	write_bytes(wxFileName(game_cars, "zipp.ZIP").GetFullPath(),
+				{
+					0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x21,
+					0x00, 0x8d, 0xef, 0x02, 0xd2, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
+					0x0b, 0x00, 0x00, 0x00, 0x43, 0x41, 0x52, 0x5a, 0x49, 0x50, 0x50, 0x2e, 0x52,
+					0x45, 0x53, 0x00, 0x50, 0x4b, 0x01, 0x02, 0x14, 0x03, 0x14, 0x00, 0x00, 0x00,
+					0x00, 0x00, 0x00, 0x00, 0x21, 0x00, 0x8d, 0xef, 0x02, 0xd2, 0x01, 0x00, 0x00,
+					0x00, 0x01, 0x00, 0x00, 0x00, 0x0b, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+					0x00, 0x00, 0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x43, 0x41, 0x52,
+					0x5a, 0x49, 0x50, 0x50, 0x2e, 0x52, 0x45, 0x53, 0x50, 0x4b, 0x05, 0x06, 0x00,
+					0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x39, 0x00, 0x00, 0x00, 0x2a, 0x00,
+					0x00, 0x00, 0x00, 0x00,
+				});
 	touch(wxFileName(assets_cars, "CARCOUN.RES").GetFullPath());
 	touch(wxFileName(assets_cars, "CARPMIN.RES").GetFullPath());
 	touch(wxFileName(assets_cars, "CARBAD!.RES").GetFullPath());
@@ -168,13 +184,23 @@ legacy_int main()
 	touch(wxFileName(game, "readme.txt").GetFullPath());
 	check(wxFileName::Mkdir(wxFileName(game, "directory.trk").GetFullPath()),
 		  "Cannot create directory exclusion fixture.");
+	check(wxSetEnv("RESTUNTS_ASSETS_DIR", assets), "Cannot set the bundled car fixture path.");
 	GenghostCatalog catalog;
-	check(genghost_scan_catalog(game, assets, catalog).empty(), "Cannot scan game catalog.");
+	const wxString catalog_error = genghost_scan_catalog(game, generator, catalog);
+	if (!catalog_error.empty()) {
+		std::fprintf(stderr, "%s\n", catalog_error.utf8_str().data());
+	}
+	check(catalog_error.empty(), "Cannot scan game catalog.");
 	check(catalog.inputs == std::vector<wxString>({track, extended, extended_input, input}),
 		  "Catalog must sort actual track/replay files and handle mixed-case extensions.");
-	check(catalog.cars == std::vector<wxString>({"COUN", "DIA3", "PMIN"}),
-		  "Cars must include loose, custom and bundled resources with valid deduplicated codes.");
-	check(!genghost_scan_catalog(wxFileName(directory, "missing").GetFullPath(), assets, catalog)
+	check(contains(catalog.cars, "COUN") && contains(catalog.cars, "DIA3") &&
+			  contains(catalog.cars, "PMIN") && contains(catalog.cars, "ZIPP"),
+		  "Car catalog must include loose, bundled and ZIP-only cars.");
+	check(std::is_sorted(catalog.cars.begin(), catalog.cars.end()) &&
+			  std::adjacent_find(catalog.cars.begin(), catalog.cars.end()) == catalog.cars.end() &&
+			  !contains(catalog.cars, "BAD!") && !contains(catalog.cars, "LONGER"),
+		  "Car catalog must contain valid, sorted and deduplicated codes.");
+	check(!genghost_scan_catalog(wxFileName(directory, "missing").GetFullPath(), generator, catalog)
 				  .empty() &&
 			  catalog.inputs.empty() && catalog.cars.empty(),
 		  "Unreadable catalogs must report an error and discard previous selections.");
