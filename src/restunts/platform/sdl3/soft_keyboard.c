@@ -74,6 +74,7 @@ static const struct SOFT_KEY soft_keys[] = {SOFT_CHARACTER('0', 0, 0),
 
 static legacy_u8 enabled;
 static legacy_u8 active;
+static legacy_u8 cursor_was_hidden;
 static legacy_u8 shifted;
 static legacy_u8 dirty;
 static legacy_char text_value[SOFT_KEYBOARD_TEXT_CAPACITY];
@@ -139,6 +140,10 @@ void sdl3_soft_keyboard_begin(const legacy_s8 *text, legacy_u16 cursor, const le
 	if (!enabled) {
 		return;
 	}
+	if (!active) {
+		cursor_was_hidden = !SDL_CursorVisible();
+		SDL_ShowCursor();
+	}
 	active = true;
 	shifted = false;
 	SDL_strlcpy(purpose, label != NULL ? label : "Text", sizeof(purpose));
@@ -150,6 +155,9 @@ void sdl3_soft_keyboard_end(void)
 {
 	if (active) {
 		active = false;
+		if (cursor_was_hidden) {
+			SDL_HideCursor();
+		}
 		reset_pointer();
 	}
 }

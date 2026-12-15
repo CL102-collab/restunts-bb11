@@ -269,6 +269,29 @@ static void test_drawing(SDL_Renderer *renderer)
 	SDL_DestroySurface(image);
 }
 
+static void test_cursor_visibility(void)
+{
+	assert(SDL_HideCursor());
+	begin();
+	assert(SDL_CursorVisible());
+	sdl3_soft_keyboard_begin((const legacy_s8 *)"name", 4, "Track");
+	sdl3_soft_keyboard_end();
+	assert(!SDL_CursorVisible());
+
+	begin();
+	assert(SDL_CursorVisible());
+	sdl3_soft_keyboard_enable(false);
+	assert(!SDL_CursorVisible());
+	begin();
+	assert(!SDL_CursorVisible());
+
+	sdl3_soft_keyboard_enable(true);
+	assert(SDL_ShowCursor());
+	begin();
+	sdl3_soft_keyboard_end();
+	assert(SDL_CursorVisible());
+}
+
 legacy_int main(void)
 {
 	SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
@@ -287,6 +310,7 @@ legacy_int main(void)
 		test_release_and_cancellation();
 		test_mouse_and_disabled_keyboard();
 		test_drawing(renderer);
+		test_cursor_visibility();
 		SDL_DestroyRenderer(renderer);
 		SDL_DestroyWindow(window);
 	}
