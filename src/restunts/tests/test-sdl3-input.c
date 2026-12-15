@@ -3005,9 +3005,12 @@ static void test_controller_remapped_bindings(SDL_Joystick *device)
 		CONTROLLER_ACTION_STEER;
 	bindings.actions[CONTROLLER_CONTEXT_REPLAY][CONTROLLER_CONTROL_WEST] =
 		CONTROLLER_ACTION_F3_CAMERA;
+	bindings.actions[CONTROLLER_CONTEXT_REPLAY][CONTROLLER_CONTROL_NORTH] = CONTROLLER_ACTION_PAUSE;
 	bindings.actions[CONTROLLER_CONTEXT_MENU][CONTROLLER_CONTROL_WEST] = CONTROLLER_ACTION_CONFIRM;
 	bindings.actions[CONTROLLER_CONTEXT_MENU][CONTROLLER_CONTROL_DPAD_LEFT] =
 		CONTROLLER_ACTION_NAV_LEFT;
+	bindings.actions[CONTROLLER_CONTEXT_MENU][CONTROLLER_CONTROL_RIGHT_TRIGGER] =
+		CONTROLLER_ACTION_HYPERVISION;
 	bindings.actions[CONTROLLER_CONTEXT_MENU][CONTROLLER_CONTROL_LEFT_STICK_AXES] =
 		CONTROLLER_ACTION_NONE;
 	bindings.actions[CONTROLLER_CONTEXT_MENU][CONTROLLER_CONTROL_RIGHT_STICK_AXES] =
@@ -3035,6 +3038,10 @@ static void test_controller_remapped_bindings(SDL_Joystick *device)
 	assert(kb_read_char() == KEY_F3);
 	assert(sdl3_controller_driving_flags() == 0);
 	controller_button(device, SDL_GAMEPAD_BUTTON_WEST, false);
+	controller_button(device, SDL_GAMEPAD_BUTTON_NORTH, true);
+	assert(kb_read_char() == 'p');
+	controller_button(device, SDL_GAMEPAD_BUTTON_NORTH, false);
+	assert(kb_read_char() == 0);
 	sdl3_input_push_modal();
 	controller_button(device, SDL_GAMEPAD_BUTTON_WEST, true);
 	assert(kb_read_char() == KEY_ENTER);
@@ -3048,6 +3055,10 @@ static void test_controller_remapped_bindings(SDL_Joystick *device)
 	controller_button(device, SDL_GAMEPAD_BUTTON_DPAD_LEFT, true);
 	assert(kb_read_char() == KEY_LEFT);
 	controller_button(device, SDL_GAMEPAD_BUTTON_DPAD_LEFT, false);
+	controller_axis(device, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, TEST_CONTROLLER_AXIS_MAX);
+	assert(kb_read_char() == KEY_F12);
+	controller_axis(device, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, TEST_CONTROLLER_AXIS_MIN);
+	assert(kb_read_char() == 0);
 	sdl3_input_pop_modal();
 	sdl3_input_set_replay_active(false);
 

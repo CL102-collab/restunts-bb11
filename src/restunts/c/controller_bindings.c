@@ -69,6 +69,8 @@ const legacy_char *const controller_binding_action_labels[CONTROLLER_ACTION_COUN
 	[CONTROLLER_ACTION_STEER] = "Steer (horizontal)",
 	[CONTROLLER_ACTION_ADJUST_CAMERA] = "Adjust F3 camera",
 	[CONTROLLER_ACTION_NAVIGATE] = "Navigate menus",
+	[CONTROLLER_ACTION_PAUSE] = "Pause",
+	[CONTROLLER_ACTION_HYPERVISION] = "HyperVision",
 };
 
 static const struct CONTROLLER_BINDINGS default_bindings = {{

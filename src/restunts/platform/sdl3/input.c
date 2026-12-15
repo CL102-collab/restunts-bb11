@@ -846,6 +846,8 @@ static void controller_action_changed(enum CONTROLLER_ACTION action, legacy_u8 p
 		[CONTROLLER_ACTION_MPH] = (legacy_u16)KEY_SHIFT_F11,
 		[CONTROLLER_ACTION_REWIND] = 'q',
 		[CONTROLLER_ACTION_REPLAY_TOOLBAR] = 'r',
+		[CONTROLLER_ACTION_PAUSE] = 'p',
+		[CONTROLLER_ACTION_HYPERVISION] = (legacy_u16)KEY_F12,
 	};
 	if (action >= CONTROLLER_ACTION_NAV_UP && action <= CONTROLLER_ACTION_NAV_RIGHT) {
 		controller_update_navigation();

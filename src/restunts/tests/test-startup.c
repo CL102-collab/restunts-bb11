@@ -1510,8 +1510,9 @@ static void test_startup_controller_bindings(void)
 {
 	struct CONTROLLER_BINDINGS bindings;
 	controller_bindings_reset(&bindings);
-	bindings.actions[CONTROLLER_CONTEXT_RACE][CONTROLLER_CONTROL_SOUTH] =
-		CONTROLLER_ACTION_F3_CAMERA;
+	bindings.actions[CONTROLLER_CONTEXT_RACE][CONTROLLER_CONTROL_SOUTH] = CONTROLLER_ACTION_PAUSE;
+	bindings.actions[CONTROLLER_CONTEXT_MENU][CONTROLLER_CONTROL_RIGHT_TRIGGER] =
+		CONTROLLER_ACTION_HYPERVISION;
 	legacy_char argument[sizeof(CONTROLLER_BINDINGS_OPTION_PREFIX) - 1U +
 						 CONTROLLER_BINDINGS_TEXT_CAPACITY] = CONTROLLER_BINDINGS_OPTION_PREFIX;
 	controller_bindings_encode(&bindings,
