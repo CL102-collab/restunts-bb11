@@ -2367,6 +2367,52 @@ test('CSTRK version metadata preserves compatible newer revisions across loading
     const wrongHeader = original.slice(); new DataView(wrongHeader.buffer).setUint16(10, 33, true);
     assert.throws(() => model.decodeCstrk(wrongHeader), /header size/);
 });
+test('legacy TRK maps preserve their terrain, pieces and horizon when saved as CSTRK', () => {
+    const fixtures = path.resolve(__dirname, '../../src/restunts/tests/fixtures/unit');
+    for (const [name, horizon, objectCount] of [['flat-rectangle', 0, 54], ['helens', 1, 256], ['joes', 0, 104], ['skids', 1, 230]]) {
+        const doc = model.decodeTrk(fs.readFileSync(path.join(fixtures, name + '.trk')));
+        assert.deepEqual([doc.width, doc.height, doc.version, doc.horizon, doc.objects.length], [30, 30, model.VERSION, horizon, objectCount], name);
+        assert.deepEqual(model.decodeCstrk(model.encodeCstrk(doc)).snapshot(), doc.snapshot(), name);
+        assert.equal(doc.canUndo, false, name);
+        if (name === 'helens') {
+            for (const [x, y, corner] of [[22, 2, 4], [20, 2, 3], [3, 2, 2], [6, 0, 1]])
+                assert.deepEqual(doc.cells[doc.cellIndex(x, y)], { surface: 0, halfWaterCorner: corner });
+            assert.deepEqual(doc.cells[0], { surface: 3, halfWaterCorner: 0 });
+            const slope = doc.objects.find(object => object.x === 12 && object.y === 3);
+            assert.deepEqual([slope.id, slope.baseHeight, slope.slopeX, slope.slopeY], [5, 1, -1, 0]);
+            const start = doc.objects.find(object => object.id === 179);
+            assert.deepEqual([start.x, start.y, start.rotation], [16, 21, 0]);
+        }
+    }
+});
+test('TRK import uses native road materials and infers footprints with or without continuation bytes', () => {
+    const bytes = Buffer.alloc(1802);
+    bytes.set([14, 25, 65, 255, 2, 3]); // Dirt road, ice road, horizontal loop, and two car decorations.
+    bytes[899] = 64; // Vertical loop at the far right of the top row.
+    bytes[1801] = 153;
+    const doc = model.decodeTrk(bytes);
+    assert.deepEqual(doc.objects.map(({ id, x, y, surface, width, height }) => [id, x, y, surface, width, height]),
+        [[64, 29, 0, 0, 1, 2], [14, 0, 29, 1, 1, 1], [25, 1, 29, 2, 1, 1], [65, 2, 29, 0, 2, 1]]);
+    const bliss = Buffer.concat([bytes, Buffer.from('smdf\0\0\0\0titl\x03\0Map', 'ascii')]);
+    assert.deepEqual(model.decodeTrk(bliss).snapshot(), doc.snapshot());
+});
+test('TRK import reports truncated maps and data the CSTRK model cannot represent', () => {
+    const bytes = new Uint8Array(1802);
+    assert.throws(() => model.decodeTrk(bytes.subarray(0, -1)), /legacy \.trk length/);
+    assert.throws(() => model.decodeTrk(new Uint8Array(1803)), /legacy \.trk length/);
+    bytes[900] = 5;
+    assert.throws(() => model.decodeTrk(bytes), /legacy horizon/);
+    bytes[900] = 0;
+    bytes[901] = 19;
+    assert.throws(() => model.decodeTrk(bytes), /legacy terrain 19 at column 1, row 1/);
+    bytes[901] = 6;
+    assert.throws(() => model.decodeTrk(bytes), /terrain heights do not match/);
+    bytes[901] = 0;
+    bytes[0] = 182;
+    assert.throws(() => model.decodeTrk(bytes), /legacy track element 182 at column 1, row 30/);
+    bytes.set([65, 5]);
+    assert.throws(() => model.decodeTrk(bytes), /legacy track element 5 at column 2, row 30.*occupied/);
+});
 test('CSTRK round-trip preserves 90x90 terrain, surfaces, overlaps and notes', () => {
     const doc = new model.Document(); doc.raise(60, 60); doc.paint(59, 59, 2, 3);
     doc.place(11, 0, 0, 1); doc.place(151, 0, 1); doc.setNotes('Chocolate Stunts\r\nASCII\tmetadata');

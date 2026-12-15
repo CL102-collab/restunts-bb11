@@ -309,7 +309,12 @@ support up to 8,000 printable ASCII characters, with tabs and line breaks.
 
 ## Files and game support
 
-The new editor loads and saves **.cstrk** files only. It does not import `.trk`.
+Use **Open** or drag a track onto the map to open a `.cstrk` or legacy `.trk`
+file. The editor converts legacy tracks to `.cstrk` when you open them. Use
+**Save** to write or download the converted `.cstrk` file.
+Import skips Bliss metadata trailers and legacy car decorations. Tracks with
+overlapping pieces or terrain that the `.cstrk` grid cannot represent show an
+import error.
 See [the track format](cstrk-format.md) for the versioned binary layout.
 
 SDL3 builds, including the browser build, support the new formats. Track and

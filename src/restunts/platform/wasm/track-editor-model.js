@@ -1,4 +1,4 @@
-/* Chocolate Stunts editor document and CSTRK binary codec. */
+/* Chocolate Stunts editor document, CSTRK codec, and legacy TRK import. */
 (function (root, factory) {
     const api = factory();
     if (typeof module === 'object' && module.exports) module.exports = api;
@@ -51,7 +51,7 @@
     const CUSTOM_HORIZON_VERSION = 15, CUSTOM_HORIZON_MAX_BYTES = 127, CUSTOM_HORIZON_LENGTH_BYTES = 2;
     const horizonEncoder = new TextEncoder(), horizonDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
     const VERSION = SLALOM_CHECKPOINT_VERSION, CSTRK_MIN_VERSION = 3, CSTRK_MAX_VERSION = 0xffff, CSTRK_HEADER_SIZE = 32;
-    const DEFAULT_CORNER_SURFACE = 3;
+    const WATER_TERRAIN_SURFACE = 3, DEFAULT_CORNER_SURFACE = WATER_TERRAIN_SURFACE;
     const CSTRK_CORNER_DIRECTION_MASK = 7, CSTRK_CORNER_SURFACE_SHIFT = 3, CSTRK_CORNER_ENCODING_MASK = 31;
     const CSTRK_HORIZON_OFFSET = 12, DEFAULT_HORIZON = 0;
     const MAGIC = [67, 83, 84, 82, 75, 26, 13, 10];
@@ -62,6 +62,7 @@
     const groups = [{ id: 1, name: 'F1 · Roads' }, { id: 4, name: 'F4 · Stunts' }, { id: 5, name: 'F5 · Banked roads' },
         { id: 6, name: 'F6 · Large branches' }, { id: 7, name: 'F7 · Highway & chicanes' },
         { id: 8, name: 'F8 · Elevated roads' }, { id: 9, name: 'F9 · Corkscrews' }, { id: 10, name: 'F10 · Scenery' }];
+    const TRK_MAX_ELEMENT = 181, TRK_CAR_MARKERS = new Set([2, 3]);
     // [original rotation, surface, multi-tile flag, physical model], from trkObjectList.
     const LEGACY = [[0,0,0,64],[0,0,0,0],[0,0,0,64],[0,0,0,64],[0,0,0,1],[256,0,0,1],[768,0,0,2],[0,0,0,2],[512,0,0,2],[256,0,0,2],[768,0,3,3],[0,0,3,3],[512,0,3,3],[256,0,3,3],[0,1,0,1],[256,1,0,1],[768,1,0,2],[0,1,0,2],[512,1,0,2],[256,1,0,2],[768,1,3,3],[0,1,3,3],[512,1,3,3],[256,1,3,3],[0,2,0,1],[256,2,0,1],[768,2,0,2],[0,2,0,2],[512,2,0,2],[256,2,0,2],[768,2,3,3],[0,2,3,3],[512,2,3,3],[256,2,3,3],[0,0,0,18],[768,0,0,18],[256,0,0,16],[768,0,0,16],[0,0,0,16],[512,0,0,16],[0,0,0,24],[256,0,0,24],[512,0,0,24],[768,0,0,24],[0,0,0,23],[256,0,0,23],[512,0,0,23],[768,0,0,23],[512,0,0,25],[0,0,0,25],[768,0,0,25],[256,0,0,25],[768,0,3,26],[0,0,3,26],[512,0,3,26],[256,0,3,26],[256,0,0,16],[768,0,0,16],[0,0,0,16],[512,0,0,16],[0,0,3,5],[256,0,3,4],[0,0,3,4],[256,0,3,5],[0,0,1,27],[256,0,2,27],[0,0,0,28],[768,0,0,28],[0,0,0,30],[256,0,0,30],[0,0,0,29],[512,0,0,29],[768,0,0,29],[256,0,0,29],[0,0,0,12],[0,0,0,6],[768,0,0,6],[512,0,0,6],[256,0,0,6],[0,0,0,7],[768,0,0,7],[512,0,0,7],[256,0,0,7],[0,0,0,31],[256,0,0,31],[0,0,1,35],[256,0,2,35],[0,0,3,8],[768,0,3,8],[512,0,3,8],[256,0,3,8],[0,0,3,9],[768,0,3,9],[512,0,3,9],[256,0,3,9],[256,0,0,17],[768,0,0,17],[0,0,0,17],[512,0,0,17],[0,0,0,20],[768,0,0,20],[0,0,0,22],[768,0,0,22],[0,0,0,19],[768,0,0,19],[768,0,3,21],[0,0,3,21],[512,0,3,21],[256,0,3,21],[0,0,0,11],[768,0,0,11],[0,-1,0,10],[256,-1,0,10],[512,-1,0,10],[768,-1,0,10],[0,0,0,34],[768,0,0,34],[0,0,3,32],[768,0,3,32],[512,0,3,32],[256,0,3,32],[0,0,3,33],[768,0,3,33],[512,0,3,33],[256,0,3,33],[0,1,0,12],[0,1,0,6],[768,1,0,6],[512,1,0,6],[256,1,0,6],[0,1,0,7],[768,1,0,7],[512,1,0,7],[256,1,0,7],[0,1,0,0],[512,1,0,0],[256,1,0,0],[768,1,0,0],[0,2,0,12],[0,2,0,6],[768,2,0,6],[512,2,0,6],[256,2,0,6],[0,2,0,7],[768,2,0,7],[512,2,0,7],[256,2,0,7],[0,2,0,0],[512,2,0,0],[256,2,0,0],[768,2,0,0],[0,0,0,74],[0,0,0,72],[0,0,0,71],[0,0,0,73],[0,0,0,66],[512,0,0,66],[768,0,0,66],[256,0,0,66],[0,0,0,65],[512,0,0,65],[768,0,0,65],[256,0,0,65],[0,0,0,68],[512,0,0,68],[768,0,0,68],[256,0,0,68],[0,-1,0,69],[512,-1,0,69],[768,-1,0,69],[256,-1,0,69],[0,0,0,70],[512,0,0,70],[768,0,0,70],[256,0,0,70],[0,-1,0,67],[512,-1,0,67],[768,-1,0,67],[256,-1,0,67],[512,0,0,0],[256,0,0,0],[768,0,0,0],[0,0,0,1],[768,0,0,1],[512,0,0,1],[256,0,0,1]];
     const physicalNames = { 0: 'Start / finish', 1: 'Road', 2: 'Sharp turn', 3: 'Big turn', 4: 'Chicane right-left',
@@ -94,7 +95,7 @@
         return { id, name: physicalNames[physical] || 'Element ' + id, group: groupFor(id, physical), width, height, mask,
             rotation: a[0] / 256, physical, decoration, legacySurface: a[1],
             surfaces: [0, 1, 2] };
-    }).filter(a => a.id > 0 && a.id < 182 && a.id !== 2 && a.id !== 3);
+    }).filter(entry => entry.id > 0 && entry.id <= TRK_MAX_ELEMENT && !TRK_CAR_MARKERS.has(entry.id));
     for (const [id, field] of CROP_FIELDS) catalog.push({ id, name: field.name, group: 10, width: 1, height: 1, mask: 1,
         rotation: 0, physical: field.physical, decoration: true, legacySurface: 0, surfaces: [0, 1, 2] });
     for (const [id, checkpoint] of CHECKPOINTS) catalog.push({ id, name: checkpoint.name, group: isSlalomCheckpoint(id) ? 4 : 1,
@@ -351,6 +352,11 @@
     const TERRAIN_DISPLAY_MAX_HEIGHT = 4, TERRAIN_DISPLAY_HALF_LEVEL = .5;
     const CLASSIC_TERRAIN_BY_MASK = [0, 11, 14, 7, 13, -1, 10, 18, 12, 8, -1, 15, 9, 16, 17, 6];
     const CLASSIC_FLAT_GROUND = 0, CLASSIC_RAISED_GROUND = 6;
+    const TRK_SIDE = 30, TRK_HORIZON_OFFSET = TRK_SIDE * TRK_SIDE;
+    const TRK_TERRAIN_OFFSET = TRK_HORIZON_OFFSET + 1, TRK_SIZE = TRK_TERRAIN_OFFSET + TRK_SIDE * TRK_SIDE + 1;
+    const TRK_BLISS_HEADER = [0x73, 0x6d, 0x64, 0x66, 0, 0, 0, 0]; // smdf followed by four zero bytes
+    const TRK_LAKE = 1, TRK_FIRST_SHORE = 2, TRK_SHORE_CORNERS = [4, 3, 2, 1];
+    const TRK_FIRST_CONTINUATION = 253, TRK_UNASSIGNED_HEIGHT = -1;
     const CLASSIC_FIRST_SLOPE = 7, CLASSIC_LAST_SLOPE = 10;
     const CLASSIC_HILL_ROADS = [[4, 39, 59, 98], [5, 36, 56, 95], [4, 38, 58, 97], [5, 37, 57, 96]];
     const CLASSIC_ROAD_PHYSICAL_MODEL = 1, CLASSIC_VERTICAL_ROAD = 4, CLASSIC_HORIZONTAL_ROAD = 5;
@@ -814,6 +820,49 @@
             return [...new Set(errors)];
         }
     }
+    function decodeTrk(input) {
+        const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+        // Bliss can append editor metadata after the standard map and its padding byte.
+        if (bytes.length !== TRK_SIZE && !TRK_BLISS_HEADER.every((byte, i) => bytes[TRK_SIZE + i] === byte))
+            throw new Error(`Invalid legacy .trk length. Expected ${TRK_SIZE} bytes or a map with a Bliss metadata trailer.`);
+
+        const doc = new Document(TRK_SIDE, TRK_SIDE);
+        doc.horizon = integer(bytes[TRK_HORIZON_OFFSET], DEFAULT_HORIZON, HORIZONS.length - 1, 'legacy horizon');
+        const heights = new Int8Array(doc.vertices.length).fill(TRK_UNASSIGNED_HEIGHT);
+        // Legacy terrain stores a shape per tile. CSTRK stores shared heights at its corners.
+        for (let y = 0; y < TRK_SIDE; y++) for (let x = 0; x < TRK_SIDE; x++) {
+            const index = doc.cellIndex(x, y), terrain = bytes[TRK_TERRAIN_OFFSET + index];
+            const mask = terrain < CLASSIC_RAISED_GROUND ? 0 : CLASSIC_TERRAIN_BY_MASK.indexOf(terrain);
+            if (mask < 0) throw new Error(`Unknown legacy terrain ${terrain} at column ${x + 1}, row ${y + 1}.`);
+            for (const [corner, [dx, dy]] of TERRAIN_DISPLAY_CORNERS.entries()) {
+                const vertex = doc.vertexIndex(x + dx, y + dy), height = (mask >> corner) & 1;
+                if (heights[vertex] !== TRK_UNASSIGNED_HEIGHT && heights[vertex] !== height)
+                    throw new Error(`Legacy terrain heights do not match at column ${x + 1}, row ${y + 1}.`);
+                heights[vertex] = height;
+            }
+            if (terrain === TRK_LAKE) doc.cells[index].surface = WATER_TERRAIN_SURFACE;
+            else doc.cells[index].halfWaterCorner = TRK_SHORE_CORNERS[terrain - TRK_FIRST_SHORE] ?? 0;
+        }
+        doc.vertices.set(heights);
+
+        // Element rows run south to north. Continuations and car decorations have no CSTRK object.
+        for (let y = 0; y < TRK_SIDE; y++) for (let x = 0; x < TRK_SIDE; x++) {
+            const id = bytes[(TRK_SIDE - 1 - y) * TRK_SIDE + x];
+            if (!id || id >= TRK_FIRST_CONTINUATION || TRK_CAR_MARKERS.has(id)) continue;
+            const entry = id <= TRK_MAX_ELEMENT ? byId.get(id) : undefined;
+            const location = `column ${x + 1}, row ${y + 1}`;
+            if (!entry) throw new Error(`Unknown legacy track element ${id} at ${location}.`);
+            const surface = Math.max(0, entry.legacySurface);
+            const lowerSurface = entry.physical === OVERPASS_PHYSICAL_MODEL ? surface : 0;
+            try {
+                doc.objects.push(doc.placement(id, x, y, surface, 0, lowerSurface, 0, 0, 0, true));
+            } catch (error) {
+                throw new Error(`Could not import legacy track element ${id} at ${location}. ${error.message}`);
+            }
+        }
+        const errors = doc.validate(); if (errors.length) throw new Error(errors.join(' '));
+        return doc;
+    }
     function encodeCstrk(doc) {
         const errors = doc.validate(); if (errors.length) throw new Error(errors.join(' '));
         const customHorizon = validateCustomHorizonFilename(doc.customHorizon);
@@ -899,5 +948,5 @@
         doc.version = Math.max(version, VERSION);
         return doc;
     }
-    return { Document, catalog, library, pieceVariant, pieceDisplayVariant, terrainProfile, terrainDisplayLayers, groups, SURFACES, TERRAIN_SURFACES, PAINT_BRUSH_SIZES, LEVEL_BRUSH_SIZES, RAISE_LOWER_BRUSH_SIZES, PINE_BRUSH_SIZES, HORIZONS, VERSION, CUSTOM_HORIZON_VERSION, CUSTOM_HORIZON_MAX_BYTES, validateCustomHorizonFilename, asciiCaseFold, WHEAT_FIELD_ID, WHEAT_FIELD_VERSION, TULIP_FIELD_ID, TULIP_FIELD_VERSION, VINE_FIELD_ID, VINE_FIELD_VERSION, isCropField, BLUE_CHECKPOINT_ID, RED_CHECKPOINT_ID, CHECKPOINT_VERSION, COMBINED_CHECKPOINT_ID, COMBINED_CHECKPOINT_VERSION, BLUE_CHECKPOINT_PHYSICAL_MODEL, RED_CHECKPOINT_PHYSICAL_MODEL, COMBINED_CHECKPOINT_PHYSICAL_MODEL, SLALOM_BLUE_CHECKPOINT_ID, SLALOM_RED_CHECKPOINT_ID, SLALOM_COMBINED_CHECKPOINT_ID, SLALOM_CHECKPOINT_VERSION, isCheckpoint, isSlalomCheckpoint, OVERPASS_PHYSICAL_MODEL, SLALOM_PHYSICAL_MODEL, TUNNEL_SLALOM_VERSION, ROLL_RAMP_PHYSICAL_MODEL, ROLL_RAMP_VERSION, PINE_PHYSICAL_MODEL, PINE_GROUP_VERSION, PINE_SIX_VERSION, DEFAULT_CORNER_SURFACE, encodeCstrk, decodeCstrk, occupied, rotatedFootprint, flipClipboard, rotateClipboard };
+    return { Document, catalog, library, pieceVariant, pieceDisplayVariant, terrainProfile, terrainDisplayLayers, groups, SURFACES, TERRAIN_SURFACES, PAINT_BRUSH_SIZES, LEVEL_BRUSH_SIZES, RAISE_LOWER_BRUSH_SIZES, PINE_BRUSH_SIZES, HORIZONS, VERSION, CUSTOM_HORIZON_VERSION, CUSTOM_HORIZON_MAX_BYTES, validateCustomHorizonFilename, asciiCaseFold, WHEAT_FIELD_ID, WHEAT_FIELD_VERSION, TULIP_FIELD_ID, TULIP_FIELD_VERSION, VINE_FIELD_ID, VINE_FIELD_VERSION, isCropField, BLUE_CHECKPOINT_ID, RED_CHECKPOINT_ID, CHECKPOINT_VERSION, COMBINED_CHECKPOINT_ID, COMBINED_CHECKPOINT_VERSION, BLUE_CHECKPOINT_PHYSICAL_MODEL, RED_CHECKPOINT_PHYSICAL_MODEL, COMBINED_CHECKPOINT_PHYSICAL_MODEL, SLALOM_BLUE_CHECKPOINT_ID, SLALOM_RED_CHECKPOINT_ID, SLALOM_COMBINED_CHECKPOINT_ID, SLALOM_CHECKPOINT_VERSION, isCheckpoint, isSlalomCheckpoint, OVERPASS_PHYSICAL_MODEL, SLALOM_PHYSICAL_MODEL, TUNNEL_SLALOM_VERSION, ROLL_RAMP_PHYSICAL_MODEL, ROLL_RAMP_VERSION, PINE_PHYSICAL_MODEL, PINE_GROUP_VERSION, PINE_SIX_VERSION, DEFAULT_CORNER_SURFACE, encodeCstrk, decodeCstrk, decodeTrk, occupied, rotatedFootprint, flipClipboard, rotateClipboard };
 }));

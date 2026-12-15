@@ -633,14 +633,17 @@
     }
     async function loadTrack(file) {
         if (!state.ready || !file) return;
-        if (!/\.cstrk$/i.test(file.name)) { message('Choose a .cstrk track.', true); return; }
-        if (file.size > maximumTrackBytes) { message('This track is larger than the maximum .cstrk file size.', true); return; }
+        const extension = /\.(cstrk|trk)$/i.exec(file.name);
+        if (!extension) { message('Choose a .cstrk or .trk track.', true); return; }
+        if (file.size > maximumTrackBytes) { message('This track is larger than the maximum supported file size.', true); return; }
         if (!canDiscard()) return;
         try {
-            const doc = model.decodeCstrk(new Uint8Array(await file.arrayBuffer()));
+            const legacy = extension[1].toLowerCase() === 'trk';
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            const doc = legacy ? model.decodeTrk(bytes) : model.decodeCstrk(bytes);
             if (doc.version > model.VERSION) window.alert('This track uses .cstrk v' + doc.version + ', which is newer than this editor (v' + model.VERSION + '). The track will be opened, but correct behavior is not guaranteed.');
-            setDocument(doc, file.name.replace(/\.cstrk$/i, ''));
-            message('Opened ' + file.name + '.');
+            setDocument(doc, file.name.slice(0, extension.index), !legacy);
+            message(legacy ? 'Imported ' + file.name + '. Save as .cstrk.' : 'Opened ' + file.name + '.');
         } catch (error) { message('Could not open track: ' + error.message, true); }
     }
     function openSave() {
@@ -662,7 +665,8 @@
             const bytes = model.encodeCstrk(state.doc);
             if (state.folder) {
                 const existingName = state.diskNames.get(filename.toLowerCase());
-                if (existingName && name.toLowerCase() !== state.name.toLowerCase() && !window.confirm('Replace ' + existingName + ' in ' + state.folder.name + '?')) return;
+                if (existingName && (!state.saved || name.toLowerCase() !== state.name.toLowerCase()) &&
+                    !window.confirm('Replace ' + existingName + ' in ' + state.folder.name + '?')) return;
                 const handle = await state.folder.getFileHandle(existingName || filename, { create: true });
                 const writer = await handle.createWritable();
                 try { await writer.write(bytes); await writer.close(); }

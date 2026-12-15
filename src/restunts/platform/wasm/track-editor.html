@@ -29,7 +29,7 @@
                 <div class="sidebar-title"><span class="eyebrow">THE TOOLBOX</span><span id="map-size" class="dimension-badge">90 × 90</span></div>
                 <div class="file-actions">
                     <button id="new-track" type="button" title="New track"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-new"></use></svg><span>New</span></button>
-                    <button id="load-track" type="button" title="Load .cstrk (Ctrl+O)"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-folder"></use></svg><span>Open</span></button>
+                    <button id="load-track" type="button" title="Open .cstrk or .trk (Ctrl+O)"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-folder"></use></svg><span>Open</span></button>
                     <button id="save-track" type="button" class="primary" title="Save .cstrk (Ctrl+S)"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-save"></use></svg><span>Save</span></button>
                 </div>
                 <section class="control-section tools-section" aria-label="Editing tools">
@@ -249,7 +249,7 @@
         </form>
     </dialog>
     <dialog id="check-dialog" aria-labelledby="check-title"><div class="dialog-heading"><h2 id="check-title">Track validation</h2><button type="button" data-close="check-dialog" class="icon-button" aria-label="Close track check"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></div><div id="check-results"></div><div class="dialog-actions"><button type="button" data-close="check-dialog" class="primary"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Done</span></button></div></dialog>
-    <input id="track-file-input" class="visually-hidden" type="file" accept=".cstrk">
+    <input id="track-file-input" class="visually-hidden" type="file" accept=".cstrk,.trk">
     <noscript>This editor requires JavaScript to load local game resources and edit tracks.</noscript>
 </body>
 </html>
