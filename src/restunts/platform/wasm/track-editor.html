@@ -249,6 +249,17 @@
         </form>
     </dialog>
     <dialog id="check-dialog" aria-labelledby="check-title"><div class="dialog-heading"><h2 id="check-title">Track validation</h2><button type="button" data-close="check-dialog" class="icon-button" aria-label="Close track check"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></div><div id="check-results"></div><div class="dialog-actions"><button type="button" data-close="check-dialog" class="primary"><svg class="icon " aria-hidden="true" focusable="false"><use href="#i-check"></use></svg><span>Done</span></button></div></dialog>
+    <dialog id="track-open-error-dialog" aria-labelledby="track-open-error-title" aria-describedby="track-open-error">
+        <div class="dialog-heading">
+            <h2 id="track-open-error-title">Could not open track</h2>
+            <button type="button" data-close="track-open-error-dialog" class="icon-button" aria-label="Close track open error"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
+        </div>
+        <div class="check-item error">
+            <span class="check-result-icon" data-result="error" aria-hidden="true"><svg class="icon" focusable="false"><use href="#i-close"></use></svg></span>
+            <span id="track-open-error" class="check-message"></span>
+        </div>
+        <div class="dialog-actions"><button type="button" data-close="track-open-error-dialog" class="primary" autofocus>OK</button></div>
+    </dialog>
     <input id="track-file-input" class="visually-hidden" type="file" accept=".cstrk,.trk">
     <noscript>This editor requires JavaScript to load local game resources and edit tracks.</noscript>
 </body>

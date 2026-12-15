@@ -631,11 +631,16 @@
             await loadFolder(files, state.remembered, state.remembered.name, horizonErrors);
         } catch (error) { folderMessage(error.message); }
     }
+    function showTrackOpenError(detail) {
+        message('Could not open track: ' + detail, true);
+        $('track-open-error').textContent = detail;
+        showDialog('track-open-error-dialog');
+    }
     async function loadTrack(file) {
         if (!state.ready || !file) return;
         const extension = /\.(cstrk|trk)$/i.exec(file.name);
-        if (!extension) { message('Choose a .cstrk or .trk track.', true); return; }
-        if (file.size > maximumTrackBytes) { message('This track is larger than the maximum supported file size.', true); return; }
+        if (!extension) { showTrackOpenError('Choose a .cstrk or .trk track.'); return; }
+        if (file.size > maximumTrackBytes) { showTrackOpenError('This track is larger than the maximum supported file size.'); return; }
         if (!canDiscard()) return;
         try {
             const legacy = extension[1].toLowerCase() === 'trk';
@@ -644,7 +649,7 @@
             if (doc.version > model.VERSION) window.alert('This track uses .cstrk v' + doc.version + ', which is newer than this editor (v' + model.VERSION + '). The track will be opened, but correct behavior is not guaranteed.');
             setDocument(doc, file.name.slice(0, extension.index), !legacy);
             message(legacy ? 'Imported ' + file.name + '. Save as .cstrk.' : 'Opened ' + file.name + '.');
-        } catch (error) { message('Could not open track: ' + error.message, true); }
+        } catch (error) { showTrackOpenError(error.message); }
     }
     function openSave() {
         if (!state.ready) return;
