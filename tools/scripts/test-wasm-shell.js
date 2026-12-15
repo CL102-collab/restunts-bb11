@@ -1052,11 +1052,14 @@ async function exerciseExtendedHighscoreSaving(browser, url, temporary) {
 
 async function exerciseMobileControlLayout(browser, url, fixture) {
     const profiles = [
-        { name: 'Android', saved: true, hasTouch: true, isMobile: true,
+        { name: 'Android', enabledByDefault: true, saved: false, hasTouch: true, isMobile: true,
             userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 ' +
                 '(KHTML, like Gecko) Chrome/147.0.0.0 Mobile Safari/537.36' },
-        { name: 'desktop', saved: true, hasTouch: false },
-        { name: 'touchscreen desktop', hasTouch: true }
+        { name: 'iPad in desktop mode', enabledByDefault: true, hasTouch: true, platform: 'MacIntel',
+            userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 ' +
+                '(KHTML, like Gecko) Version/18.0 Safari/605.1.15' },
+        { name: 'desktop', enabledByDefault: false, saved: true, hasTouch: false },
+        { name: 'touchscreen desktop', enabledByDefault: false, hasTouch: true }
     ];
     for (const profile of profiles) {
         const context = await browser.newContext({
@@ -1064,18 +1067,25 @@ async function exerciseMobileControlLayout(browser, url, fixture) {
             isMobile: Boolean(profile.isMobile),
             ...(profile.userAgent ? { userAgent: profile.userAgent } : {})
         });
-        await context.addInitScript(() => { window.showDirectoryPicker = undefined; });
+        await context.addInitScript(platform => {
+            window.showDirectoryPicker = undefined;
+            if (platform) {
+                Object.defineProperty(navigator, 'platform', { value: platform });
+                Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+            }
+        }, profile.platform);
         const page = await context.newPage();
         try {
             await page.goto(url);
             await ready(page);
             const controlLayout = page.locator('#show-control-layout');
-            assert.equal(await controlLayout.isChecked(), false, profile.name + ' must default to a hidden control layout');
+            assert.equal(await controlLayout.isChecked(), profile.enabledByDefault,
+                profile.name + ' must use the device default for the control layout');
             await loadFixture(page, fixture);
             await page.locator('#start').click();
             assert.deepEqual(await page.evaluate(() => window.launchedArguments.filter(argument =>
                 argument.startsWith('--control-layout:'))),
-            ['--control-layout:off']);
+            [profile.enabledByDefault ? '--control-layout:on' : '--control-layout:off']);
             if (typeof profile.saved === 'boolean') {
                 await page.reload();
                 await ready(page);

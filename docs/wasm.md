@@ -144,9 +144,10 @@ directory to override the default of 8000.
    on. A supported controller gives impact feedback when it was the last input
    used. On supported phones, the phone vibrates for the same impacts when no
    controller is connected, after you interact with the page.
-   **Show control layout** enables the touch controls and starts off. Use
-   **Edit control layout** to move or resize them before starting. On phones,
-   fullscreen landscape mode places the controls in the side areas.
+   **Show control layout** enables the touch controls. It starts on for phones
+   and tablets and off for desktop browsers. A saved choice takes precedence.
+   Use **Edit control layout** to move or resize the controls before starting.
+   On phones, fullscreen landscape mode places them in the side areas.
    **Sound settings** contains **Sound mode** in this order: **No sound**,
    **PC Speaker**, **Tandy**, **Ad Lib** (default), **MT-32**. No sound disables
    music and effects (`--nosound`). MT-32 shows the ROM-folder picker and detected **ROM

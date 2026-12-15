@@ -1268,6 +1268,7 @@
         }
 
         async function restoreLaunchOptions() {
+            showControlLayout.checked = Module['mobileDevice'];
             multiCore.checked = multiCoreAvailable();
             try {
                 const stored = await browserStorage(LAUNCH_OPTIONS_STORE, 'readonly');
