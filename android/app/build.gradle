@@ -5,6 +5,8 @@ plugins {
 def sdlDirectory = file('../../out/android-deps/sdl')
 def toolchain = new Properties()
 rootProject.file('toolchain.properties').withInputStream { toolchain.load(it) }
+def gameVersionCode = providers.environmentVariable('RESTUNTS_ANDROID_VERSION_CODE').getOrElse('1')
+def gameVersionName = providers.environmentVariable('RESTUNTS_ANDROID_VERSION_NAME').getOrElse('1.0')
 def releaseSigning = ['ANDROID_KEYSTORE_FILE', 'ANDROID_KEYSTORE_PASSWORD',
     'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'].collectEntries { name ->
     [(name): providers.environmentVariable(name).orNull]
@@ -34,8 +36,8 @@ android {
     defaultConfig {
         applicationId 'org.restunts.android'
         targetSdk = Integer.parseInt(toolchain.getProperty('ANDROID_COMPILE_SDK'))
-        versionCode 1
-        versionName '1.0'
+        versionCode = Integer.parseInt(gameVersionCode)
+        versionName = gameVersionName
         externalNativeBuild {
             cmake {
                 arguments '-DRESTUNTS_BUILD_TESTS=OFF', '-DANDROID_STL=c++_static',

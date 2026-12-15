@@ -22,7 +22,7 @@ on:
         type: boolean
         default: false
       release-tag:
-        description: Release tag used to name the standalone x86_64 AppImage.
+        description: Release tag used for the standalone AppImage and Android APK.
         type: string
         default: ''
       android-release:
@@ -462,6 +462,7 @@ jobs:
         if: inputs.android-release && github.event_name == 'workflow_dispatch'
         env:
           PACKAGE_TARGET: ${{ matrix.target }}
+          RELEASE_TAG: ${{ inputs.release-tag }}
           RESTUNTS_ANDROID_BUILD_TYPE: release
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -469,6 +470,11 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          if [[ -n "$RELEASE_TAG" ]]; then
+              # Existing game APKs used versionCode 1.
+              export RESTUNTS_ANDROID_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
+              export RESTUNTS_ANDROID_VERSION_NAME="${RELEASE_TAG##*/}"
+          fi
           for signing_input in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD \
               ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
               if [[ -z "${!signing_input:-}" ]]; then
@@ -488,6 +494,12 @@ jobs:
               exit 1
           fi
           bash tools/scripts/build-package.sh "$PACKAGE_TARGET"
+
+      - name: Stage the versioned ARM64 game APK and checksum for Recomp Launcher
+        if: inputs.android-release && matrix.target == 'android-arm64' && inputs.release-tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag }}
+        run: python3 tools/scripts/release-packages.py stage-android-apk --tag "$RELEASE_TAG" --directory dist/packages
 
       - name: Upload immutable package artifact
         uses: actions/upload-artifact@v7.0.1

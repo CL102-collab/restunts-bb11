@@ -356,9 +356,11 @@ and `android/app/build/outputs/apk/arm64/release/app-arm64-release.apk`, or the
 corresponding paths below `restuntsAndroidBuildRoot` when set. Release APKs are
 non-debuggable. The helper requires all signing settings; missing settings fail
 before building rather than falling back to a debug or unsigned APK. Keep the
-same private release key for updates. For later published releases, increment
-shared `versionCode` and update `versionName` in `android/app/build.gradle`; see
+same private release key for updates. For signed builds you publish outside CI,
+set `RESTUNTS_ANDROID_VERSION_CODE` to a higher code than your last published game
+APK and `RESTUNTS_ANDROID_VERSION_NAME` to the version players should see.
 [Android versioning](https://developer.android.com/studio/publish/versioning).
+
 No signing keys or passwords are stored in the repository or included in APKs
 or package archives.
 
@@ -374,6 +376,22 @@ installable `bin/restunts.apk` and `bin/genghost.apk`, these instructions,
 the exact Nuked OPL2 and Munt libmt32emu library sources/build settings. Release verifies and
 attests both archives with the other platform packages before publishing.
 Original Stunts data is never downloaded by the Android build or bundled.
+
+Release also publishes the signed ARM64 game APK directly as
+`ChocolateStunts-<version>-android-arm64.apk`, alongside its SHA-256 file. The
+APK is byte-for-byte identical to `bin/restunts.apk` in the ARM64 ZIP and goes
+through the same release verification and attestation. The version is the last
+component of the release tag. The game's Android `versionCode` is the Release
+workflow run number plus one, so retries keep the same code and newer runs
+can update older installations. Publish releases in run order, including
+manually published drafts, so installed copies can update.
+
+Recomp Launcher installs this APK and opens the game's Android launcher. Choose
+or import your Stunts data and set your options in the app. Recomp Launcher's
+Android Easy Setup picker offers individual files. Chocolate Stunts declares
+an extracted game folder as its desktop input, so use **Choose game folder**
+or **Import Stunts ZIP** with your Android device's files.
+[Recomp Launcher Android builds](https://github.com/elripalda/RecompLauncher/blob/main/docs/ANDROID.md).
 
 Each job tests the folder/ZIP importer, version validation, launcher options and
 complete-folder synchronization, checks both APKs' signatures and 16 KB alignment,

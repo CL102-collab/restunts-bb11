@@ -45,7 +45,7 @@ def sha256(path):
 
 
 def check_tag(repository, tag):
-    runpy.run_path(str(PACKAGE_SCRIPT))["release_appimage_name"](tag)
+    runpy.run_path(str(PACKAGE_SCRIPT))["standalone_release_assets"](tag)
     command(["git", "check-ref-format", f"refs/tags/{tag}"])
     refs = command(["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag}"],
                    stdout=subprocess.PIPE).stdout

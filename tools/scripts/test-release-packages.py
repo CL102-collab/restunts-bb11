@@ -9,6 +9,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import shutil
 import stat
@@ -810,36 +811,44 @@ class ReleasePackageTests(unittest.TestCase):
             with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "release asset filename"):
                 PACKAGES.release_appimage_name(tag)
 
-    def test_release_checks_standalone_appimage_against_archived_bytes(self):
-        target = PACKAGES.RELEASE_APPIMAGE_TARGET
+    def test_release_checks_standalone_assets_against_archived_bytes(self):
         tag = "releases/v1.4.1"
+        assets = {
+            "linux-appimage-x64": ("ChocolateStunts-1.4.1-x86_64.AppImage", PACKAGES.APPIMAGE,
+                                   PACKAGES.EXECUTABLE_MODE),
+            "android-arm64": ("ChocolateStunts-v1.4.1-android-arm64.apk", PACKAGES.ANDROID_APK,
+                              PACKAGES.FILE_MODE),
+        }
         arguments = argparse.Namespace(directory=self.output, commit=COMMIT, all=True,
                                        run_id=RUN_ID, run_attempt=RUN_ATTEMPT)
+        stage_arguments = argparse.Namespace(directory=self.output, tag=tag)
         environment = {"GITHUB_SHA": COMMIT, "GITHUB_RUN_ID": RUN_ID, "GITHUB_RUN_ATTEMPT": RUN_ATTEMPT}
-        with mock.patch.dict(PACKAGES.TARGETS, {target: PACKAGES.TARGETS[target]}, clear=True), \
+        targets = {target: PACKAGES.TARGETS[target] for target in assets}
+        with mock.patch.dict(PACKAGES.TARGETS, targets, clear=True), \
                 mock.patch.dict(os.environ, environment), \
                 contextlib.redirect_stdout(io.StringIO()):
-            self.create(target)
-            with self.assertRaisesRegex(ValueError, "missing=.*ChocolateStunts-1.4.1-x86_64.AppImage"):
-                PACKAGES.verify_directory(arguments, release_tag=tag)
-            stage_arguments = argparse.Namespace(directory=self.output, tag=tag)
-            with mock.patch.dict(os.environ, GITHUB_SHA=OTHER_COMMIT), \
-                    self.assertRaisesRegex(ValueError, "Wrong source commit"):
-                PACKAGES.stage_appimage(stage_arguments)
-            PACKAGES.stage_appimage(stage_arguments)
-            appimage = self.output / "ChocolateStunts-1.4.1-x86_64.AppImage"
-            self.assertEqual(appimage.read_bytes(), self.runtime_data(target, PACKAGES.APPIMAGE))
-            self.assertEqual(stat.S_IMODE(appimage.stat().st_mode), PACKAGES.EXECUTABLE_MODE)
-            PACKAGES.verify_directory(arguments, release_tag=tag)
-            with self.assertRaisesRegex(ValueError, "unexpected=.*ChocolateStunts-1.4.1-x86_64.AppImage"):
+            for target, (name, member, mode) in assets.items():
+                self.create(target)
+                with self.assertRaisesRegex(ValueError, f"missing=.*{re.escape(name)}"):
+                    PACKAGES.verify_directory(arguments, release_tag=tag)
+                with mock.patch.dict(os.environ, GITHUB_SHA=OTHER_COMMIT), \
+                        self.assertRaisesRegex(ValueError, "Wrong source commit"):
+                    PACKAGES.stage_release_asset(stage_arguments, target)
+                PACKAGES.stage_release_asset(stage_arguments, target)
+                asset = self.output / name
+                self.assertEqual(asset.read_bytes(), self.runtime_data(target, member))
+                self.assertEqual(stat.S_IMODE(asset.stat().st_mode), mode)
+            with self.assertRaisesRegex(ValueError, "unexpected=.*ChocolateStunts-v1.4.1-android-arm64.apk"):
                 PACKAGES.verify_directory(arguments)
-            appimage.write_bytes(b"substituted AppImage")
-            with self.assertRaisesRegex(ValueError, "SHA256 mismatch"):
-                PACKAGES.verify_directory(arguments, release_tag=tag)
-            self.checksum(appimage)
-            with self.assertRaisesRegex(ValueError, "differs from the archived AppImage"):
-                PACKAGES.verify_directory(arguments, release_tag=tag)
-            PACKAGES.stage_appimage(stage_arguments)
+            for target, (name, _, _) in assets.items():
+                asset = self.output / name
+                asset.write_bytes(b"substituted standalone asset")
+                with self.assertRaisesRegex(ValueError, "SHA256 mismatch"):
+                    PACKAGES.verify_directory(arguments, release_tag=tag)
+                self.checksum(asset)
+                with self.assertRaisesRegex(ValueError, "differs from the archived"):
+                    PACKAGES.verify_directory(arguments, release_tag=tag)
+                PACKAGES.stage_release_asset(stage_arguments, target)
             PACKAGES.verify_directory(arguments, release_tag=tag)
 
     def test_imported_platform_archives_preserve_tested_payloads_and_provenance(self):

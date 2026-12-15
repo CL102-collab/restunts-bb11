@@ -15,6 +15,7 @@ export RESTUNTS_ANDROID_BUILD_TYPE=$build_type
 source "$repo_dir/android/toolchain.properties"
 apk_alignment_bytes=4
 apk_page_alignment_kb=16
+game_application_id=org.restunts.android
 case "$target" in
     android-armv7) flavor=armv7; abi=armeabi-v7a; minimum_sdk=$ANDROID_ARMV7_MIN_SDK ;;
     android-arm64) flavor=arm64; abi=arm64-v8a; minimum_sdk=$ANDROID_ARM64_MIN_SDK ;;
@@ -91,6 +92,19 @@ verify_apk() {
         echo "Android APK has incorrect application ID, SDK or native ABI requirements: $apk" >&2
         exit 1
     fi
+    if [[ "$application_id" == "$game_application_id" ]]; then
+        if [[ "$badging" != *$'\n'"launchable-activity: name='$game_application_id.LauncherActivity'"* ]]; then
+            echo "Android game APK is missing its launcher activity: $apk" >&2
+            exit 1
+        fi
+        if [[ -n "${RESTUNTS_ANDROID_VERSION_CODE:-}" &&
+                "$badging" != *"versionCode='$RESTUNTS_ANDROID_VERSION_CODE'"* ]] ||
+                [[ -n "${RESTUNTS_ANDROID_VERSION_NAME:-}" &&
+                "$badging" != *"versionName='$RESTUNTS_ANDROID_VERSION_NAME'"* ]]; then
+            echo "Android game APK version differs from the requested version: $apk" >&2
+            exit 1
+        fi
+    fi
     if [[ "$build_type" == release ]]; then
         if grep --quiet '^application-debuggable' <<< "$badging"; then
             echo "Refusing to package a debuggable Android release APK: $apk" >&2
@@ -107,7 +121,7 @@ verify_apk() {
 
 game_apk="$build_root/app/build/outputs/apk/$flavor/$build_type/app-$flavor-$build_type.apk"
 generator_apk="$build_root/genghost/build/outputs/apk/$flavor/$build_type/genghost-$flavor-$build_type.apk"
-verify_apk "$game_apk" org.restunts.android
+verify_apk "$game_apk" "$game_application_id"
 verify_apk "$generator_apk" org.restunts.genghost
 
 # A reused build root can retain the previous minimum SDK's configuration hash.

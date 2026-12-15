@@ -171,6 +171,8 @@ ANDROID_GENGHOST_RESOURCES = {"res/drawable/ic_genghost.xml"}
 ELF_MAGIC = b"\x7fELF"
 APPIMAGE = "bin/restunts.AppImage"
 RELEASE_APPIMAGE_TARGET = "linux-appimage-x64"
+RELEASE_ANDROID_TARGET = "android-arm64"
+RELEASE_ASSET_TARGETS = {"stage-appimage": RELEASE_APPIMAGE_TARGET, "stage-android-apk": RELEASE_ANDROID_TARGET}
 RELEASE_ASSET_NAME_MAX = 255
 RELEASE_TAG_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*")
 RELEASE_ASSET_VERSION_PATTERN = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*")
@@ -287,15 +289,26 @@ def archive_name(target):
     return f"restunts-{target}{TARGETS[target]}"
 
 
-def release_appimage_name(tag):
+def release_asset_name(tag, suffix, *, strip_version_prefix=False):
     version = tag.rsplit("/", 1)[-1]
     require(RELEASE_TAG_PATTERN.fullmatch(tag) and RELEASE_ASSET_VERSION_PATTERN.fullmatch(version),
             "Tag cannot be used in a release asset filename")
-    if version.startswith("v") and version[1:2].isdigit():
+    if strip_version_prefix and version.startswith("v") and version[1:2].isdigit():
         version = version[1:]
-    name = f"ChocolateStunts-{version}-x86_64.AppImage"
+    name = f"ChocolateStunts-{version}{suffix}"
     require(len(name + ".sha256") <= RELEASE_ASSET_NAME_MAX, "Tag is too long for a release asset filename")
     return name
+
+
+def release_appimage_name(tag):
+    return release_asset_name(tag, "-x86_64.AppImage", strip_version_prefix=True)
+
+
+def standalone_release_assets(tag):
+    return {
+        RELEASE_APPIMAGE_TARGET: (release_appimage_name(tag), APPIMAGE, EXECUTABLE_MODE),
+        RELEASE_ANDROID_TARGET: (release_asset_name(tag, "-android-arm64.apk"), ANDROID_APK, FILE_MODE),
+    }
 
 
 def track_editor_path(target):
@@ -1199,21 +1212,21 @@ def verify_package(archive, target, commit, run_id=None, run_attempt=None, *, me
     return files[member] if member is not None else None
 
 
-def stage_appimage(args):
-    name = release_appimage_name(args.tag)
-    archive = args.directory / archive_name(RELEASE_APPIMAGE_TARGET)
-    content = verify_package(archive, RELEASE_APPIMAGE_TARGET, os.environ.get("GITHUB_SHA"),
+def stage_release_asset(args, target):
+    name, member, mode = standalone_release_assets(args.tag)[target]
+    archive = args.directory / archive_name(target)
+    content = verify_package(archive, target, os.environ.get("GITHUB_SHA"),
                              os.environ.get("GITHUB_RUN_ID"), os.environ.get("GITHUB_RUN_ATTEMPT"),
-                             member=APPIMAGE)
+                             member=member)
     digest = sha256(content)
     with tempfile.TemporaryDirectory(dir=args.directory) as temporary:
-        appimage = Path(temporary) / name
-        checksum = appimage.with_name(name + ".sha256")
-        appimage.write_bytes(content)
-        appimage.chmod(EXECUTABLE_MODE)
+        asset = Path(temporary) / name
+        checksum = asset.with_name(name + ".sha256")
+        asset.write_bytes(content)
+        asset.chmod(mode)
         checksum.write_text(f"{digest}  {name}\n", encoding="ascii")
-        require(verify_checksum(appimage) == digest, f"{name} differs from the archived AppImage")
-        appimage.replace(args.directory / name)
+        require(verify_checksum(asset) == digest, f"{name} differs from the archived {Path(member).name}")
+        asset.replace(args.directory / name)
         checksum.replace(args.directory / checksum.name)
     print(f"Staged {name} from {archive.name}")
 
@@ -1221,23 +1234,23 @@ def stage_appimage(args):
 def verify_directory(args, *, release_tag=None):
     require(COMMIT_PATTERN.fullmatch(args.commit), "Source commit must be a full Git SHA-1")
     targets = TARGETS if args.all else (args.target,)
-    appimage_name = release_appimage_name(release_tag) if release_tag is not None else None
-    require(appimage_name is None or args.all, "--release-tag requires --all")
+    standalone_assets = standalone_release_assets(release_tag) if release_tag is not None else {}
+    require(not standalone_assets or args.all, "--release-tag requires --all")
     if args.all:
         expected = {name for target in targets for name in
                     (archive_name(target), archive_name(target) + ".sha256")}
-        if appimage_name is not None:
-            expected.update((appimage_name, appimage_name + ".sha256"))
+        for name, _, _ in standalone_assets.values():
+            expected.update((name, name + ".sha256"))
         actual = {path.name for path in args.directory.iterdir()}
         require(actual == expected, f"Release file set differs: missing={sorted(expected - actual)}, "
                                    f"unexpected={sorted(actual - expected)}")
     for target in targets:
         archive = args.directory / archive_name(target)
-        member = APPIMAGE if appimage_name is not None and target == RELEASE_APPIMAGE_TARGET else None
+        name, member, _ = standalone_assets.get(target, (None, None, None))
         content = verify_package(archive, target, args.commit, args.run_id, args.run_attempt, member=member)
         if member is not None:
-            require(verify_checksum(args.directory / appimage_name) == sha256(content),
-                    f"{appimage_name} differs from the archived AppImage")
+            require(verify_checksum(args.directory / name) == sha256(content),
+                    f"{name} differs from the archived {Path(member).name}")
     print(f"Verified {len(targets)} complete package(s) from {args.commit}")
 
 
@@ -1255,16 +1268,18 @@ def main():
         imported.add_argument("--archive", required=True, type=Path)
         imported.add_argument("--directory", required=True, type=Path)
         imported.add_argument("--commit", required=True)
-    stage = commands.add_parser("stage-appimage", help="Copy the archived x86-64 AppImage into the release inventory")
-    stage.add_argument("--tag", required=True)
-    stage.add_argument("--directory", required=True, type=Path)
+    for command, description in (("stage-appimage", "Copy the archived x86-64 AppImage into the release inventory"),
+                                 ("stage-android-apk", "Copy the archived ARM64 game APK into the release inventory")):
+        stage = commands.add_parser(command, help=description)
+        stage.add_argument("--tag", required=True)
+        stage.add_argument("--directory", required=True, type=Path)
     verify = commands.add_parser("verify", help="Verify downloaded release artifacts before publishing")
     group = verify.add_mutually_exclusive_group(required=True)
     group.add_argument("--target", choices=TARGETS)
     group.add_argument("--all", action="store_true")
     verify.add_argument("--directory", required=True, type=Path)
     verify.add_argument("--commit", required=True)
-    verify.add_argument("--release-tag", help="Require the versioned standalone AppImage with --all")
+    verify.add_argument("--release-tag", help="Require the versioned standalone AppImage and APK with --all")
     verify.add_argument("--run-id", help="Require this workflow run ID")
     verify.add_argument("--run-attempt", help="Current positive workflow attempt; accept matching or "
                         "earlier producer attempts with --run-id (exact match without --run-id)")
@@ -1276,8 +1291,8 @@ def main():
             import_templeos(args)
         elif args.command == "import-amiga":
             import_amiga(args)
-        elif args.command == "stage-appimage":
-            stage_appimage(args)
+        elif args.command in RELEASE_ASSET_TARGETS:
+            stage_release_asset(args, RELEASE_ASSET_TARGETS[args.command])
         else:
             verify_directory(args, release_tag=args.release_tag)
     except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, tarfile.TarError) as error:
