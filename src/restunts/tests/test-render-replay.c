@@ -327,22 +327,22 @@ enum {
 	RENDER_REPLAY_DIALOG_CLOSE_POLLS = 1
 };
 
-enum REPLAY_QUIT_STAGE {
-	REPLAY_QUIT_PARENT_OPEN,
-	REPLAY_QUIT_CONFIRM_OPEN,
-	REPLAY_QUIT_PARENT_RESTORED,
-	REPLAY_QUIT_DONE
+enum RACE_DIALOG_STAGE {
+	RACE_DIALOG_PARENT_OPEN,
+	RACE_DIALOG_CHILD_OPEN,
+	RACE_DIALOG_PARENT_RESTORED,
+	RACE_DIALOG_DONE
 };
 
-struct REPLAY_QUIT_TEST {
-	enum REPLAY_QUIT_STAGE stage;
+struct RACE_DIALOG_TEST {
+	enum RACE_DIALOG_STAGE stage;
 	legacy_u16 polls_remaining;
 	legacy_u8 *background_pixels;
 	size_t pixel_count;
 	legacy_u8 nested;
 };
 
-static struct REPLAY_QUIT_TEST *replay_quit_test;
+static struct RACE_DIALOG_TEST *race_dialog_test;
 
 static const legacy_u8 *race_dialog_pixels(void)
 {
@@ -373,19 +373,18 @@ struct REPLAY_MENU_TEST {
 
 static struct REPLAY_MENU_TEST *replay_menu_test;
 
-static void check_replay_dialog_pixels(const struct REPLAY_MENU_TEST *test)
+static void check_centered_dialog_pixels(const legacy_u8 *pixels, const legacy_u8 *background,
+										 size_t pixel_count)
 {
-	const legacy_u8 *pixels = race_dialog_pixels();
-	assert(widescreen_overlay_visible(WIDESCREEN_OVERLAY_DIALOG));
-	assert(memcmp(pixels, test->scene_pixels, test->pixel_count) != 0);
+	assert(memcmp(pixels, background, pixel_count) != 0);
 	const size_t width = RENDER_REPLAY_DIALOG_WIDTH;
 	const size_t artwork_width =
 		RENDER_REPLAY_DIALOG_HEIGHT * WIDESCREEN_ASPECT_WIDTH / WIDESCREEN_ASPECT_HEIGHT;
 	const size_t margin = (width - artwork_width) / 2U;
-	for (size_t row = 0; row < test->pixel_count; row += width) {
+	for (size_t row = 0; row < pixel_count; row += width) {
 		const size_t right = row + width - margin;
-		assert(memcmp(pixels + row, test->scene_pixels + row, margin) == 0);
-		assert(memcmp(pixels + right, test->scene_pixels + right, margin) == 0);
+		assert(memcmp(pixels + row, background + row, margin) == 0);
+		assert(memcmp(pixels + right, background + right, margin) == 0);
 	}
 }
 
@@ -405,7 +404,8 @@ static void replay_menu_test_input(legacy_u8 text_input)
 		return;
 	}
 
-	check_replay_dialog_pixels(test);
+	assert(widescreen_overlay_visible(WIDESCREEN_OVERLAY_DIALOG));
+	check_centered_dialog_pixels(race_dialog_pixels(), test->scene_pixels, test->pixel_count);
 	if (test->stage == REPLAY_CHILD_DIALOG_OPEN) {
 		test->stage = REPLAY_MENU_DONE;
 		sdl3_input_queue_key(KEY_ESCAPE);
@@ -448,8 +448,8 @@ legacy_u32 timer_get_delta(void)
 {
 	legacy_u32 delta = render_replay_timer_delta();
 	replay_menu_test_input(0);
-	struct REPLAY_QUIT_TEST *test = replay_quit_test;
-	if (test == NULL || test->stage == REPLAY_QUIT_DONE) {
+	struct RACE_DIALOG_TEST *test = race_dialog_test;
+	if (test == NULL || test->stage == RACE_DIALOG_DONE) {
 		return delta;
 	}
 	if (test->polls_remaining > 0) {
@@ -459,24 +459,26 @@ legacy_u32 timer_get_delta(void)
 
 	const legacy_u8 *pixels = race_dialog_pixels();
 	switch (test->stage) {
-		case REPLAY_QUIT_PARENT_OPEN:
+		case RACE_DIALOG_PARENT_OPEN:
 			memcpy(test->background_pixels, pixels, test->pixel_count);
-			test->stage = REPLAY_QUIT_CONFIRM_OPEN;
+			test->stage = RACE_DIALOG_CHILD_OPEN;
 			test->polls_remaining = RENDER_REPLAY_DIALOG_OPEN_POLLS;
 			sdl3_input_queue_key(CALLBACK_DOS_HELP_KEY);
 			break;
-		case REPLAY_QUIT_CONFIRM_OPEN:
-			assert(memcmp(pixels, test->background_pixels, test->pixel_count) != 0);
-			test->stage = test->nested ? REPLAY_QUIT_PARENT_RESTORED : REPLAY_QUIT_DONE;
+		case RACE_DIALOG_CHILD_OPEN:
+			assert(widescreen_overlay_visible(test->nested ? WIDESCREEN_OVERLAY_NESTED_DIALOG
+														   : WIDESCREEN_OVERLAY_DIALOG));
+			check_centered_dialog_pixels(pixels, test->background_pixels, test->pixel_count);
+			test->stage = test->nested ? RACE_DIALOG_PARENT_RESTORED : RACE_DIALOG_DONE;
 			test->polls_remaining = RENDER_REPLAY_DIALOG_CLOSE_POLLS;
 			sdl3_input_queue_key(KEY_ESCAPE);
 			break;
-		case REPLAY_QUIT_PARENT_RESTORED:
+		case RACE_DIALOG_PARENT_RESTORED:
 			assert(memcmp(pixels, test->background_pixels, test->pixel_count) == 0);
-			test->stage = REPLAY_QUIT_DONE;
+			test->stage = RACE_DIALOG_DONE;
 			sdl3_input_queue_key(KEY_ESCAPE);
 			break;
-		case REPLAY_QUIT_DONE:
+		case RACE_DIALOG_DONE:
 			break;
 	}
 	return delta;
@@ -518,29 +520,35 @@ static void check_widescreen_race_dialogs(void)
 	legacy_u8 *scene_pixels = capture_snapshot_pixels(&state, &scene_size);
 	assert(scene_size == (size_t)RENDER_REPLAY_DIALOG_WIDTH * RENDER_REPLAY_DIALOG_HEIGHT);
 
-	/* Use the form of Ctrl+Q queued by the SDL keyboard handler. The real
-	 * callback and menu run while the timer hook inspects the presentation. */
-	struct REPLAY_QUIT_TEST test = {REPLAY_QUIT_CONFIRM_OPEN, RENDER_REPLAY_DIALOG_OPEN_POLLS,
-									scene_pixels, scene_size, 0};
-	replay_quit_test = &test;
-	sdl3_input_queue_key(CALLBACK_DOS_HELP_KEY);
-	assert(dos_kb_get_char() == 0);
-	assert(test.stage == REPLAY_QUIT_DONE);
-	mouse_draw_opaque_check();
-	assert(memcmp(race_dialog_pixels(), scene_pixels, scene_size) == 0);
+	/* The real P and Ctrl+Q callbacks run while the timer hook inspects the dialog. */
+	static const legacy_u16 dialog_keys[] = {'p', CALLBACK_DOS_HELP_KEY};
+	for (size_t index = 0; index < sizeof(dialog_keys) / sizeof(dialog_keys[0]); index++) {
+		struct RACE_DIALOG_TEST test = {RACE_DIALOG_CHILD_OPEN, RENDER_REPLAY_DIALOG_OPEN_POLLS,
+										scene_pixels, scene_size, 0};
+		race_dialog_test = &test;
+		sdl3_input_queue_key(dialog_keys[index]);
+		assert(dos_kb_get_char() == 0);
+		race_dialog_test = NULL;
+
+		assert(test.stage == RACE_DIALOG_DONE);
+		assert(!widescreen_overlay_visible(WIDESCREEN_OVERLAY_DIALOG));
+		mouse_draw_opaque_check();
+		assert(memcmp(race_dialog_pixels(), scene_pixels, scene_size) == 0);
+	}
 
 	/* Let the entry polls finish before sending Ctrl+Q and Escape. The
 	 * confirmation's final poll drains input before reinstating its parent. */
-	test = (struct REPLAY_QUIT_TEST){REPLAY_QUIT_PARENT_OPEN, RENDER_REPLAY_DIALOG_OPEN_POLLS,
-									 malloc(scene_size), scene_size, 1};
+	struct RACE_DIALOG_TEST test = {RACE_DIALOG_PARENT_OPEN, RENDER_REPLAY_DIALOG_OPEN_POLLS,
+									malloc(scene_size), scene_size, 1};
 	assert(test.background_pixels != NULL);
+	race_dialog_test = &test;
 	static legacy_s8 replay_menu[] = "Replay options]}[Continue][Save Replay]";
 	assert(show_race_dialog(DIALOG_TYPE_MENU, DIALOG_NO_BACKGROUND_SAVE, replay_menu,
 							DIALOG_AUTO_POSITION, DIALOG_AUTO_POSITION, dialog_border_color, NULL,
 							0) == DIALOG_FAILURE_RESULT);
-	replay_quit_test = NULL;
+	race_dialog_test = NULL;
 
-	assert(test.stage == REPLAY_QUIT_DONE);
+	assert(test.stage == RACE_DIALOG_DONE);
 	assert(memcmp(scene_pixels, test.background_pixels, scene_size) != 0);
 	mouse_draw_opaque_check();
 	assert(memcmp(race_dialog_pixels(), scene_pixels, scene_size) == 0);
