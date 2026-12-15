@@ -481,7 +481,7 @@ legacy_s16 RsReadLine(legacy_s16 flags,legacy_s8 *text,legacy_s16 initial_key,
     legacy_u8 *callback,legacy_u32 timeout)
 {
   CReadLineState temple_state_1478;
-  legacy_u16 noreg temple_key_1480;
+  legacy_u16 noreg temple_key_1479;
   (temple_state_1478.input_flags=TempleCastU8(TempleCastU8(flags)));
   (temple_state_1478.text=text);
   (temple_state_1478.max_characters=TempleCastS16(max_characters));
@@ -494,27 +494,26 @@ legacy_s16 RsReadLine(legacy_s16 flags,legacy_s8 *text,legacy_s16 initial_key,
     if(!(1)) {
       break;
     }
-    temple_key_1480=TempleCastU16(RsUiInputReadLineWaitKey((&(initial_key)),callback));
-    if((temple_key_1480==0)) {
+    (temple_key_1479=TempleCastU16(RsUiInputReadLineWaitKey((&(initial_key)),callback)));
+    if((temple_key_1479==0)) {
       if(RsUiInputReadLineBlinkCursor(TempleCastU32(timeout))) {
-        return TempleCastS16(0);
+        break;
       }
-      goto temple_next_1479;
+      goto temple_next_1480;
     }
     RsTimerSetDeadline(TempleCastU32(timeout));
     if(RsUiInputReadLineIsFinished(
-          TempleCastU16(temple_key_1480),TempleCastU8(temple_state_1478.input_flags))) {
+          TempleCastU16(temple_key_1479),TempleCastU8(temple_state_1478.input_flags))) {
       RsTextEditToggleCursor();
-      return TempleCastS16(temple_key_1480);
+      break;
     }
-    if(RsUiInputReadLineApplyEditKey((&(temple_state_1478)),TempleCastU16(temple_key_1480))) {
-      (temple_state_1478.first_key=TempleCastS16(0));
-      goto temple_next_1479;
+    if((!(RsUiInputReadLineApplyEditKey((&(temple_state_1478)),TempleCastU16(temple_key_1479))))) {
+      RsUiInputReadLineTypeCharacter((&(temple_state_1478)),TempleCastU16(temple_key_1479));
     }
-    RsUiInputReadLineTypeCharacter((&(temple_state_1478)),TempleCastU16(temple_key_1480));
     (temple_state_1478.first_key=TempleCastS16(0));
-  temple_next_1479:;
+  temple_next_1480:;
   }
+  return TempleCastS16(temple_key_1479);
 }
 
 legacy_s8 temple_space_1484[2];
