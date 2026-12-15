@@ -18,6 +18,8 @@ legacy_s16 sdl3_touch_take_seek(void);
 #endif
 
 /* The in-game keyboard sends key events to the game text editor. */
+void sdl3_soft_keyboard_set_cursor(const legacy_u8 *pixels, const legacy_u8 *mask, legacy_u16 width,
+								   legacy_u16 height);
 void sdl3_soft_keyboard_enable(legacy_u8 enabled);
 legacy_u8 sdl3_soft_keyboard_enabled(void);
 void sdl3_soft_keyboard_begin(const legacy_s8 *text, legacy_u16 cursor, const legacy_char *label);

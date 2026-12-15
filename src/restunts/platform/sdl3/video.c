@@ -690,7 +690,7 @@ static void present_texture(legacy_u8 new_frame)
 		video_record_render_work();
 	}
 	if (keyboard_active) {
-		sdl3_soft_keyboard_draw(renderer, window);
+		sdl3_soft_keyboard_draw(renderer, window, palette_colors);
 	} else {
 		sdl3_touch_draw(renderer, window);
 	}
@@ -774,7 +774,10 @@ void sdl3_video_redraw(void)
 	/* Repaint only the published page. Drawing, palette edits, and retiring
 	 * high-resolution buffers cannot change this snapshot before a flip. */
 	present_texture(false);
-	last_present = SDL_GetTicks();
+	/* Cursor motion must not delay publication of changed text or the caret. */
+	if (!sdl3_soft_keyboard_active()) {
+		last_present = SDL_GetTicks();
+	}
 }
 
 void sdl3_video_screenshot(void)

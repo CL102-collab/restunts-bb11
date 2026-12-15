@@ -7,6 +7,8 @@
 #define TEST_SAMPLE_STEP 10
 #define TEST_FIRST_FINGER 11
 #define TEST_SECOND_FINGER 12
+#define TEST_CURSOR_BLUE_INDEX 1U
+#define TEST_CURSOR_BLUE 170U
 
 struct KEY_POSITION {
 	legacy_u16 value;
@@ -32,6 +34,7 @@ static legacy_u32 key_count;
 static SDL_Window *window;
 static legacy_int window_width;
 static legacy_int window_height;
+static const SDL_Color palette[] = {[TEST_CURSOR_BLUE_INDEX] = {0, 0, TEST_CURSOR_BLUE, 255}};
 
 void sdl3_input_queue_key(legacy_u16 value)
 {
@@ -229,7 +232,7 @@ static void test_drawing(SDL_Renderer *renderer)
 	assert(SDL_SetRenderDrawColor(renderer, 35, 61, 93, SDL_ALPHA_OPAQUE));
 	assert(SDL_RenderClear(renderer));
 	sdl3_soft_keyboard_update((const legacy_s8 *)"edited_name", 6);
-	sdl3_soft_keyboard_draw(renderer, window);
+	sdl3_soft_keyboard_draw(renderer, window, palette);
 	legacy_u8 red, green, blue, alpha;
 	assert(SDL_GetRenderDrawColor(renderer, &red, &green, &blue, &alpha));
 	assert(red == 35 && green == 61 && blue == 93 && alpha == SDL_ALPHA_OPAQUE);
@@ -260,7 +263,7 @@ static void test_drawing(SDL_Renderer *renderer)
 	sdl3_soft_keyboard_end();
 	assert(SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE));
 	assert(SDL_RenderClear(renderer));
-	sdl3_soft_keyboard_draw(renderer, window);
+	sdl3_soft_keyboard_draw(renderer, window, palette);
 	image = SDL_RenderReadPixels(renderer, NULL);
 	assert(image != NULL);
 	assert(SDL_ReadSurfacePixel(image, (legacy_int)point('a').x, (legacy_int)point('a').y, &red,
@@ -269,27 +272,64 @@ static void test_drawing(SDL_Renderer *renderer)
 	SDL_DestroySurface(image);
 }
 
-static void test_cursor_visibility(void)
+static legacy_u32 rendered_pixel(SDL_Renderer *renderer, SDL_FPoint point)
+{
+	assert(SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE));
+	assert(SDL_RenderClear(renderer));
+	sdl3_soft_keyboard_draw(renderer, window, palette);
+	SDL_Rect area = {(legacy_int)point.x, (legacy_int)point.y, 1, 1};
+	SDL_Surface *image = SDL_RenderReadPixels(renderer, &area);
+	assert(image != NULL);
+	SDL_Color color;
+	assert(SDL_ReadSurfacePixel(image, 0, 0, &color.r, &color.g, &color.b, &color.a));
+	SDL_DestroySurface(image);
+	return ((legacy_u32)color.r << LEGACY_WORD_BITS) | ((legacy_u32)color.g << LEGACY_BYTE_BITS) |
+		   color.b;
+}
+
+static void test_mouse_cursor_drawing(SDL_Renderer *renderer)
 {
 	assert(SDL_HideCursor());
 	begin();
-	assert(SDL_CursorVisible());
-	sdl3_soft_keyboard_begin((const legacy_s8 *)"name", 4, "Track");
+	SDL_FPoint first = point('a'), second = point('b');
+	SDL_FPoint transparent = {first.x + 1, first.y};
+	legacy_u32 first_background = rendered_pixel(renderer, first);
+	legacy_u32 second_background = rendered_pixel(renderer, second);
+	legacy_u32 transparent_background = rendered_pixel(renderer, transparent);
 	sdl3_soft_keyboard_end();
-	assert(!SDL_CursorVisible());
 
+	static const legacy_u8 cursor_pixels[] = {TEST_CURSOR_BLUE_INDEX, 0};
+	static const legacy_u8 cursor_mask[] = {0, LEGACY_U8_MAX};
+	sdl3_soft_keyboard_set_cursor(cursor_pixels, cursor_mask, SDL_arraysize(cursor_pixels), 1);
+	SDL_Event event = {.type = SDL_EVENT_MOUSE_MOTION};
+	event.motion.x = first.x;
+	event.motion.y = first.y;
+	assert(!sdl3_soft_keyboard_event(&event, window));
 	begin();
-	assert(SDL_CursorVisible());
-	sdl3_soft_keyboard_enable(false);
+	assert(sdl3_soft_keyboard_take_redraw());
 	assert(!SDL_CursorVisible());
-	begin();
-	assert(!SDL_CursorVisible());
+	assert(rendered_pixel(renderer, first) == TEST_CURSOR_BLUE);
+	assert(rendered_pixel(renderer, transparent) == transparent_background);
 
-	sdl3_soft_keyboard_enable(true);
-	assert(SDL_ShowCursor());
-	begin();
+	event.motion.x = second.x;
+	event.motion.y = second.y;
+	event.motion.which = SDL_TOUCH_MOUSEID;
+	assert(sdl3_soft_keyboard_event(&event, window));
+	assert(!sdl3_soft_keyboard_take_redraw());
+	assert(rendered_pixel(renderer, first) == TEST_CURSOR_BLUE);
+
+	event.motion.which = 0;
+	assert(sdl3_soft_keyboard_event(&event, window));
+	assert(sdl3_soft_keyboard_take_redraw());
+	assert(rendered_pixel(renderer, first) == first_background);
+	assert(rendered_pixel(renderer, second) == TEST_CURSOR_BLUE);
+
+	event.type = SDL_EVENT_WINDOW_MOUSE_LEAVE;
+	assert(!sdl3_soft_keyboard_event(&event, window));
+	assert(sdl3_soft_keyboard_take_redraw());
+	assert(rendered_pixel(renderer, second) == second_background);
 	sdl3_soft_keyboard_end();
-	assert(SDL_CursorVisible());
+	sdl3_soft_keyboard_set_cursor(NULL, NULL, 0, 0);
 }
 
 legacy_int main(void)
@@ -310,7 +350,7 @@ legacy_int main(void)
 		test_release_and_cancellation();
 		test_mouse_and_disabled_keyboard();
 		test_drawing(renderer);
-		test_cursor_visibility();
+		test_mouse_cursor_drawing(renderer);
 		SDL_DestroyRenderer(renderer);
 		SDL_DestroyWindow(window);
 	}

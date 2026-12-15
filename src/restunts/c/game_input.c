@@ -19,6 +19,7 @@
 #ifdef RESTUNTS_SDL3
 #include "hires/skybox_hires.h"
 #include "../platform/sdl3/controller_game.h"
+#include "../platform/sdl3/touch_game.h"
 #endif
 
 #define INPUT_DIRECTION_COUNT 16U
@@ -232,6 +233,12 @@ void load_palandcursor(void)
 	mouse_shape = (struct SHAPE2D far *)locate_shape_fatal(resource, "mmou");
 	sprite_shape_to_1(mouse_shape, 0, 0);
 
+#ifdef RESTUNTS_SDL3_SOFT_KEYBOARD
+	sdl3_soft_keyboard_set_cursor(
+		(const legacy_u8 *)mouse_small_sprite->sprite_bitmapptr + SHAPE2D_HEADER_SIZE,
+		(const legacy_u8 *)mouse_medium_sprite->sprite_bitmapptr + SHAPE2D_HEADER_SIZE, mouse_width,
+		mouse_height);
+#endif
 	mmgr_free(resource);
 	sprite_select_screen_compat();
 	AMIGA_PALETTE_TRACE("palette and cursors complete");

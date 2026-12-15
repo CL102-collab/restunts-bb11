@@ -1125,6 +1125,7 @@ void sdl3_platform_pump(void)
 #endif
 	legacy_u8 redraw_requested = false;
 	legacy_u8 keyboard_active = sdl3_soft_keyboard_active();
+	legacy_u8 keyboard_opened = keyboard_active && !soft_keyboard_captured;
 	if (keyboard_active != soft_keyboard_captured) {
 		/* Release the canvas click that opened this field. Keyboard taps must
 		 * never remain held as clicks in the underlying file selector. */
@@ -1357,7 +1358,10 @@ void sdl3_platform_pump(void)
 	if (sdl3_soft_keyboard_take_redraw()) {
 		redraw_requested = true;
 	}
-	if (redraw_requested) {
+	if (keyboard_opened) {
+		/* Publish the text field after its menu cursor has been erased. */
+		sdl3_video_present();
+	} else if (redraw_requested) {
 		sdl3_video_redraw();
 	}
 	sdl3_video_refresh();

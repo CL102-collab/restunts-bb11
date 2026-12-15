@@ -74,7 +74,6 @@ static const struct SOFT_KEY soft_keys[] = {SOFT_CHARACTER('0', 0, 0),
 
 static legacy_u8 enabled;
 static legacy_u8 active;
-static legacy_u8 cursor_was_hidden;
 static legacy_u8 shifted;
 static legacy_u8 dirty;
 static legacy_char text_value[SOFT_KEYBOARD_TEXT_CAPACITY];
@@ -85,6 +84,24 @@ static legacy_u8 pointer_touch;
 static SDL_TouchID pointer_device;
 static SDL_FingerID pointer_finger;
 static legacy_s16 pointer_key = -1;
+static SDL_FPoint mouse_position;
+static legacy_u8 mouse_visible;
+static struct {
+	const legacy_u8 *pixels;
+	const legacy_u8 *mask;
+	legacy_u16 width;
+	legacy_u16 height;
+} mouse_cursor;
+
+void sdl3_soft_keyboard_set_cursor(const legacy_u8 *pixels, const legacy_u8 *mask, legacy_u16 width,
+								   legacy_u16 height)
+{
+	/* The menu's decoded cursor sprites remain allocated for the game session. */
+	mouse_cursor.pixels = pixels;
+	mouse_cursor.mask = mask;
+	mouse_cursor.width = width;
+	mouse_cursor.height = height;
+}
 
 static void reset_pointer(void)
 {
@@ -98,6 +115,7 @@ void sdl3_soft_keyboard_enable(legacy_u8 value)
 	enabled = value != 0;
 	if (!enabled) {
 		sdl3_soft_keyboard_end();
+		mouse_visible = false;
 	}
 }
 
@@ -140,10 +158,6 @@ void sdl3_soft_keyboard_begin(const legacy_s8 *text, legacy_u16 cursor, const le
 	if (!enabled) {
 		return;
 	}
-	if (!active) {
-		cursor_was_hidden = !SDL_CursorVisible();
-		SDL_ShowCursor();
-	}
 	active = true;
 	shifted = false;
 	SDL_strlcpy(purpose, label != NULL ? label : "Text", sizeof(purpose));
@@ -155,9 +169,6 @@ void sdl3_soft_keyboard_end(void)
 {
 	if (active) {
 		active = false;
-		if (cursor_was_hidden) {
-			SDL_HideCursor();
-		}
 		reset_pointer();
 	}
 }
@@ -245,8 +256,35 @@ static void release_pointer(SDL_Window *window, legacy_f32 x, legacy_f32 y, lega
 	}
 }
 
+static void track_mouse_cursor(const SDL_Event *event)
+{
+	if (event->type == SDL_EVENT_MOUSE_MOTION && event->motion.which != SDL_TOUCH_MOUSEID) {
+		mouse_position = (SDL_FPoint){event->motion.x, event->motion.y};
+		mouse_visible = true;
+	} else if ((event->type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
+				event->type == SDL_EVENT_MOUSE_BUTTON_UP) &&
+			   event->button.which != SDL_TOUCH_MOUSEID) {
+		mouse_position = (SDL_FPoint){event->button.x, event->button.y};
+		mouse_visible = true;
+	} else if (event->type == SDL_EVENT_WINDOW_MOUSE_LEAVE ||
+			   event->type == SDL_EVENT_WINDOW_FOCUS_LOST ||
+			   event->type == SDL_EVENT_WILL_ENTER_BACKGROUND ||
+			   (event->type == SDL_EVENT_FINGER_DOWN &&
+				event->tfinger.touchID != SDL_MOUSE_TOUCHID)) {
+		mouse_visible = false;
+	} else {
+		return;
+	}
+	if (active) {
+		dirty = true;
+	}
+}
+
 legacy_u8 sdl3_soft_keyboard_event(const SDL_Event *event, SDL_Window *window)
 {
+	if (enabled) {
+		track_mouse_cursor(event);
+	}
 	if (!active) {
 		return false;
 	}
@@ -321,7 +359,31 @@ static void draw_label(SDL_Renderer *renderer, const SDL_FRect *rect, const lega
 	SDL_SetRenderScale(renderer, base_scale_x, base_scale_y);
 }
 
-void sdl3_soft_keyboard_draw(SDL_Renderer *renderer, SDL_Window *window)
+static void draw_mouse_cursor(SDL_Renderer *renderer, const SDL_Color *palette, legacy_f32 scale)
+{
+	if (!mouse_visible || mouse_cursor.pixels == NULL) {
+		return;
+	}
+	SDL_FRect pixel = {0, 0, scale, scale};
+	legacy_f32 x = SDL_floorf(mouse_position.x), y = SDL_floorf(mouse_position.y);
+	for (legacy_u16 row = 0; row < mouse_cursor.height; ++row) {
+		pixel.y = y + row * scale;
+		for (legacy_u16 column = 0; column < mouse_cursor.width; ++column) {
+			legacy_u32 offset = (legacy_u32)row * mouse_cursor.width + column;
+			legacy_u8 index = mouse_cursor.pixels[offset];
+			/* AND 255 followed by OR 0 leaves the destination unchanged. */
+			if (mouse_cursor.mask[offset] == LEGACY_U8_MAX && index == 0) {
+				continue;
+			}
+			SDL_Color color = palette[index];
+			SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, SDL_ALPHA_OPAQUE);
+			pixel.x = x + column * scale;
+			SDL_RenderFillRect(renderer, &pixel);
+		}
+	}
+}
+
+void sdl3_soft_keyboard_draw(SDL_Renderer *renderer, SDL_Window *window, const SDL_Color *palette)
 {
 	if (!active) {
 		return;
@@ -378,6 +440,7 @@ void sdl3_soft_keyboard_draw(SDL_Renderer *renderer, SDL_Window *window)
 		SDL_SetRenderDrawColor(renderer, 240, 244, 250, SDL_ALPHA_OPAQUE);
 		draw_label(renderer, &rect, key->label != NULL ? key->label : character, scale_x, scale_y);
 	}
+	draw_mouse_cursor(renderer, palette, SDL_max(1.0f, SDL_floorf(game.w / SDL3_SCREEN_WIDTH)));
 	SDL_SetRenderScale(renderer, scale_x, scale_y);
 	SDL_SetRenderDrawBlendMode(renderer, blend);
 	SDL_SetRenderDrawColor(renderer, red, green, blue, alpha);
