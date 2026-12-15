@@ -1750,10 +1750,20 @@ static void test_widescreen_racing_viewport(void)
 	renderer_active = 1;
 	race_hires_presentation_finish();
 	assert(!widescreen_active() && widescreen_test_racing == 0);
-	/* Attract-mode driving uses the same race loop without becoming widescreen. */
+	/* The idle replay uses the whole widescreen viewport without race controls. */
 	idle_expired = 1;
+	game_replay_mode = REPLAY_MODE_PLAYBACK;
+	replaybar_toggle = 1;
 	race_hires_presentation_initialize();
-	assert(!widescreen_active());
+	assert(widescreen_active());
+	race_hires_presentation_sync(0);
+	assert(widescreen_active());
+	race_update_viewport(&cache, 0);
+	assert(rect_windshield.left == 0 && rect_windshield.right == TEST_WIDE_WIDTH);
+	assert(rect_windshield.top == 0 && rect_windshield.bottom == TEST_WIDE_HEIGHT);
+	assert(dashboard_visible == 0 && replaybar_enabled == 0);
+	race_hires_presentation_finish();
+	assert(!widescreen_active() && widescreen_test_racing == 0);
 	widescreen_test_enabled = 0;
 	idle_expired = 0;
 }

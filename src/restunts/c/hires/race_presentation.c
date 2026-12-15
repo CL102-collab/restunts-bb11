@@ -60,7 +60,6 @@ static legacy_u32 race_hires_presentation_fraction(legacy_u64 now)
 
 void race_hires_presentation_sync(legacy_s16 rewinding)
 {
-	widescreen_set_racing(idle_expired == 0);
 	sdl3_video_update_widescreen();
 	legacy_s16 view[RACE_PRESENTATION_VIEW_COUNT] = {hires_active,
 													 cameramode,
@@ -185,7 +184,7 @@ void race_hires_presentation_idle(legacy_s16 rewind_active, legacy_s64 last_proc
 
 void race_hires_presentation_initialize(void)
 {
-	widescreen_set_racing(idle_expired == 0);
+	widescreen_set_racing(1);
 	sdl3_video_update_widescreen();
 	race_hires_presentation = (struct RACE_PRESENTATION){0};
 	hires_presentation_reset(&race_hires_presentation.clock, hires_presentation_now());
