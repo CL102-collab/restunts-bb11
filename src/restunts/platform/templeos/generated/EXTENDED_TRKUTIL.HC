@@ -2,38 +2,38 @@
 
 legacy_s8 RsExtendedTrkutilLegacyS8FromBits(legacy_u8 value)
 {
-  legacy_s32 noreg temple_tmp_8128;
+  legacy_s32 noreg temple_tmp_8162;
   if((value<=127)) {
-    temple_tmp_8128=TempleCastS32(TempleCastS8(value));
+    temple_tmp_8162=TempleCastS32(TempleCastS8(value));
   } else {
-    temple_tmp_8128=TempleCastS32(TempleCastS8(
+    temple_tmp_8162=TempleCastS32(TempleCastS8(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS8(TempleCastU32((255-value)))))));
   }
-  return TempleCastS8(temple_tmp_8128);
+  return TempleCastS8(temple_tmp_8162);
 }
 
 legacy_s16 RsExtendedTrkutilLegacyS16FromBits(legacy_u16 value)
 {
-  legacy_s32 noreg temple_tmp_8129;
+  legacy_s32 noreg temple_tmp_8163;
   if((value<=32767)) {
-    temple_tmp_8129=TempleCastS32(TempleCastS16(value));
+    temple_tmp_8163=TempleCastS32(TempleCastS16(value));
   } else {
-    temple_tmp_8129=TempleCastS32(TempleCastS16(
+    temple_tmp_8163=TempleCastS32(TempleCastS16(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS16(TempleCastU32((65535-value)))))));
   }
-  return TempleCastS16(temple_tmp_8129);
+  return TempleCastS16(temple_tmp_8163);
 }
 
 legacy_s32 RsExtendedTrkutilLegacyS32FromBits(legacy_u32 value)
 {
-  legacy_s32 noreg temple_tmp_8130;
+  legacy_s32 noreg temple_tmp_8164;
   if((value<=TempleCastU32(2147483647))) {
-    temple_tmp_8130=TempleCastS32(TempleCastS32(value));
+    temple_tmp_8164=TempleCastS32(TempleCastS32(value));
   } else {
-    temple_tmp_8130=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
+    temple_tmp_8164=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
         TempleCastS32(TempleCastU32((TempleCastU32(4294967295)-value)))))));
   }
-  return TempleCastS32(temple_tmp_8130);
+  return TempleCastS32(temple_tmp_8164);
 }
 
 legacy_s16 RsExtendedTrkutilRowPosition(legacy_u16 row,legacy_s16 *position)
@@ -52,84 +52,84 @@ legacy_s16 RsExtendedTrkutilColumnPosition(legacy_u16 column,legacy_s16 *positio
 
 legacy_s16 RsExtendedTrkutilExtendedTrkutilRowTableCount(legacy_s16 width,legacy_s16 height)
 {
-  legacy_s16 noreg temple_count_8131;
-  legacy_s32 noreg temple_tmp_8132;
+  legacy_s16 noreg temple_count_8165;
+  legacy_s32 noreg temple_tmp_8166;
   if((width>height)) {
-    temple_tmp_8132=TempleCastS32(width);
+    temple_tmp_8166=TempleCastS32(width);
   } else {
-    temple_tmp_8132=TempleCastS32(height);
+    temple_tmp_8166=TempleCastS32(height);
   }
-  temple_count_8131=TempleCastS16(temple_tmp_8132);
-  return TempleCastS16(temple_count_8131);
+  temple_count_8165=TempleCastS16(temple_tmp_8166);
+  return TempleCastS16(temple_count_8165);
 }
 
 legacy_void RsExtendedTrkutilInitRowTables()
 {
-  legacy_s16 noreg temple_width_8133;
-  legacy_s16 noreg temple_height_8134;
-  legacy_s16 noreg temple_count_8135;
-  legacy_s16 noreg temple_i_8137;
-  legacy_s16 noreg temple_inverse_row_8138;
-  legacy_s16 noreg temple_track_position_8139;
-  legacy_u32 noreg temple_tmp_8140;
-  legacy_s16 noreg temple_terrain_position_8141;
-  legacy_u32 noreg temple_tmp_8142;
-  legacy_s16 *temple_tmp_8143;
-  legacy_s16 noreg temple_tmp_8144;
-  temple_width_8133=TempleCastS16(TempleCastS16(30));
-  temple_height_8134=TempleCastS16(TempleCastS16(30));
-  temple_count_8135=TempleCastS16(RsExtendedTrkutilExtendedTrkutilRowTableCount(
-      TempleCastS16(temple_width_8133),TempleCastS16(temple_height_8134)));
-  temple_i_8137=TempleCastS16(0);
+  legacy_s16 noreg temple_width_8167;
+  legacy_s16 noreg temple_height_8168;
+  legacy_s16 noreg temple_count_8169;
+  legacy_s16 noreg temple_i_8171;
+  legacy_s16 noreg temple_inverse_row_8172;
+  legacy_s16 noreg temple_track_position_8173;
+  legacy_u32 noreg temple_tmp_8174;
+  legacy_s16 noreg temple_terrain_position_8175;
+  legacy_u32 noreg temple_tmp_8176;
+  legacy_s16 *temple_tmp_8177;
+  legacy_s16 noreg temple_tmp_8178;
+  temple_width_8167=TempleCastS16(TempleCastS16(30));
+  temple_height_8168=TempleCastS16(TempleCastS16(30));
+  temple_count_8169=TempleCastS16(RsExtendedTrkutilExtendedTrkutilRowTableCount(
+      TempleCastS16(temple_width_8167),TempleCastS16(temple_height_8168)));
+  temple_i_8171=TempleCastS16(0);
   while(1) {
-    if(!((temple_i_8137<temple_count_8135))) {
+    if(!((temple_i_8171<temple_count_8169))) {
       break;
     }
-    temple_inverse_row_8138=
+    temple_inverse_row_8172=
         TempleCastS16(RsExtendedTrkutilLegacyS16FromBits(TempleCastU16(TempleCastU16(
-            TempleCastU16(TempleCastS32((TempleCastU16(TempleCastS32((temple_height_8134-1)))-
-                TempleCastU16(temple_i_8137))))))));
+            TempleCastU16(TempleCastS32((TempleCastU16(TempleCastS32((temple_height_8168-1)))-
+                TempleCastU16(temple_i_8171))))))));
     if((TempleCastU32((TempleCastU16(10)&31))>=16)) {
-      temple_tmp_8140=TempleCastU32(0);
+      temple_tmp_8174=TempleCastU32(0);
     } else {
-      temple_tmp_8140=
-          TempleCastU32(TempleCastU32((TempleCastU32(TempleCastU16(temple_inverse_row_8138))
+      temple_tmp_8174=
+          TempleCastU32(TempleCastU32((TempleCastU32(TempleCastU16(temple_inverse_row_8172))
               <<TempleCastU32((TempleCastU16(10)&31)))));
     }
-    temple_track_position_8139=TempleCastS16(RsExtendedTrkutilLegacyS16FromBits(
-        TempleCastU16(TempleCastU16(TempleCastU16(temple_tmp_8140)))));
+    temple_track_position_8173=TempleCastS16(RsExtendedTrkutilLegacyS16FromBits(
+        TempleCastU16(TempleCastU16(TempleCastU16(temple_tmp_8174)))));
     if((TempleCastU32((TempleCastU16(10)&31))>=16)) {
-      temple_tmp_8142=TempleCastU32(0);
+      temple_tmp_8176=TempleCastU32(0);
     } else {
-      temple_tmp_8142=TempleCastU32(TempleCastU32((
-          TempleCastU32(TempleCastU16(temple_i_8137))<<TempleCastU32((TempleCastU16(10)&31)))));
+      temple_tmp_8176=TempleCastU32(TempleCastU32((
+          TempleCastU32(TempleCastU16(temple_i_8171))<<TempleCastU32((TempleCastU16(10)&31)))));
     }
-    temple_terrain_position_8141=TempleCastS16(RsExtendedTrkutilLegacyS16FromBits(
-        TempleCastU16(TempleCastU16(TempleCastU16(temple_tmp_8142)))));
-    (trackrows[temple_i_8137]=
+    temple_terrain_position_8175=TempleCastS16(RsExtendedTrkutilLegacyS16FromBits(
+        TempleCastU16(TempleCastU16(TempleCastU16(temple_tmp_8176)))));
+    (trackrows[temple_i_8171]=
             TempleCastS16(RsExtendedTrkutilLegacyS16FromBits(TempleCastU16(TempleCastU16(
-                TempleCastU16(TempleCastU32((TempleCastU32(TempleCastU16(temple_width_8133))*
-                    TempleCastU32(TempleCastU16(temple_inverse_row_8138))))))))));
-    (terrainrows[temple_i_8137]=
+                TempleCastU16(TempleCastU32((TempleCastU32(TempleCastU16(temple_width_8167))*
+                    TempleCastU32(TempleCastU16(temple_inverse_row_8172))))))))));
+    (terrainrows[temple_i_8171]=
             TempleCastS16(RsExtendedTrkutilLegacyS16FromBits(TempleCastU16(TempleCastU16(
-                TempleCastU16(TempleCastU32((TempleCastU32(TempleCastU16(temple_width_8133))*
-                    TempleCastU32(TempleCastU16(temple_i_8137))))))))));
-    (track_row_positions[temple_i_8137]=TempleCastS16(temple_track_position_8139));
-    (track_column_positions[temple_i_8137]=TempleCastS16(temple_terrain_position_8141));
-    (track_row_centers[temple_i_8137]=TempleCastS16(
+                TempleCastU16(TempleCastU32((TempleCastU32(TempleCastU16(temple_width_8167))*
+                    TempleCastU32(TempleCastU16(temple_i_8171))))))))));
+    (track_row_positions[temple_i_8171]=TempleCastS16(temple_track_position_8173));
+    (track_column_positions[temple_i_8171]=TempleCastS16(temple_terrain_position_8175));
+    (track_row_centers[temple_i_8171]=TempleCastS16(
         RsExtendedTrkutilLegacyS16FromBits(TempleCastU16(TempleCastU16(TempleCastU16(
-            TempleCastS32((TempleCastU16(temple_track_position_8139)+TempleCastU16(512)))))))));
-    (terrainpos[temple_i_8137]=TempleCastS16(temple_terrain_position_8141));
-    (terraincenterpos[temple_i_8137]=TempleCastS16(
+            TempleCastS32((TempleCastU16(temple_track_position_8173)+TempleCastU16(512)))))))));
+    (terrainpos[temple_i_8171]=TempleCastS16(temple_terrain_position_8175));
+    (terraincenterpos[temple_i_8171]=TempleCastS16(
         RsExtendedTrkutilLegacyS16FromBits(TempleCastU16(TempleCastU16(TempleCastU16(TempleCastS32(
-            (TempleCastU16(temple_terrain_position_8141)+TempleCastU16(512)))))))));
-    (track_column_centers[temple_i_8137]=TempleCastS16(
+            (TempleCastU16(temple_terrain_position_8175)+TempleCastU16(512)))))))));
+    (track_column_centers[temple_i_8171]=TempleCastS16(
         RsExtendedTrkutilLegacyS16FromBits(TempleCastU16(TempleCastU16(TempleCastU16(TempleCastS32(
-            (TempleCastU16(temple_terrain_position_8141)+TempleCastU16(512)))))))));
-    temple_tmp_8143=&(temple_i_8137);
-    temple_tmp_8144=*temple_tmp_8143;
-    *temple_tmp_8143=TempleCastS16((temple_tmp_8144+1));
-    temple_tmp_8144;
+            (TempleCastU16(temple_terrain_position_8175)+TempleCastU16(512)))))))));
+    temple_tmp_8177=&(temple_i_8171);
+    temple_tmp_8178=*temple_tmp_8177;
+    *temple_tmp_8177=TempleCastS16((temple_tmp_8178+1));
+    temple_tmp_8178;
   }
 }
 

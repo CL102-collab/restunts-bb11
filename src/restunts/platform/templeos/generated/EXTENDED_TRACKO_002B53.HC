@@ -2,53 +2,53 @@
 
 legacy_s8 RsExtendedTrackobjSolidsLegacyS8FromBits(legacy_u8 value)
 {
-  legacy_s32 noreg temple_tmp_8158;
+  legacy_s32 noreg temple_tmp_8192;
   if((value<=127)) {
-    temple_tmp_8158=TempleCastS32(TempleCastS8(value));
+    temple_tmp_8192=TempleCastS32(TempleCastS8(value));
   } else {
-    temple_tmp_8158=TempleCastS32(TempleCastS8(
+    temple_tmp_8192=TempleCastS32(TempleCastS8(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS8(TempleCastU32((255-value)))))));
   }
-  return TempleCastS8(temple_tmp_8158);
+  return TempleCastS8(temple_tmp_8192);
 }
 
 legacy_s16 RsExtendedTrackobjSolidsLegacyS16FromBits(legacy_u16 value)
 {
-  legacy_s32 noreg temple_tmp_8159;
+  legacy_s32 noreg temple_tmp_8193;
   if((value<=32767)) {
-    temple_tmp_8159=TempleCastS32(TempleCastS16(value));
+    temple_tmp_8193=TempleCastS32(TempleCastS16(value));
   } else {
-    temple_tmp_8159=TempleCastS32(TempleCastS16(
+    temple_tmp_8193=TempleCastS32(TempleCastS16(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS16(TempleCastU32((65535-value)))))));
   }
-  return TempleCastS16(temple_tmp_8159);
+  return TempleCastS16(temple_tmp_8193);
 }
 
 legacy_s32 RsExtendedTrackobjSolidsLegacyS32FromBits(legacy_u32 value)
 {
-  legacy_s32 noreg temple_tmp_8160;
+  legacy_s32 noreg temple_tmp_8194;
   if((value<=TempleCastU32(2147483647))) {
-    temple_tmp_8160=TempleCastS32(TempleCastS32(value));
+    temple_tmp_8194=TempleCastS32(TempleCastS32(value));
   } else {
-    temple_tmp_8160=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
+    temple_tmp_8194=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
         TempleCastS32(TempleCastU32((TempleCastU32(4294967295)-value)))))));
   }
-  return TempleCastS32(temple_tmp_8160);
+  return TempleCastS32(temple_tmp_8194);
 }
 
 legacy_s16 RsTrackSolidObstacleContactFixed(
     CVectorLong *first,CVectorLong *second,legacy_s16 *fraction)
 {
-  CVector temple_start_8161;
-  CVector temple_end_8162;
-  (temple_start_8161.x=TempleCastS16(RsPositionToWord(TempleCastS32(first->lx))));
-  (temple_start_8161.y=TempleCastS16(RsPositionToWord(TempleCastS32(first->ly))));
-  (temple_start_8161.z=TempleCastS16(RsPositionToWord(TempleCastS32(first->lz))));
-  (temple_end_8162.x=TempleCastS16(RsPositionToWord(TempleCastS32(second->lx))));
-  (temple_end_8162.y=TempleCastS16(RsPositionToWord(TempleCastS32(second->ly))));
-  (temple_end_8162.z=TempleCastS16(RsPositionToWord(TempleCastS32(second->lz))));
+  CVector temple_start_8195;
+  CVector temple_end_8196;
+  (temple_start_8195.x=TempleCastS16(RsPositionToWord(TempleCastS32(first->lx))));
+  (temple_start_8195.y=TempleCastS16(RsPositionToWord(TempleCastS32(first->ly))));
+  (temple_start_8195.z=TempleCastS16(RsPositionToWord(TempleCastS32(first->lz))));
+  (temple_end_8196.x=TempleCastS16(RsPositionToWord(TempleCastS32(second->lx))));
+  (temple_end_8196.y=TempleCastS16(RsPositionToWord(TempleCastS32(second->ly))));
+  (temple_end_8196.z=TempleCastS16(RsPositionToWord(TempleCastS32(second->lz))));
   return TempleCastS16(
-      RsTrackSolidObstacleContact((&(temple_start_8161)),(&(temple_end_8162)),fraction));
+      RsTrackSolidObstacleContact((&(temple_start_8195)),(&(temple_end_8196)),fraction));
 }
 
 legacy_s16 RsTrackSolidWallContactFixed(
@@ -59,13 +59,13 @@ legacy_s16 RsTrackSolidWallContactFixed(
 
 legacy_s16 RsTrackWallIntersectsSegmentFixed(CVectorLong *first,CVectorLong *second)
 {
-  CVector temple_start_8163;
-  CVector temple_end_8164;
-  (temple_start_8163.x=TempleCastS16(RsPositionToWord(TempleCastS32(first->lx))));
-  (temple_start_8163.y=TempleCastS16(RsPositionToWord(TempleCastS32(first->ly))));
-  (temple_start_8163.z=TempleCastS16(RsPositionToWord(TempleCastS32(first->lz))));
-  (temple_end_8164.x=TempleCastS16(RsPositionToWord(TempleCastS32(second->lx))));
-  (temple_end_8164.y=TempleCastS16(RsPositionToWord(TempleCastS32(second->ly))));
-  (temple_end_8164.z=TempleCastS16(RsPositionToWord(TempleCastS32(second->lz))));
-  return TempleCastS16(RsTrackWallIntersectsSegment((&(temple_start_8163)),(&(temple_end_8164))));
+  CVector temple_start_8197;
+  CVector temple_end_8198;
+  (temple_start_8197.x=TempleCastS16(RsPositionToWord(TempleCastS32(first->lx))));
+  (temple_start_8197.y=TempleCastS16(RsPositionToWord(TempleCastS32(first->ly))));
+  (temple_start_8197.z=TempleCastS16(RsPositionToWord(TempleCastS32(first->lz))));
+  (temple_end_8198.x=TempleCastS16(RsPositionToWord(TempleCastS32(second->lx))));
+  (temple_end_8198.y=TempleCastS16(RsPositionToWord(TempleCastS32(second->ly))));
+  (temple_end_8198.z=TempleCastS16(RsPositionToWord(TempleCastS32(second->lz))));
+  return TempleCastS16(RsTrackWallIntersectsSegment((&(temple_start_8197)),(&(temple_end_8198))));
 }

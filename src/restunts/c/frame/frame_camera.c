@@ -25,6 +25,23 @@ const struct CARSTATE *frame_viewed_car_state(void)
 	return second_car != 0 ? second_car : &frame_state->playerstate;
 }
 
+const struct SIMD *frame_viewed_car_simd(const struct CARSTATE *car)
+{
+#ifdef RESTUNTS_MULTI_REPLAY
+	const struct MULTI_REPLAY_CAR *replay_car = frame_viewed_multi_replay_car();
+	if (replay_car != NULL) {
+		return &replay_car->simd;
+	}
+#endif
+	if (car == &frame_state->playerstate) {
+		return &simd_player;
+	}
+	if (car == &frame_state->opponentstate) {
+		return &simd_opponent;
+	}
+	return ghost_car_simd();
+}
+
 legacy_s16 frame_position_camera(struct FRAME_CAMERA *camera, const struct VECTOR *car_pos,
 								 legacy_s16 car_rot_x, legacy_s16 car_rot_y, legacy_s16 car_rot_z,
 								 const struct GHOST_CAMERA_STATE *ghost_camera)

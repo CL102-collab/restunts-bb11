@@ -102,6 +102,17 @@ CCarState *RsFrameViewedCarState()
   return temple_tmp_5435;
 }
 
+CSimd *RsFrameViewedCarSimd(CCarState *car)
+{
+  if((car==(&(frame_state->playerstate)))) {
+    return (&(simd_player));
+  }
+  if((car==(&(frame_state->opponentstate)))) {
+    return (&(simd_opponent));
+  }
+  return RsGhostCarSimd();
+}
+
 legacy_s16 RsFramePositionCamera(CFrameCamera *camera,CVector *car_pos,legacy_s16 car_rot_x,
     legacy_s16 car_rot_y,legacy_s16 car_rot_z,CGhostCameraState *ghost_camera)
 {

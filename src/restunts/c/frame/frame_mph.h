@@ -9,7 +9,7 @@ legacy_s16 frame_mph_initialize(void);
 void frame_mph_shutdown(void);
 /* Restore the previous page's HUD before drawing a new scene/dashboard. */
 void frame_mph_restore_text(void);
-/* Capture the composed background and draw shadowed text without a solid fill. */
+/* Draw the speed, gear and RPM gauge over the composed scene. */
 struct RECTANGLE *frame_mph_draw_text(legacy_s16 screen_bottom);
 
 #endif

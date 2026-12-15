@@ -2,78 +2,78 @@
 
 legacy_s8 RsExtendedOwootRouteLegacyS8FromBits(legacy_u8 value)
 {
-  legacy_s32 noreg temple_tmp_8171;
+  legacy_s32 noreg temple_tmp_8205;
   if((value<=127)) {
-    temple_tmp_8171=TempleCastS32(TempleCastS8(value));
+    temple_tmp_8205=TempleCastS32(TempleCastS8(value));
   } else {
-    temple_tmp_8171=TempleCastS32(TempleCastS8(
+    temple_tmp_8205=TempleCastS32(TempleCastS8(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS8(TempleCastU32((255-value)))))));
   }
-  return TempleCastS8(temple_tmp_8171);
+  return TempleCastS8(temple_tmp_8205);
 }
 
 legacy_s16 RsExtendedOwootRouteLegacyS16FromBits(legacy_u16 value)
 {
-  legacy_s32 noreg temple_tmp_8172;
+  legacy_s32 noreg temple_tmp_8206;
   if((value<=32767)) {
-    temple_tmp_8172=TempleCastS32(TempleCastS16(value));
+    temple_tmp_8206=TempleCastS32(TempleCastS16(value));
   } else {
-    temple_tmp_8172=TempleCastS32(TempleCastS16(
+    temple_tmp_8206=TempleCastS32(TempleCastS16(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS16(TempleCastU32((65535-value)))))));
   }
-  return TempleCastS16(temple_tmp_8172);
+  return TempleCastS16(temple_tmp_8206);
 }
 
 legacy_s32 RsExtendedOwootRouteLegacyS32FromBits(legacy_u32 value)
 {
-  legacy_s32 noreg temple_tmp_8173;
+  legacy_s32 noreg temple_tmp_8207;
   if((value<=TempleCastU32(2147483647))) {
-    temple_tmp_8173=TempleCastS32(TempleCastS32(value));
+    temple_tmp_8207=TempleCastS32(TempleCastS32(value));
   } else {
-    temple_tmp_8173=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
+    temple_tmp_8207=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
         TempleCastS32(TempleCastU32((TempleCastU32(4294967295)-value)))))));
   }
-  return TempleCastS32(temple_tmp_8173);
+  return TempleCastS32(temple_tmp_8207);
 }
 
 legacy_s32 RsRouteAbs(legacy_s32 value)
 {
-  legacy_s32 noreg temple_tmp_8174;
+  legacy_s32 noreg temple_tmp_8208;
   if((value<0)) {
-    temple_tmp_8174=TempleCastS32(TempleCastS32((-(value))));
+    temple_tmp_8208=TempleCastS32(TempleCastS32((-(value))));
   } else {
-    temple_tmp_8174=TempleCastS32(value);
+    temple_tmp_8208=TempleCastS32(value);
   }
-  return TempleCastS32(temple_tmp_8174);
+  return TempleCastS32(temple_tmp_8208);
 }
 
 legacy_void RsRoutePosition(CVectorLong *position,COwootPoint *temple_return_value)
 {
-  COwootPoint temple_result_8175;
-  (temple_result_8175.x=TempleCastS32(TempleCastS32(TempleDivideS64(position->lx,64))));
-  (temple_result_8175.y=TempleCastS32(TempleCastS32(TempleDivideS64(position->ly,64))));
-  (temple_result_8175.z=TempleCastS32(TempleCastS32(TempleDivideS64(position->lz,64))));
-  MemCpy(temple_return_value,&(temple_result_8175),sizeof(COwootPoint));
+  COwootPoint temple_result_8209;
+  (temple_result_8209.x=TempleCastS32(TempleCastS32(TempleDivideS64(position->lx,64))));
+  (temple_result_8209.y=TempleCastS32(TempleCastS32(TempleDivideS64(position->ly,64))));
+  (temple_result_8209.z=TempleCastS32(TempleCastS32(TempleDivideS64(position->lz,64))));
+  MemCpy(temple_return_value,&(temple_result_8209),sizeof(COwootPoint));
   return;
 }
 
 legacy_void RsRouteVector(CVector *vector,COwootPoint *temple_return_value)
 {
-  COwootPoint temple_result_8176;
-  (temple_result_8176.x=TempleCastS32(vector->x));
-  (temple_result_8176.y=TempleCastS32(vector->y));
-  (temple_result_8176.z=TempleCastS32(vector->z));
-  MemCpy(temple_return_value,&(temple_result_8176),sizeof(COwootPoint));
+  COwootPoint temple_result_8210;
+  (temple_result_8210.x=TempleCastS32(vector->x));
+  (temple_result_8210.y=TempleCastS32(vector->y));
+  (temple_result_8210.z=TempleCastS32(vector->z));
+  MemCpy(temple_return_value,&(temple_result_8210),sizeof(COwootPoint));
   return;
 }
 
 legacy_void RsRouteDelta(COwootPoint *first,COwootPoint *second,COwootPoint *temple_return_value)
 {
-  COwootPoint temple_result_8177;
-  (temple_result_8177.x=TempleCastS32(TempleCastS32((first->x-second->x))));
-  (temple_result_8177.y=TempleCastS32(TempleCastS32((first->y-second->y))));
-  (temple_result_8177.z=TempleCastS32(TempleCastS32((first->z-second->z))));
-  MemCpy(temple_return_value,&(temple_result_8177),sizeof(COwootPoint));
+  COwootPoint temple_result_8211;
+  (temple_result_8211.x=TempleCastS32(TempleCastS32((first->x-second->x))));
+  (temple_result_8211.y=TempleCastS32(TempleCastS32((first->y-second->y))));
+  (temple_result_8211.z=TempleCastS32(TempleCastS32((first->z-second->z))));
+  MemCpy(temple_return_value,&(temple_result_8211),sizeof(COwootPoint));
   return;
 }
 
@@ -86,28 +86,28 @@ legacy_s32 RsRouteDot(COwootPoint *first,COwootPoint *second)
 
 legacy_s32 RsRouteMaximumComponent(COwootPoint *vector)
 {
-  legacy_s32 noreg temple_maximum_8178;
-  temple_maximum_8178=TempleCastS32(RsRouteAbs(TempleCastS32(vector->x)));
-  if((RsRouteAbs(TempleCastS32(vector->y))>temple_maximum_8178)) {
-    (temple_maximum_8178=TempleCastS32(RsRouteAbs(TempleCastS32(vector->y))));
+  legacy_s32 noreg temple_maximum_8212;
+  temple_maximum_8212=TempleCastS32(RsRouteAbs(TempleCastS32(vector->x)));
+  if((RsRouteAbs(TempleCastS32(vector->y))>temple_maximum_8212)) {
+    (temple_maximum_8212=TempleCastS32(RsRouteAbs(TempleCastS32(vector->y))));
   }
-  if((RsRouteAbs(TempleCastS32(vector->z))>temple_maximum_8178)) {
-    (temple_maximum_8178=TempleCastS32(RsRouteAbs(TempleCastS32(vector->z))));
+  if((RsRouteAbs(TempleCastS32(vector->z))>temple_maximum_8212)) {
+    (temple_maximum_8212=TempleCastS32(RsRouteAbs(TempleCastS32(vector->z))));
   }
-  return TempleCastS32(temple_maximum_8178);
+  return TempleCastS32(temple_maximum_8212);
 }
 
 legacy_void RsRouteNormalize(COwootPoint *vector)
 {
-  legacy_s32 noreg temple_maximum_8179;
-  temple_maximum_8179=TempleCastS32(RsRouteMaximumComponent(vector));
-  if((temple_maximum_8179!=0)) {
+  legacy_s32 noreg temple_maximum_8213;
+  temple_maximum_8213=TempleCastS32(RsRouteMaximumComponent(vector));
+  if((temple_maximum_8213!=0)) {
     (vector->x=TempleCastS32(
-        TempleCastS32(TempleDivideS64(TempleCastS32((vector->x*256)),temple_maximum_8179))));
+        TempleCastS32(TempleDivideS64(TempleCastS32((vector->x*256)),temple_maximum_8213))));
     (vector->y=TempleCastS32(
-        TempleCastS32(TempleDivideS64(TempleCastS32((vector->y*256)),temple_maximum_8179))));
+        TempleCastS32(TempleDivideS64(TempleCastS32((vector->y*256)),temple_maximum_8213))));
     (vector->z=TempleCastS32(
-        TempleCastS32(TempleDivideS64(TempleCastS32((vector->z*256)),temple_maximum_8179))));
+        TempleCastS32(TempleDivideS64(TempleCastS32((vector->z*256)),temple_maximum_8213))));
   }
 }
 
@@ -124,9 +124,9 @@ legacy_s16 RsRouteIsRollRamp(legacy_s16 piece)
 
 legacy_s16 RsExtendedOwootRouteRouteIsTunnel(legacy_s16 piece)
 {
-  CTrackObject *temple_tmp_8180;
-  temple_tmp_8180=RsRouteObject(TempleCastS16(piece));
-  if((temple_tmp_8180->ss_physical_model==PHYSICAL_MODEL_TUNNEL)) {
+  CTrackObject *temple_tmp_8214;
+  temple_tmp_8214=RsRouteObject(TempleCastS16(piece));
+  if((temple_tmp_8214->ss_physical_model==PHYSICAL_MODEL_TUNNEL)) {
     return TempleCastS16(1);
   }
   return TempleCastS16(0);
@@ -134,386 +134,386 @@ legacy_s16 RsExtendedOwootRouteRouteIsTunnel(legacy_s16 piece)
 
 CTrkObjInfo *RsRouteInfo(legacy_s16 piece)
 {
-  CTrackObject *temple_object_8181;
-  CTrkObjInfo *temple_blocks_8182;
-  temple_object_8181=RsRouteObject(TempleCastS16(piece));
-  temple_blocks_8182=temple_object_8181->ss_trk_obj_info_ptr;
-  if((temple_blocks_8182==0)) {
+  CTrackObject *temple_object_8215;
+  CTrkObjInfo *temple_blocks_8216;
+  temple_object_8215=RsRouteObject(TempleCastS16(piece));
+  temple_blocks_8216=temple_object_8215->ss_trk_obj_info_ptr;
+  if((temple_blocks_8216==0)) {
     return 0;
   }
   return (&(
-      temple_blocks_8182[TempleCastU32((TempleCastU8(track_route_traversal_flags[piece])&15))]));
+      temple_blocks_8216[TempleCastU32((TempleCastU8(track_route_traversal_flags[piece])&15))]));
 }
 
 legacy_s16 RsExtendedOwootRouteRouteGateCount(legacy_s16 piece)
 {
-  CTrackObject *temple_tmp_8183;
-  legacy_s32 noreg temple_tmp_8184;
-  CTrackObject *temple_tmp_8185;
-  CTrkObjInfo *temple_tmp_8186;
-  temple_tmp_8183=RsRouteObject(TempleCastS16(piece));
-  temple_tmp_8184=0;
-  if((temple_tmp_8183->ss_physical_model==PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
-    temple_tmp_8184=1;
+  CTrackObject *temple_tmp_8217;
+  legacy_s32 noreg temple_tmp_8218;
+  CTrackObject *temple_tmp_8219;
+  CTrkObjInfo *temple_tmp_8220;
+  temple_tmp_8217=RsRouteObject(TempleCastS16(piece));
+  temple_tmp_8218=0;
+  if((temple_tmp_8217->ss_physical_model==PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
+    temple_tmp_8218=1;
   }
-  if(temple_tmp_8184) {
-    temple_tmp_8184=0;
+  if(temple_tmp_8218) {
+    temple_tmp_8218=0;
     if((!(RsRouteIsRollRamp(TempleCastS16(piece))))) {
-      temple_tmp_8184=1;
+      temple_tmp_8218=1;
     }
   }
-  if(temple_tmp_8184) {
+  if(temple_tmp_8218) {
     return TempleCastS16(5);
   }
-  temple_tmp_8185=RsRouteObject(TempleCastS16(piece));
-  if((temple_tmp_8185->ss_physical_model==PHYSICAL_MODEL_SLALOM)) {
+  temple_tmp_8219=RsRouteObject(TempleCastS16(piece));
+  if((temple_tmp_8219->ss_physical_model==PHYSICAL_MODEL_SLALOM)) {
     return TempleCastS16(2);
   }
-  temple_tmp_8186=RsRouteInfo(TempleCastS16(piece));
-  return TempleCastS16(TempleCastU8(temple_tmp_8186->route_point_count));
+  temple_tmp_8220=RsRouteInfo(TempleCastS16(piece));
+  return TempleCastS16(TempleCastU8(temple_tmp_8220->route_point_count));
 }
 
 legacy_void RsRouteBounds(legacy_s16 piece,COwootBounds *bounds)
 {
-  CTrackObject *temple_object_8187;
-  legacy_u8 noreg temple_column_8188;
-  legacy_u8 noreg temple_row_8189;
-  legacy_s32 noreg temple_half_width_8190;
-  legacy_s32 noreg temple_tmp_8191;
-  legacy_s32 noreg temple_half_length_8192;
-  legacy_s32 noreg temple_tmp_8193;
-  legacy_s32 noreg temple_center_x_8194;
-  legacy_s32 noreg temple_center_z_8195;
-  temple_object_8187=RsRouteObject(TempleCastS16(piece));
-  temple_column_8188=TempleCastU8(TempleCastU8(track_route_columns[piece]));
-  temple_row_8189=TempleCastU8(TempleCastU8(track_route_rows[piece]));
-  if((TempleCastU32((TempleCastU8(temple_object_8187->ss_multi_tile_flag)&2))!=
+  CTrackObject *temple_object_8221;
+  legacy_u8 noreg temple_column_8222;
+  legacy_u8 noreg temple_row_8223;
+  legacy_s32 noreg temple_half_width_8224;
+  legacy_s32 noreg temple_tmp_8225;
+  legacy_s32 noreg temple_half_length_8226;
+  legacy_s32 noreg temple_tmp_8227;
+  legacy_s32 noreg temple_center_x_8228;
+  legacy_s32 noreg temple_center_z_8229;
+  temple_object_8221=RsRouteObject(TempleCastS16(piece));
+  temple_column_8222=TempleCastU8(TempleCastU8(track_route_columns[piece]));
+  temple_row_8223=TempleCastU8(TempleCastU8(track_route_rows[piece]));
+  if((TempleCastU32((TempleCastU8(temple_object_8221->ss_multi_tile_flag)&2))!=
         TempleCastU32(0))) {
-    temple_tmp_8191=TempleCastS32(TempleCastS32((2*512)));
+    temple_tmp_8225=TempleCastS32(TempleCastS32((2*512)));
   } else {
-    temple_tmp_8191=TempleCastS32(512);
+    temple_tmp_8225=TempleCastS32(512);
   }
-  temple_half_width_8190=TempleCastS32(temple_tmp_8191);
-  if((TempleCastU32((TempleCastU8(temple_object_8187->ss_multi_tile_flag)&1))!=
+  temple_half_width_8224=TempleCastS32(temple_tmp_8225);
+  if((TempleCastU32((TempleCastU8(temple_object_8221->ss_multi_tile_flag)&1))!=
         TempleCastU32(0))) {
-    temple_tmp_8193=TempleCastS32(TempleCastS32((2*512)));
+    temple_tmp_8227=TempleCastS32(TempleCastS32((2*512)));
   } else {
-    temple_tmp_8193=TempleCastS32(512);
+    temple_tmp_8227=TempleCastS32(512);
   }
-  temple_half_length_8192=TempleCastS32(temple_tmp_8193);
-  temple_center_x_8194=
-      TempleCastS32(RsTrackObjectBaseX(temple_object_8187,TempleCastU8(temple_column_8188)));
-  temple_center_z_8195=
-      TempleCastS32(RsTrackObjectBaseZ(temple_object_8187,TempleCastU8(temple_row_8189)));
+  temple_half_length_8226=TempleCastS32(temple_tmp_8227);
+  temple_center_x_8228=
+      TempleCastS32(RsTrackObjectBaseX(temple_object_8221,TempleCastU8(temple_column_8222)));
+  temple_center_z_8229=
+      TempleCastS32(RsTrackObjectBaseZ(temple_object_8221,TempleCastU8(temple_row_8223)));
   (bounds->minimum_x=
-          TempleCastS32(TempleCastS32((temple_center_x_8194-temple_half_width_8190))));
+          TempleCastS32(TempleCastS32((temple_center_x_8228-temple_half_width_8224))));
   (bounds->maximum_x=
-          TempleCastS32(TempleCastS32((temple_center_x_8194+temple_half_width_8190))));
+          TempleCastS32(TempleCastS32((temple_center_x_8228+temple_half_width_8224))));
   (bounds->minimum_z=
-          TempleCastS32(TempleCastS32((temple_center_z_8195-temple_half_length_8192))));
+          TempleCastS32(TempleCastS32((temple_center_z_8229-temple_half_length_8226))));
   (bounds->maximum_z=
-          TempleCastS32(TempleCastS32((temple_center_z_8195+temple_half_length_8192))));
+          TempleCastS32(TempleCastS32((temple_center_z_8229+temple_half_length_8226))));
 }
 
 legacy_s16 RsRouteContains(COwootBounds *bounds,COwootPoint *position)
 {
-  legacy_s32 noreg temple_tmp_8196;
-  legacy_s32 noreg temple_tmp_8197;
-  legacy_s32 noreg temple_tmp_8198;
-  temple_tmp_8196=0;
+  legacy_s32 noreg temple_tmp_8230;
+  legacy_s32 noreg temple_tmp_8231;
+  legacy_s32 noreg temple_tmp_8232;
+  temple_tmp_8230=0;
   if((position->x>=bounds->minimum_x)) {
-    temple_tmp_8196=1;
+    temple_tmp_8230=1;
   }
-  if(temple_tmp_8196) {
-    temple_tmp_8196=0;
+  if(temple_tmp_8230) {
+    temple_tmp_8230=0;
     if((position->x<bounds->maximum_x)) {
-      temple_tmp_8196=1;
+      temple_tmp_8230=1;
     }
   }
-  temple_tmp_8197=0;
-  if(temple_tmp_8196) {
-    temple_tmp_8197=1;
+  temple_tmp_8231=0;
+  if(temple_tmp_8230) {
+    temple_tmp_8231=1;
   }
-  if(temple_tmp_8197) {
-    temple_tmp_8197=0;
+  if(temple_tmp_8231) {
+    temple_tmp_8231=0;
     if((position->z>=bounds->minimum_z)) {
-      temple_tmp_8197=1;
+      temple_tmp_8231=1;
     }
   }
-  temple_tmp_8198=0;
-  if(temple_tmp_8197) {
-    temple_tmp_8198=1;
+  temple_tmp_8232=0;
+  if(temple_tmp_8231) {
+    temple_tmp_8232=1;
   }
-  if(temple_tmp_8198) {
-    temple_tmp_8198=0;
+  if(temple_tmp_8232) {
+    temple_tmp_8232=0;
     if((position->z<bounds->maximum_z)) {
-      temple_tmp_8198=1;
+      temple_tmp_8232=1;
     }
   }
-  return TempleCastS16(temple_tmp_8198);
+  return TempleCastS16(temple_tmp_8232);
 }
 
 legacy_s16 RsExtendedOwootRouteRouteSameObject(legacy_s16 first,legacy_s16 second)
 {
-  legacy_s32 noreg temple_tmp_8199;
-  legacy_s32 noreg temple_tmp_8200;
-  legacy_s32 noreg temple_tmp_8201;
-  legacy_s32 noreg temple_tmp_8202;
-  temple_tmp_8199=0;
+  legacy_s32 noreg temple_tmp_8233;
+  legacy_s32 noreg temple_tmp_8234;
+  legacy_s32 noreg temple_tmp_8235;
+  legacy_s32 noreg temple_tmp_8236;
+  temple_tmp_8233=0;
   if((second>=0)) {
-    temple_tmp_8199=1;
+    temple_tmp_8233=1;
   }
-  if(temple_tmp_8199) {
-    temple_tmp_8199=0;
+  if(temple_tmp_8233) {
+    temple_tmp_8233=0;
     if((second<track_pieces_counter)) {
-      temple_tmp_8199=1;
+      temple_tmp_8233=1;
     }
   }
-  temple_tmp_8200=0;
-  if(temple_tmp_8199) {
-    temple_tmp_8200=1;
+  temple_tmp_8234=0;
+  if(temple_tmp_8233) {
+    temple_tmp_8234=1;
   }
-  if(temple_tmp_8200) {
-    temple_tmp_8200=0;
+  if(temple_tmp_8234) {
+    temple_tmp_8234=0;
     if((track_route_columns[first]==track_route_columns[second])) {
-      temple_tmp_8200=1;
+      temple_tmp_8234=1;
     }
   }
-  temple_tmp_8201=0;
-  if(temple_tmp_8200) {
-    temple_tmp_8201=1;
+  temple_tmp_8235=0;
+  if(temple_tmp_8234) {
+    temple_tmp_8235=1;
   }
-  if(temple_tmp_8201) {
-    temple_tmp_8201=0;
+  if(temple_tmp_8235) {
+    temple_tmp_8235=0;
     if((track_route_rows[first]==track_route_rows[second])) {
-      temple_tmp_8201=1;
+      temple_tmp_8235=1;
     }
   }
-  temple_tmp_8202=0;
-  if(temple_tmp_8201) {
-    temple_tmp_8202=1;
+  temple_tmp_8236=0;
+  if(temple_tmp_8235) {
+    temple_tmp_8236=1;
   }
-  if(temple_tmp_8202) {
-    temple_tmp_8202=0;
+  if(temple_tmp_8236) {
+    temple_tmp_8236=0;
     if((track_route_element_ids[first]==track_route_element_ids[second])) {
-      temple_tmp_8202=1;
+      temple_tmp_8236=1;
     }
   }
-  return TempleCastS16(temple_tmp_8202);
+  return TempleCastS16(temple_tmp_8236);
 }
 
 legacy_s16 RsExtendedOwootRouteRouteRequiresGates(legacy_s16 piece)
 {
-  legacy_s16 noreg temple_model_8203;
-  CTrackObject *temple_tmp_8204;
-  legacy_s32 noreg temple_tmp_8205;
-  temple_tmp_8204=RsRouteObject(TempleCastS16(piece));
-  temple_model_8203=TempleCastS16(temple_tmp_8204->ss_physical_model);
-  temple_tmp_8205=0;
-  if((temple_model_8203>=PHYSICAL_MODEL_BANKED_ENTRANCE_B)) {
-    temple_tmp_8205=1;
+  legacy_s16 noreg temple_model_8237;
+  CTrackObject *temple_tmp_8238;
+  legacy_s32 noreg temple_tmp_8239;
+  temple_tmp_8238=RsRouteObject(TempleCastS16(piece));
+  temple_model_8237=TempleCastS16(temple_tmp_8238->ss_physical_model);
+  temple_tmp_8239=0;
+  if((temple_model_8237>=PHYSICAL_MODEL_BANKED_ENTRANCE_B)) {
+    temple_tmp_8239=1;
   }
-  if(temple_tmp_8205) {
-    temple_tmp_8205=0;
-    if((temple_model_8203<=PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
-      temple_tmp_8205=1;
+  if(temple_tmp_8239) {
+    temple_tmp_8239=0;
+    if((temple_model_8237<=PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
+      temple_tmp_8239=1;
     }
   }
-  return TempleCastS16(temple_tmp_8205);
+  return TempleCastS16(temple_tmp_8239);
 }
 
 legacy_s16 RsRouteHasFinitePortal(legacy_s16 piece)
 {
-  legacy_s16 noreg temple_model_8206;
-  CTrackObject *temple_tmp_8207;
-  legacy_s32 noreg temple_tmp_8208;
-  legacy_s32 noreg temple_tmp_8209;
-  temple_tmp_8207=RsRouteObject(TempleCastS16(piece));
-  temple_model_8206=TempleCastS16(temple_tmp_8207->ss_physical_model);
-  temple_tmp_8208=0;
+  legacy_s16 noreg temple_model_8240;
+  CTrackObject *temple_tmp_8241;
+  legacy_s32 noreg temple_tmp_8242;
+  legacy_s32 noreg temple_tmp_8243;
+  temple_tmp_8241=RsRouteObject(TempleCastS16(piece));
+  temple_model_8240=TempleCastS16(temple_tmp_8241->ss_physical_model);
+  temple_tmp_8242=0;
   if(RsExtendedOwootRouteRouteIsTunnel(TempleCastS16(piece))) {
-    temple_tmp_8208=1;
+    temple_tmp_8242=1;
   }
-  if(!temple_tmp_8208) {
-    temple_tmp_8208=0;
-    if((temple_model_8206==PHYSICAL_MODEL_PIPE)) {
-      temple_tmp_8208=1;
+  if(!temple_tmp_8242) {
+    temple_tmp_8242=0;
+    if((temple_model_8240==PHYSICAL_MODEL_PIPE)) {
+      temple_tmp_8242=1;
     }
   }
-  temple_tmp_8209=0;
-  if(temple_tmp_8208) {
-    temple_tmp_8209=1;
+  temple_tmp_8243=0;
+  if(temple_tmp_8242) {
+    temple_tmp_8243=1;
   }
-  if(!temple_tmp_8209) {
-    temple_tmp_8209=0;
-    if((temple_model_8206==PHYSICAL_MODEL_HALF_PIPE)) {
-      temple_tmp_8209=1;
+  if(!temple_tmp_8243) {
+    temple_tmp_8243=0;
+    if((temple_model_8240==PHYSICAL_MODEL_HALF_PIPE)) {
+      temple_tmp_8243=1;
     }
   }
-  return TempleCastS16(temple_tmp_8209);
+  return TempleCastS16(temple_tmp_8243);
 }
 
 legacy_s16 RsRouteOwnsPosition(legacy_s16 piece,COwootPoint *position)
 {
-  legacy_s32 noreg temple_tmp_8210;
-  legacy_s32 noreg temple_tmp_8211;
-  legacy_s32 noreg temple_tmp_8212;
-  legacy_s16 noreg temple_column_8213;
-  legacy_s16 noreg temple_row_8214;
-  legacy_u8 noreg temple_tile_8215;
-  legacy_s16 *temple_tmp_8216;
-  legacy_s16 noreg temple_tmp_8217;
-  legacy_s16 *temple_tmp_8218;
-  legacy_s16 noreg temple_tmp_8219;
-  legacy_s16 *temple_tmp_8220;
-  legacy_s16 noreg temple_tmp_8221;
-  legacy_s16 *temple_tmp_8222;
-  legacy_s16 noreg temple_tmp_8223;
-  legacy_s32 noreg temple_tmp_8224;
-  legacy_s32 noreg temple_tmp_8225;
-  legacy_s32 noreg temple_tmp_8226;
-  legacy_s32 noreg temple_tmp_8227;
-  temple_tmp_8210=0;
+  legacy_s32 noreg temple_tmp_8244;
+  legacy_s32 noreg temple_tmp_8245;
+  legacy_s32 noreg temple_tmp_8246;
+  legacy_s16 noreg temple_column_8247;
+  legacy_s16 noreg temple_row_8248;
+  legacy_u8 noreg temple_tile_8249;
+  legacy_s16 *temple_tmp_8250;
+  legacy_s16 noreg temple_tmp_8251;
+  legacy_s16 *temple_tmp_8252;
+  legacy_s16 noreg temple_tmp_8253;
+  legacy_s16 *temple_tmp_8254;
+  legacy_s16 noreg temple_tmp_8255;
+  legacy_s16 *temple_tmp_8256;
+  legacy_s16 noreg temple_tmp_8257;
+  legacy_s32 noreg temple_tmp_8258;
+  legacy_s32 noreg temple_tmp_8259;
+  legacy_s32 noreg temple_tmp_8260;
+  legacy_s32 noreg temple_tmp_8261;
+  temple_tmp_8244=0;
   if((position->x<0)) {
-    temple_tmp_8210=1;
+    temple_tmp_8244=1;
   }
-  if(!temple_tmp_8210) {
-    temple_tmp_8210=0;
+  if(!temple_tmp_8244) {
+    temple_tmp_8244=0;
     if((position->z<0)) {
-      temple_tmp_8210=1;
+      temple_tmp_8244=1;
     }
   }
-  temple_tmp_8211=0;
-  if(temple_tmp_8210) {
-    temple_tmp_8211=1;
+  temple_tmp_8245=0;
+  if(temple_tmp_8244) {
+    temple_tmp_8245=1;
   }
-  if(!temple_tmp_8211) {
-    temple_tmp_8211=0;
+  if(!temple_tmp_8245) {
+    temple_tmp_8245=0;
     if((position->x>=TempleCastS32((30*TempleCastS32((2*512)))))) {
-      temple_tmp_8211=1;
+      temple_tmp_8245=1;
     }
   }
-  temple_tmp_8212=0;
-  if(temple_tmp_8211) {
-    temple_tmp_8212=1;
+  temple_tmp_8246=0;
+  if(temple_tmp_8245) {
+    temple_tmp_8246=1;
   }
-  if(!temple_tmp_8212) {
-    temple_tmp_8212=0;
+  if(!temple_tmp_8246) {
+    temple_tmp_8246=0;
     if((position->z>=TempleCastS32((30*TempleCastS32((2*512)))))) {
-      temple_tmp_8212=1;
+      temple_tmp_8246=1;
     }
   }
-  if(temple_tmp_8212) {
+  if(temple_tmp_8246) {
     return TempleCastS16(0);
   }
-  temple_column_8213=TempleCastS16(
+  temple_column_8247=TempleCastS16(
       TempleCastS16(TempleCastS32(TempleDivideS64(position->x,TempleCastS32((2*512))))));
-  temple_row_8214=TempleCastS16(TempleCastS32((TempleCastS16(TempleCastS32((30-1)))-
+  temple_row_8248=TempleCastS16(TempleCastS32((TempleCastS16(TempleCastS32((30-1)))-
       TempleCastS16(TempleCastS32(TempleDivideS64(position->z,TempleCastS32((2*512))))))));
-  temple_tile_8215=TempleCastU8(
-      track_element_map[TempleCastS32((trackrows[temple_row_8214]+temple_column_8213))]);
-  if((temple_tile_8215==TRACK_TILE_CONTINUATION_SOUTHEAST)) {
-    temple_tmp_8216=&(temple_row_8214);
-    temple_tmp_8217=*temple_tmp_8216;
-    *temple_tmp_8216=TempleCastS16((temple_tmp_8217-1));
-    temple_tmp_8217;
-    temple_tmp_8218=&(temple_column_8213);
-    temple_tmp_8219=*temple_tmp_8218;
-    *temple_tmp_8218=TempleCastS16((temple_tmp_8219-1));
-    temple_tmp_8219;
+  temple_tile_8249=TempleCastU8(
+      track_element_map[TempleCastS32((trackrows[temple_row_8248]+temple_column_8247))]);
+  if((temple_tile_8249==TRACK_TILE_CONTINUATION_SOUTHEAST)) {
+    temple_tmp_8250=&(temple_row_8248);
+    temple_tmp_8251=*temple_tmp_8250;
+    *temple_tmp_8250=TempleCastS16((temple_tmp_8251-1));
+    temple_tmp_8251;
+    temple_tmp_8252=&(temple_column_8247);
+    temple_tmp_8253=*temple_tmp_8252;
+    *temple_tmp_8252=TempleCastS16((temple_tmp_8253-1));
+    temple_tmp_8253;
   } else {
-    if((temple_tile_8215==TRACK_TILE_CONTINUATION_SOUTH)) {
-      temple_tmp_8220=&(temple_row_8214);
-      temple_tmp_8221=*temple_tmp_8220;
-      *temple_tmp_8220=TempleCastS16((temple_tmp_8221-1));
-      temple_tmp_8221;
+    if((temple_tile_8249==TRACK_TILE_CONTINUATION_SOUTH)) {
+      temple_tmp_8254=&(temple_row_8248);
+      temple_tmp_8255=*temple_tmp_8254;
+      *temple_tmp_8254=TempleCastS16((temple_tmp_8255-1));
+      temple_tmp_8255;
     } else {
-      if((temple_tile_8215==TRACK_TILE_CONTINUATION_EAST)) {
-        temple_tmp_8222=&(temple_column_8213);
-        temple_tmp_8223=*temple_tmp_8222;
-        *temple_tmp_8222=TempleCastS16((temple_tmp_8223-1));
-        temple_tmp_8223;
+      if((temple_tile_8249==TRACK_TILE_CONTINUATION_EAST)) {
+        temple_tmp_8256=&(temple_column_8247);
+        temple_tmp_8257=*temple_tmp_8256;
+        *temple_tmp_8256=TempleCastS16((temple_tmp_8257-1));
+        temple_tmp_8257;
       }
     }
   }
-  temple_tmp_8224=0;
-  if((temple_row_8214>=0)) {
-    temple_tmp_8224=1;
+  temple_tmp_8258=0;
+  if((temple_row_8248>=0)) {
+    temple_tmp_8258=1;
   }
-  if(temple_tmp_8224) {
-    temple_tmp_8224=0;
-    if((temple_column_8213>=0)) {
-      temple_tmp_8224=1;
+  if(temple_tmp_8258) {
+    temple_tmp_8258=0;
+    if((temple_column_8247>=0)) {
+      temple_tmp_8258=1;
     }
   }
-  temple_tmp_8225=0;
-  if(temple_tmp_8224) {
-    temple_tmp_8225=1;
+  temple_tmp_8259=0;
+  if(temple_tmp_8258) {
+    temple_tmp_8259=1;
   }
-  if(temple_tmp_8225) {
-    temple_tmp_8225=0;
-    if((temple_row_8214==TempleCastU8(track_route_rows[piece]))) {
-      temple_tmp_8225=1;
+  if(temple_tmp_8259) {
+    temple_tmp_8259=0;
+    if((temple_row_8248==TempleCastU8(track_route_rows[piece]))) {
+      temple_tmp_8259=1;
     }
   }
-  temple_tmp_8226=0;
-  if(temple_tmp_8225) {
-    temple_tmp_8226=1;
+  temple_tmp_8260=0;
+  if(temple_tmp_8259) {
+    temple_tmp_8260=1;
   }
-  if(temple_tmp_8226) {
-    temple_tmp_8226=0;
-    if((temple_column_8213==TempleCastU8(track_route_columns[piece]))) {
-      temple_tmp_8226=1;
+  if(temple_tmp_8260) {
+    temple_tmp_8260=0;
+    if((temple_column_8247==TempleCastU8(track_route_columns[piece]))) {
+      temple_tmp_8260=1;
     }
   }
-  temple_tmp_8227=0;
-  if(temple_tmp_8226) {
-    temple_tmp_8227=1;
+  temple_tmp_8261=0;
+  if(temple_tmp_8260) {
+    temple_tmp_8261=1;
   }
-  if(temple_tmp_8227) {
-    temple_tmp_8227=0;
-    if((track_element_map[TempleCastS32((trackrows[temple_row_8214]+temple_column_8213))]==
+  if(temple_tmp_8261) {
+    temple_tmp_8261=0;
+    if((track_element_map[TempleCastS32((trackrows[temple_row_8248]+temple_column_8247))]==
           TempleCastU8(track_route_element_ids[piece]))) {
-      temple_tmp_8227=1;
+      temple_tmp_8261=1;
     }
   }
-  return TempleCastS16(temple_tmp_8227);
+  return TempleCastS16(temple_tmp_8261);
 }
 
 legacy_s16 RsExtendedOwootRouteRouteTiresOccupyPiece(legacy_s16 piece,COwootTires *tires)
 {
-  legacy_u16 noreg temple_wheel_8229;
-  legacy_u16 noreg temple_index_8231;
-  COwootPoint temple_point_8232;
-  COwootPoint temple_tmp_8233;
-  legacy_u16 *temple_tmp_8234;
-  legacy_u16 noreg temple_tmp_8235;
-  legacy_u16 *temple_tmp_8236;
-  legacy_u16 noreg temple_tmp_8237;
-  temple_wheel_8229=TempleCastU16(0);
+  legacy_u16 noreg temple_wheel_8263;
+  legacy_u16 noreg temple_index_8265;
+  COwootPoint temple_point_8266;
+  COwootPoint temple_tmp_8267;
+  legacy_u16 *temple_tmp_8268;
+  legacy_u16 noreg temple_tmp_8269;
+  legacy_u16 *temple_tmp_8270;
+  legacy_u16 noreg temple_tmp_8271;
+  temple_wheel_8263=TempleCastU16(0);
   while(1) {
-    if(!((temple_wheel_8229<4))) {
+    if(!((temple_wheel_8263<4))) {
       break;
     }
-    temple_index_8231=TempleCastU16(0);
+    temple_index_8265=TempleCastU16(0);
     while(1) {
-      if(!((temple_index_8231<tires->counts[temple_wheel_8229]))) {
+      if(!((temple_index_8265<tires->counts[temple_wheel_8263]))) {
         break;
       }
-      RsRouteVector((&(tires->vertices[temple_wheel_8229][temple_index_8231])),&temple_tmp_8233);
-      MemCpy(&temple_point_8232,&(temple_tmp_8233),sizeof(COwootPoint));
-      if(RsRouteOwnsPosition(TempleCastS16(piece),(&(temple_point_8232)))) {
+      RsRouteVector((&(tires->vertices[temple_wheel_8263][temple_index_8265])),&temple_tmp_8267);
+      MemCpy(&temple_point_8266,&(temple_tmp_8267),sizeof(COwootPoint));
+      if(RsRouteOwnsPosition(TempleCastS16(piece),(&(temple_point_8266)))) {
         return TempleCastS16(1);
       }
-      temple_tmp_8234=&(temple_index_8231);
-      temple_tmp_8235=*temple_tmp_8234;
-      *temple_tmp_8234=TempleCastU16((temple_tmp_8235+1));
-      temple_tmp_8235;
+      temple_tmp_8268=&(temple_index_8265);
+      temple_tmp_8269=*temple_tmp_8268;
+      *temple_tmp_8268=TempleCastU16((temple_tmp_8269+1));
+      temple_tmp_8269;
     }
-    temple_tmp_8236=&(temple_wheel_8229);
-    temple_tmp_8237=*temple_tmp_8236;
-    *temple_tmp_8236=TempleCastU16((temple_tmp_8237+1));
-    temple_tmp_8237;
+    temple_tmp_8270=&(temple_wheel_8263);
+    temple_tmp_8271=*temple_tmp_8270;
+    *temple_tmp_8270=TempleCastU16((temple_tmp_8271+1));
+    temple_tmp_8271;
   }
   return TempleCastS16(0);
 }
@@ -521,330 +521,330 @@ legacy_s16 RsExtendedOwootRouteRouteTiresOccupyPiece(legacy_s16 piece,COwootTire
 legacy_s16 RsExtendedOwootRouteRouteEnter(CCarState *carstate,legacy_s16 piece,
     COwootPoint *previous,COwootPoint *current,COwootTires *tires)
 {
-  COwootGate temple_gate_8238;
-  COwootPoint temple_motion_8239;
-  COwootPoint temple_tmp_8240;
-  legacy_s16 noreg temple_finite_8241;
-  legacy_s16 noreg temple_direction_8242;
-  legacy_s32 noreg temple_tmp_8243;
-  legacy_s16 noreg temple_count_8244;
-  legacy_s32 noreg temple_tmp_8245;
-  legacy_s32 noreg temple_tmp_8246;
-  legacy_s32 noreg temple_tmp_8247;
-  RsRouteDelta(current,previous,&temple_tmp_8240);
-  MemCpy(&temple_motion_8239,&(temple_tmp_8240),sizeof(COwootPoint));
-  temple_finite_8241=TempleCastS16(RsRouteHasFinitePortal(TempleCastS16(piece)));
-  RsRouteGate(TempleCastS16(piece),TempleCastS16(0),(&(temple_gate_8238)));
-  temple_direction_8242=TempleCastS16(0);
-  if(temple_finite_8241) {
-    temple_tmp_8243=TempleCastS32(RsRoutePreviousTireBefore(
-        (&(temple_gate_8238)),tires,(&(temple_motion_8239)),TempleCastS16(1)));
+  COwootGate temple_gate_8272;
+  COwootPoint temple_motion_8273;
+  COwootPoint temple_tmp_8274;
+  legacy_s16 noreg temple_finite_8275;
+  legacy_s16 noreg temple_direction_8276;
+  legacy_s32 noreg temple_tmp_8277;
+  legacy_s16 noreg temple_count_8278;
+  legacy_s32 noreg temple_tmp_8279;
+  legacy_s32 noreg temple_tmp_8280;
+  legacy_s32 noreg temple_tmp_8281;
+  RsRouteDelta(current,previous,&temple_tmp_8274);
+  MemCpy(&temple_motion_8273,&(temple_tmp_8274),sizeof(COwootPoint));
+  temple_finite_8275=TempleCastS16(RsRouteHasFinitePortal(TempleCastS16(piece)));
+  RsRouteGate(TempleCastS16(piece),TempleCastS16(0),(&(temple_gate_8272)));
+  temple_direction_8276=TempleCastS16(0);
+  if(temple_finite_8275) {
+    temple_tmp_8277=TempleCastS32(RsRoutePreviousTireBefore(
+        (&(temple_gate_8272)),tires,(&(temple_motion_8273)),TempleCastS16(1)));
   } else {
-    temple_tmp_8243=TempleCastS32((RsRouteGateDistance((&(temple_gate_8238)),previous)<=0));
+    temple_tmp_8277=TempleCastS32((RsRouteGateDistance((&(temple_gate_8272)),previous)<=0));
   }
-  if(temple_tmp_8243) {
-    (temple_direction_8242=TempleCastS16(1));
+  if(temple_tmp_8277) {
+    (temple_direction_8276=TempleCastS16(1));
   } else {
-    temple_count_8244=TempleCastS16(RsExtendedOwootRouteRouteGateCount(TempleCastS16(piece)));
-    RsRouteGate(TempleCastS16(piece),TempleCastS16(TempleCastS32((temple_count_8244-1))),
-        (&(temple_gate_8238)));
-    if(temple_finite_8241) {
-      temple_tmp_8245=TempleCastS32(RsRoutePreviousTireBefore((&(temple_gate_8238)),tires,
-          (&(temple_motion_8239)),TempleCastS16(TempleCastS32((-(1))))));
+    temple_count_8278=TempleCastS16(RsExtendedOwootRouteRouteGateCount(TempleCastS16(piece)));
+    RsRouteGate(TempleCastS16(piece),TempleCastS16(TempleCastS32((temple_count_8278-1))),
+        (&(temple_gate_8272)));
+    if(temple_finite_8275) {
+      temple_tmp_8279=TempleCastS32(RsRoutePreviousTireBefore((&(temple_gate_8272)),tires,
+          (&(temple_motion_8273)),TempleCastS16(TempleCastS32((-(1))))));
     } else {
-      temple_tmp_8245=TempleCastS32((RsRouteGateDistance((&(temple_gate_8238)),previous)>=0));
+      temple_tmp_8279=TempleCastS32((RsRouteGateDistance((&(temple_gate_8272)),previous)>=0));
     }
-    if(temple_tmp_8245) {
-      (temple_direction_8242=TempleCastS16(TempleCastS32((-(1)))));
+    if(temple_tmp_8279) {
+      (temple_direction_8276=TempleCastS16(TempleCastS32((-(1)))));
     }
   }
-  temple_tmp_8247=0;
-  if((temple_direction_8242==0)) {
-    temple_tmp_8247=1;
+  temple_tmp_8281=0;
+  if((temple_direction_8276==0)) {
+    temple_tmp_8281=1;
   }
-  if(!temple_tmp_8247) {
-    temple_tmp_8246=0;
+  if(!temple_tmp_8281) {
+    temple_tmp_8280=0;
     if(RsRouteIsRollRamp(TempleCastS16(piece))) {
-      temple_tmp_8246=1;
+      temple_tmp_8280=1;
     }
-    if(temple_tmp_8246) {
-      temple_tmp_8246=0;
-      if((temple_direction_8242<0)) {
-        temple_tmp_8246=1;
+    if(temple_tmp_8280) {
+      temple_tmp_8280=0;
+      if((temple_direction_8276<0)) {
+        temple_tmp_8280=1;
       }
     }
-    temple_tmp_8247=0;
-    if(temple_tmp_8246) {
-      temple_tmp_8247=1;
+    temple_tmp_8281=0;
+    if(temple_tmp_8280) {
+      temple_tmp_8281=1;
     }
   }
-  if(temple_tmp_8247) {
+  if(temple_tmp_8281) {
     return TempleCastS16(0);
   }
   (carstate->car_reserved_route_word1=TempleCastS16(TempleCastS32((piece+1))));
   (carstate->car_reserved_route_word2=TempleCastS16(0));
   (carstate->car_reserved_wheel_state[OWOOT_SCRATCH_ROUTE_DIRECTION]=
-          TempleCastS16(temple_direction_8242));
+          TempleCastS16(temple_direction_8276));
   return TempleCastS16(1);
 }
 
 legacy_s16 RsExtendedOwootRouteRouteAdvance(
     CCarState *carstate,COwootPoint *previous,COwootPoint *current,COwootTires *tires)
 {
-  legacy_s16 noreg temple_piece_8248;
-  CTrackObject *temple_object_8249;
-  CVector temple_center_8250;
-  CVector temple_motion_8251;
-  legacy_s16 noreg temple_count_8252;
-  legacy_s16 noreg temple_direction_8253;
-  legacy_s16 noreg temple_progress_8254;
-  legacy_s16 noreg temple_last_fraction_8255;
-  COwootGate temple_gate_8256;
-  legacy_s16 noreg temple_index_8258;
-  legacy_s32 noreg temple_tmp_8259;
-  legacy_s16 noreg temple_fraction_8260;
-  legacy_s16 *temple_tmp_8261;
-  legacy_s16 noreg temple_tmp_8262;
-  legacy_s16 noreg temple_index_8264;
-  legacy_s32 noreg temple_tmp_8265;
-  legacy_s16 noreg temple_fraction_8266;
-  legacy_s16 *temple_tmp_8267;
-  legacy_s16 noreg temple_tmp_8268;
-  temple_piece_8248=TempleCastS16(TempleCastS32((carstate->car_reserved_route_word1-1)));
-  temple_object_8249=RsRouteObject(TempleCastS16(temple_piece_8248));
-  if((temple_object_8249->ss_physical_model==PHYSICAL_MODEL_SLALOM)) {
-    (temple_center_8250.x=TempleCastS16(RsTrackObjectBaseX(
-        temple_object_8249,TempleCastU8(TempleCastU8(track_route_columns[temple_piece_8248])))));
-    (temple_center_8250.y=TempleCastS16(0));
-    (temple_center_8250.z=TempleCastS16(RsTrackObjectBaseZ(
-        temple_object_8249,TempleCastU8(TempleCastU8(track_route_rows[temple_piece_8248])))));
-    (temple_motion_8251.x=TempleCastS16(TempleCastS16(TempleCastS32((current->x-previous->x)))));
-    (temple_motion_8251.y=TempleCastS16(0));
-    (temple_motion_8251.z=TempleCastS16(TempleCastS16(TempleCastS32((current->z-previous->z)))));
+  legacy_s16 noreg temple_piece_8282;
+  CTrackObject *temple_object_8283;
+  CVector temple_center_8284;
+  CVector temple_motion_8285;
+  legacy_s16 noreg temple_count_8286;
+  legacy_s16 noreg temple_direction_8287;
+  legacy_s16 noreg temple_progress_8288;
+  legacy_s16 noreg temple_last_fraction_8289;
+  COwootGate temple_gate_8290;
+  legacy_s16 noreg temple_index_8292;
+  legacy_s32 noreg temple_tmp_8293;
+  legacy_s16 noreg temple_fraction_8294;
+  legacy_s16 *temple_tmp_8295;
+  legacy_s16 noreg temple_tmp_8296;
+  legacy_s16 noreg temple_index_8298;
+  legacy_s32 noreg temple_tmp_8299;
+  legacy_s16 noreg temple_fraction_8300;
+  legacy_s16 *temple_tmp_8301;
+  legacy_s16 noreg temple_tmp_8302;
+  temple_piece_8282=TempleCastS16(TempleCastS32((carstate->car_reserved_route_word1-1)));
+  temple_object_8283=RsRouteObject(TempleCastS16(temple_piece_8282));
+  if((temple_object_8283->ss_physical_model==PHYSICAL_MODEL_SLALOM)) {
+    (temple_center_8284.x=TempleCastS16(RsTrackObjectBaseX(
+        temple_object_8283,TempleCastU8(TempleCastU8(track_route_columns[temple_piece_8282])))));
+    (temple_center_8284.y=TempleCastS16(0));
+    (temple_center_8284.z=TempleCastS16(RsTrackObjectBaseZ(
+        temple_object_8283,TempleCastU8(TempleCastU8(track_route_rows[temple_piece_8282])))));
+    (temple_motion_8285.x=TempleCastS16(TempleCastS16(TempleCastS32((current->x-previous->x)))));
+    (temple_motion_8285.y=TempleCastS16(0));
+    (temple_motion_8285.z=TempleCastS16(TempleCastS16(TempleCastS32((current->z-previous->z)))));
     if(RsTrackSlalomWheelEnvelopeCrossesBarrier(tires->vertices,tires->counts,
-          carstate->car_body_corner_positions,(&(temple_center_8250)),
-          TempleCastS16(temple_object_8249->ss_rot_y),(&(temple_motion_8251)))) {
+          carstate->car_body_corner_positions,(&(temple_center_8284)),
+          TempleCastS16(temple_object_8283->ss_rot_y),(&(temple_motion_8285)))) {
       return TempleCastS16(0);
     }
   }
-  temple_count_8252=
-      TempleCastS16(RsExtendedOwootRouteRouteGateCount(TempleCastS16(temple_piece_8248)));
-  temple_direction_8253=
+  temple_count_8286=
+      TempleCastS16(RsExtendedOwootRouteRouteGateCount(TempleCastS16(temple_piece_8282)));
+  temple_direction_8287=
       TempleCastS16(carstate->car_reserved_wheel_state[OWOOT_SCRATCH_ROUTE_DIRECTION]);
-  temple_progress_8254=TempleCastS16(carstate->car_reserved_route_word2);
-  temple_last_fraction_8255=TempleCastS16(0);
+  temple_progress_8288=TempleCastS16(carstate->car_reserved_route_word2);
+  temple_last_fraction_8289=TempleCastS16(0);
   while(1) {
-    if(!((temple_progress_8254<temple_count_8252))) {
+    if(!((temple_progress_8288<temple_count_8286))) {
       break;
     }
-    if((temple_direction_8253>0)) {
-      temple_tmp_8259=TempleCastS32(temple_progress_8254);
+    if((temple_direction_8287>0)) {
+      temple_tmp_8293=TempleCastS32(temple_progress_8288);
     } else {
-      temple_tmp_8259=TempleCastS32(
-          TempleCastS32((TempleCastS32((temple_count_8252-temple_progress_8254))-1)));
+      temple_tmp_8293=TempleCastS32(
+          TempleCastS32((TempleCastS32((temple_count_8286-temple_progress_8288))-1)));
     }
-    temple_index_8258=TempleCastS16(temple_tmp_8259);
+    temple_index_8292=TempleCastS16(temple_tmp_8293);
     RsRouteGate(
-        TempleCastS16(temple_piece_8248),TempleCastS16(temple_index_8258),(&(temple_gate_8256)));
-    temple_fraction_8260=TempleCastS16(RsRouteSweptGate((&(temple_gate_8256)),tires,previous,
-        current,TempleCastS16(temple_direction_8253),TempleCastS16(temple_last_fraction_8255)));
-    if((temple_fraction_8260<0)) {
+        TempleCastS16(temple_piece_8282),TempleCastS16(temple_index_8292),(&(temple_gate_8290)));
+    temple_fraction_8294=TempleCastS16(RsRouteSweptGate((&(temple_gate_8290)),tires,previous,
+        current,TempleCastS16(temple_direction_8287),TempleCastS16(temple_last_fraction_8289)));
+    if((temple_fraction_8294<0)) {
       break;
     }
-    (temple_last_fraction_8255=TempleCastS16(temple_fraction_8260));
-    temple_tmp_8261=&(temple_progress_8254);
-    temple_tmp_8262=*temple_tmp_8261;
-    *temple_tmp_8261=TempleCastS16((temple_tmp_8262+1));
-    temple_tmp_8262;
+    (temple_last_fraction_8289=TempleCastS16(temple_fraction_8294));
+    temple_tmp_8295=&(temple_progress_8288);
+    temple_tmp_8296=*temple_tmp_8295;
+    *temple_tmp_8295=TempleCastS16((temple_tmp_8296+1));
+    temple_tmp_8296;
   }
-  (temple_last_fraction_8255=TempleCastS16(0));
+  (temple_last_fraction_8289=TempleCastS16(0));
   while(1) {
-    if(!((temple_progress_8254>0))) {
+    if(!((temple_progress_8288>0))) {
       break;
     }
-    if((temple_direction_8253>0)) {
-      temple_tmp_8265=TempleCastS32(TempleCastS32((temple_progress_8254-1)));
+    if((temple_direction_8287>0)) {
+      temple_tmp_8299=TempleCastS32(TempleCastS32((temple_progress_8288-1)));
     } else {
-      temple_tmp_8265=TempleCastS32(TempleCastS32((temple_count_8252-temple_progress_8254)));
+      temple_tmp_8299=TempleCastS32(TempleCastS32((temple_count_8286-temple_progress_8288)));
     }
-    temple_index_8264=TempleCastS16(temple_tmp_8265);
+    temple_index_8298=TempleCastS16(temple_tmp_8299);
     RsRouteGate(
-        TempleCastS16(temple_piece_8248),TempleCastS16(temple_index_8264),(&(temple_gate_8256)));
-    temple_fraction_8266=TempleCastS16(RsRouteSweptGate((&(temple_gate_8256)),tires,previous,
-        current,TempleCastS16(TempleCastS32((-(temple_direction_8253)))),
-        TempleCastS16(temple_last_fraction_8255)));
-    if((temple_fraction_8266<0)) {
+        TempleCastS16(temple_piece_8282),TempleCastS16(temple_index_8298),(&(temple_gate_8290)));
+    temple_fraction_8300=TempleCastS16(RsRouteSweptGate((&(temple_gate_8290)),tires,previous,
+        current,TempleCastS16(TempleCastS32((-(temple_direction_8287)))),
+        TempleCastS16(temple_last_fraction_8289)));
+    if((temple_fraction_8300<0)) {
       break;
     }
-    (temple_last_fraction_8255=TempleCastS16(temple_fraction_8266));
-    temple_tmp_8267=&(temple_progress_8254);
-    temple_tmp_8268=*temple_tmp_8267;
-    *temple_tmp_8267=TempleCastS16((temple_tmp_8268-1));
-    temple_tmp_8268;
+    (temple_last_fraction_8289=TempleCastS16(temple_fraction_8300));
+    temple_tmp_8301=&(temple_progress_8288);
+    temple_tmp_8302=*temple_tmp_8301;
+    *temple_tmp_8301=TempleCastS16((temple_tmp_8302-1));
+    temple_tmp_8302;
   }
-  (carstate->car_reserved_route_word2=TempleCastS16(temple_progress_8254));
+  (carstate->car_reserved_route_word2=TempleCastS16(temple_progress_8288));
   return TempleCastS16(1);
 }
 
 legacy_s16 RsExtendedOwootRouteIsValid(CCarState *carstate,legacy_s16 allowed_jump)
 {
-  COwootPoint temple_previous_8269;
-  COwootPoint temple_tmp_8270;
-  COwootPoint temple_current_8271;
-  COwootPoint temple_tmp_8272;
-  COwootTires temple_tires_8273;
-  legacy_u16 noreg temple_wheel_8275;
-  legacy_u16 *temple_tmp_8276;
-  legacy_u16 noreg temple_tmp_8277;
-  legacy_s16 noreg temple_active_8278;
-  legacy_s32 noreg temple_tmp_8279;
-  COwootBounds temple_bounds_8280;
-  legacy_s16 noreg temple_finite_8281;
-  legacy_s16 noreg temple_occupied_8282;
-  legacy_s32 noreg temple_tmp_8283;
-  legacy_s16 noreg temple_progress_8284;
-  legacy_s16 noreg temple_count_8285;
-  legacy_s32 noreg temple_tmp_8286;
-  legacy_s32 noreg temple_tmp_8287;
-  COwootGate temple_gate_8288;
-  legacy_s16 noreg temple_direction_8289;
-  legacy_s16 noreg temple_index_8290;
-  legacy_s32 noreg temple_tmp_8291;
-  legacy_s32 noreg temple_distance_8292;
-  legacy_s32 noreg temple_tmp_8293;
-  legacy_s32 noreg temple_tmp_8294;
-  legacy_s32 noreg temple_tmp_8295;
-  legacy_s16 noreg temple_piece_8297;
-  legacy_s32 noreg temple_tmp_8298;
-  legacy_s32 noreg temple_tmp_8299;
-  CTrkObjInfo *temple_tmp_8300;
-  legacy_s32 noreg temple_tmp_8301;
-  COwootBounds temple_bounds_8302;
-  legacy_s16 noreg temple_occupied_8303;
-  legacy_s32 noreg temple_tmp_8304;
-  legacy_s32 noreg temple_tmp_8305;
-  legacy_s16 *temple_tmp_8306;
-  legacy_s16 noreg temple_tmp_8307;
-  RsRoutePosition((&(carstate->car_previous_position)),&temple_tmp_8270);
-  MemCpy(&temple_previous_8269,&(temple_tmp_8270),sizeof(COwootPoint));
-  RsRoutePosition((&(carstate->car_position)),&temple_tmp_8272);
-  MemCpy(&temple_current_8271,&(temple_tmp_8272),sizeof(COwootPoint));
-  temple_wheel_8275=TempleCastU16(0);
+  COwootPoint temple_previous_8303;
+  COwootPoint temple_tmp_8304;
+  COwootPoint temple_current_8305;
+  COwootPoint temple_tmp_8306;
+  COwootTires temple_tires_8307;
+  legacy_u16 noreg temple_wheel_8309;
+  legacy_u16 *temple_tmp_8310;
+  legacy_u16 noreg temple_tmp_8311;
+  legacy_s16 noreg temple_active_8312;
+  legacy_s32 noreg temple_tmp_8313;
+  COwootBounds temple_bounds_8314;
+  legacy_s16 noreg temple_finite_8315;
+  legacy_s16 noreg temple_occupied_8316;
+  legacy_s32 noreg temple_tmp_8317;
+  legacy_s16 noreg temple_progress_8318;
+  legacy_s16 noreg temple_count_8319;
+  legacy_s32 noreg temple_tmp_8320;
+  legacy_s32 noreg temple_tmp_8321;
+  COwootGate temple_gate_8322;
+  legacy_s16 noreg temple_direction_8323;
+  legacy_s16 noreg temple_index_8324;
+  legacy_s32 noreg temple_tmp_8325;
+  legacy_s32 noreg temple_distance_8326;
+  legacy_s32 noreg temple_tmp_8327;
+  legacy_s32 noreg temple_tmp_8328;
+  legacy_s32 noreg temple_tmp_8329;
+  legacy_s16 noreg temple_piece_8331;
+  legacy_s32 noreg temple_tmp_8332;
+  legacy_s32 noreg temple_tmp_8333;
+  CTrkObjInfo *temple_tmp_8334;
+  legacy_s32 noreg temple_tmp_8335;
+  COwootBounds temple_bounds_8336;
+  legacy_s16 noreg temple_occupied_8337;
+  legacy_s32 noreg temple_tmp_8338;
+  legacy_s32 noreg temple_tmp_8339;
+  legacy_s16 *temple_tmp_8340;
+  legacy_s16 noreg temple_tmp_8341;
+  RsRoutePosition((&(carstate->car_previous_position)),&temple_tmp_8304);
+  MemCpy(&temple_previous_8303,&(temple_tmp_8304),sizeof(COwootPoint));
+  RsRoutePosition((&(carstate->car_position)),&temple_tmp_8306);
+  MemCpy(&temple_current_8305,&(temple_tmp_8306),sizeof(COwootPoint));
+  temple_wheel_8309=TempleCastU16(0);
   while(1) {
-    if(!((temple_wheel_8275<4))) {
+    if(!((temple_wheel_8309<4))) {
       break;
     }
-    (temple_tires_8273.counts[temple_wheel_8275]=TempleCastU16(RsOwootWheelFootprint(carstate,
-        TempleCastU16(temple_wheel_8275),temple_tires_8273.vertices[temple_wheel_8275])));
-    temple_tmp_8276=&(temple_wheel_8275);
-    temple_tmp_8277=*temple_tmp_8276;
-    *temple_tmp_8276=TempleCastU16((temple_tmp_8277+1));
-    temple_tmp_8277;
+    (temple_tires_8307.counts[temple_wheel_8309]=TempleCastU16(RsOwootWheelFootprint(carstate,
+        TempleCastU16(temple_wheel_8309),temple_tires_8307.vertices[temple_wheel_8309])));
+    temple_tmp_8310=&(temple_wheel_8309);
+    temple_tmp_8311=*temple_tmp_8310;
+    *temple_tmp_8310=TempleCastU16((temple_tmp_8311+1));
+    temple_tmp_8311;
   }
-  temple_active_8278=TempleCastS16(TempleCastS32((carstate->car_reserved_route_word1-1)));
-  temple_tmp_8279=0;
-  if((temple_active_8278>=0)) {
-    temple_tmp_8279=1;
+  temple_active_8312=TempleCastS16(TempleCastS32((carstate->car_reserved_route_word1-1)));
+  temple_tmp_8313=0;
+  if((temple_active_8312>=0)) {
+    temple_tmp_8313=1;
   }
-  if(temple_tmp_8279) {
-    temple_tmp_8279=0;
-    if((temple_active_8278<track_pieces_counter)) {
-      temple_tmp_8279=1;
+  if(temple_tmp_8313) {
+    temple_tmp_8313=0;
+    if((temple_active_8312<track_pieces_counter)) {
+      temple_tmp_8313=1;
     }
   }
-  if(temple_tmp_8279) {
-    if((!(RsExtendedOwootRouteRouteAdvance(carstate,(&(temple_previous_8269)),
-          (&(temple_current_8271)),(&(temple_tires_8273)))))) {
+  if(temple_tmp_8313) {
+    if((!(RsExtendedOwootRouteRouteAdvance(carstate,(&(temple_previous_8303)),
+          (&(temple_current_8305)),(&(temple_tires_8307)))))) {
       return TempleCastS16(0);
     }
-    RsRouteBounds(TempleCastS16(temple_active_8278),(&(temple_bounds_8280)));
-    temple_finite_8281=TempleCastS16(RsRouteHasFinitePortal(TempleCastS16(temple_active_8278)));
-    if(temple_finite_8281) {
-      temple_tmp_8283=TempleCastS32(RsExtendedOwootRouteRouteTiresOccupyPiece(
-          TempleCastS16(temple_active_8278),(&(temple_tires_8273))));
+    RsRouteBounds(TempleCastS16(temple_active_8312),(&(temple_bounds_8314)));
+    temple_finite_8315=TempleCastS16(RsRouteHasFinitePortal(TempleCastS16(temple_active_8312)));
+    if(temple_finite_8315) {
+      temple_tmp_8317=TempleCastS32(RsExtendedOwootRouteRouteTiresOccupyPiece(
+          TempleCastS16(temple_active_8312),(&(temple_tires_8307))));
     } else {
-      temple_tmp_8283=
-          TempleCastS32(RsRouteContains((&(temple_bounds_8280)),(&(temple_current_8271))));
+      temple_tmp_8317=
+          TempleCastS32(RsRouteContains((&(temple_bounds_8314)),(&(temple_current_8305))));
     }
-    temple_occupied_8282=TempleCastS16(temple_tmp_8283);
-    temple_progress_8284=TempleCastS16(carstate->car_reserved_route_word2);
-    temple_count_8285=
-        TempleCastS16(RsExtendedOwootRouteRouteGateCount(TempleCastS16(temple_active_8278)));
-    temple_tmp_8286=0;
-    if(temple_occupied_8282) {
-      temple_tmp_8286=1;
+    temple_occupied_8316=TempleCastS16(temple_tmp_8317);
+    temple_progress_8318=TempleCastS16(carstate->car_reserved_route_word2);
+    temple_count_8319=
+        TempleCastS16(RsExtendedOwootRouteRouteGateCount(TempleCastS16(temple_active_8312)));
+    temple_tmp_8320=0;
+    if(temple_occupied_8316) {
+      temple_tmp_8320=1;
     }
-    if(temple_tmp_8286) {
-      temple_tmp_8286=0;
-      if((temple_progress_8284!=temple_count_8285)) {
-        temple_tmp_8286=1;
+    if(temple_tmp_8320) {
+      temple_tmp_8320=0;
+      if((temple_progress_8318!=temple_count_8319)) {
+        temple_tmp_8320=1;
       }
     }
-    if(temple_tmp_8286) {
+    if(temple_tmp_8320) {
       return TempleCastS16(1);
     }
-    if((!(temple_occupied_8282))) {
-      temple_tmp_8287=0;
-      if((temple_progress_8284!=0)) {
-        temple_tmp_8287=1;
+    if((!(temple_occupied_8316))) {
+      temple_tmp_8321=0;
+      if((temple_progress_8318!=0)) {
+        temple_tmp_8321=1;
       }
-      if(temple_tmp_8287) {
-        temple_tmp_8287=0;
-        if((temple_progress_8284!=temple_count_8285)) {
-          temple_tmp_8287=1;
+      if(temple_tmp_8321) {
+        temple_tmp_8321=0;
+        if((temple_progress_8318!=temple_count_8319)) {
+          temple_tmp_8321=1;
         }
       }
-      if(temple_tmp_8287) {
+      if(temple_tmp_8321) {
         return TempleCastS16(0);
       }
-      temple_direction_8289=
+      temple_direction_8323=
           TempleCastS16(carstate->car_reserved_wheel_state[OWOOT_SCRATCH_ROUTE_DIRECTION]);
-      if((temple_progress_8284==temple_count_8285)) {
-        temple_tmp_8291=TempleCastS32(TempleCastS32((temple_count_8285-1)));
+      if((temple_progress_8318==temple_count_8319)) {
+        temple_tmp_8325=TempleCastS32(TempleCastS32((temple_count_8319-1)));
       } else {
-        temple_tmp_8291=TempleCastS32(0);
+        temple_tmp_8325=TempleCastS32(0);
       }
-      temple_index_8290=TempleCastS16(temple_tmp_8291);
-      if((temple_direction_8289<0)) {
-        (temple_index_8290=TempleCastS16(
-            TempleCastS32((TempleCastS32((temple_count_8285-temple_index_8290))-1))));
+      temple_index_8324=TempleCastS16(temple_tmp_8325);
+      if((temple_direction_8323<0)) {
+        (temple_index_8324=TempleCastS16(
+            TempleCastS32((TempleCastS32((temple_count_8319-temple_index_8324))-1))));
       }
-      RsRouteGate(TempleCastS16(temple_active_8278),TempleCastS16(temple_index_8290),
-          (&(temple_gate_8288)));
-      temple_distance_8292=TempleCastS32(
-          TempleCastS32((RsRouteGateDistance((&(temple_gate_8288)),(&(temple_current_8271)))*
-              temple_direction_8289)));
-      temple_tmp_8293=0;
-      if((temple_progress_8284==0)) {
-        temple_tmp_8293=1;
+      RsRouteGate(TempleCastS16(temple_active_8312),TempleCastS16(temple_index_8324),
+          (&(temple_gate_8322)));
+      temple_distance_8326=TempleCastS32(
+          TempleCastS32((RsRouteGateDistance((&(temple_gate_8322)),(&(temple_current_8305)))*
+              temple_direction_8323)));
+      temple_tmp_8327=0;
+      if((temple_progress_8318==0)) {
+        temple_tmp_8327=1;
       }
-      if(temple_tmp_8293) {
-        temple_tmp_8293=0;
-        if((temple_distance_8292>0)) {
-          temple_tmp_8293=1;
+      if(temple_tmp_8327) {
+        temple_tmp_8327=0;
+        if((temple_distance_8326>0)) {
+          temple_tmp_8327=1;
         }
       }
-      temple_tmp_8295=0;
-      if(temple_tmp_8293) {
-        temple_tmp_8295=1;
+      temple_tmp_8329=0;
+      if(temple_tmp_8327) {
+        temple_tmp_8329=1;
       }
-      if(!temple_tmp_8295) {
-        temple_tmp_8294=0;
-        if((temple_progress_8284==temple_count_8285)) {
-          temple_tmp_8294=1;
+      if(!temple_tmp_8329) {
+        temple_tmp_8328=0;
+        if((temple_progress_8318==temple_count_8319)) {
+          temple_tmp_8328=1;
         }
-        if(temple_tmp_8294) {
-          temple_tmp_8294=0;
-          if((temple_distance_8292<0)) {
-            temple_tmp_8294=1;
+        if(temple_tmp_8328) {
+          temple_tmp_8328=0;
+          if((temple_distance_8326<0)) {
+            temple_tmp_8328=1;
           }
         }
-        temple_tmp_8295=0;
-        if(temple_tmp_8294) {
-          temple_tmp_8295=1;
+        temple_tmp_8329=0;
+        if(temple_tmp_8328) {
+          temple_tmp_8329=1;
         }
       }
-      if(temple_tmp_8295) {
+      if(temple_tmp_8329) {
         return TempleCastS16(0);
       }
       (carstate->car_reserved_route_word1=TempleCastS16(0));
@@ -855,78 +855,78 @@ legacy_s16 RsExtendedOwootRouteIsValid(CCarState *carstate,legacy_s16 allowed_ju
   if(allowed_jump) {
     return TempleCastS16(1);
   }
-  temple_piece_8297=TempleCastS16(0);
+  temple_piece_8331=TempleCastS16(0);
   while(1) {
-    if(!((temple_piece_8297<track_pieces_counter))) {
+    if(!((temple_piece_8331<track_pieces_counter))) {
       break;
     }
-    temple_tmp_8298=0;
+    temple_tmp_8332=0;
     if(RsExtendedOwootRouteRouteSameObject(
-          TempleCastS16(temple_piece_8297),TempleCastS16(temple_active_8278))) {
-      temple_tmp_8298=1;
+          TempleCastS16(temple_piece_8331),TempleCastS16(temple_active_8312))) {
+      temple_tmp_8332=1;
     }
-    if(!temple_tmp_8298) {
-      temple_tmp_8298=0;
-      if((!(RsExtendedOwootRouteRouteRequiresGates(TempleCastS16(temple_piece_8297))))) {
-        temple_tmp_8298=1;
+    if(!temple_tmp_8332) {
+      temple_tmp_8332=0;
+      if((!(RsExtendedOwootRouteRouteRequiresGates(TempleCastS16(temple_piece_8331))))) {
+        temple_tmp_8332=1;
       }
     }
-    temple_tmp_8299=0;
-    if(temple_tmp_8298) {
-      temple_tmp_8299=1;
+    temple_tmp_8333=0;
+    if(temple_tmp_8332) {
+      temple_tmp_8333=1;
     }
-    if(!temple_tmp_8299) {
-      temple_tmp_8299=0;
-      if((RsRouteInfo(TempleCastS16(temple_piece_8297))==0)) {
-        temple_tmp_8299=1;
+    if(!temple_tmp_8333) {
+      temple_tmp_8333=0;
+      if((RsRouteInfo(TempleCastS16(temple_piece_8331))==0)) {
+        temple_tmp_8333=1;
       }
     }
-    temple_tmp_8301=0;
-    if(temple_tmp_8299) {
-      temple_tmp_8301=1;
+    temple_tmp_8335=0;
+    if(temple_tmp_8333) {
+      temple_tmp_8335=1;
     }
-    if(!temple_tmp_8301) {
-      temple_tmp_8300=RsRouteInfo(TempleCastS16(temple_piece_8297));
-      temple_tmp_8301=0;
-      if((TempleCastU8(temple_tmp_8300->route_point_count)<2)) {
-        temple_tmp_8301=1;
+    if(!temple_tmp_8335) {
+      temple_tmp_8334=RsRouteInfo(TempleCastS16(temple_piece_8331));
+      temple_tmp_8335=0;
+      if((TempleCastU8(temple_tmp_8334->route_point_count)<2)) {
+        temple_tmp_8335=1;
       }
     }
-    if(temple_tmp_8301) {
-      goto temple_next_8296;
+    if(temple_tmp_8335) {
+      goto temple_next_8330;
     }
-    RsRouteBounds(TempleCastS16(temple_piece_8297),(&(temple_bounds_8302)));
-    if(RsRouteHasFinitePortal(TempleCastS16(temple_piece_8297))) {
-      temple_tmp_8305=TempleCastS32(RsExtendedOwootRouteRouteTiresOccupyPiece(
-          TempleCastS16(temple_piece_8297),(&(temple_tires_8273))));
+    RsRouteBounds(TempleCastS16(temple_piece_8331),(&(temple_bounds_8336)));
+    if(RsRouteHasFinitePortal(TempleCastS16(temple_piece_8331))) {
+      temple_tmp_8339=TempleCastS32(RsExtendedOwootRouteRouteTiresOccupyPiece(
+          TempleCastS16(temple_piece_8331),(&(temple_tires_8307))));
     } else {
-      temple_tmp_8304=0;
-      if(RsRouteContains((&(temple_bounds_8302)),(&(temple_current_8271)))) {
-        temple_tmp_8304=1;
+      temple_tmp_8338=0;
+      if(RsRouteContains((&(temple_bounds_8336)),(&(temple_current_8305)))) {
+        temple_tmp_8338=1;
       }
-      if(temple_tmp_8304) {
-        temple_tmp_8304=0;
-        if(RsRouteOwnsPosition(TempleCastS16(temple_piece_8297),(&(temple_current_8271)))) {
-          temple_tmp_8304=1;
+      if(temple_tmp_8338) {
+        temple_tmp_8338=0;
+        if(RsRouteOwnsPosition(TempleCastS16(temple_piece_8331),(&(temple_current_8305)))) {
+          temple_tmp_8338=1;
         }
       }
-      temple_tmp_8305=TempleCastS32(temple_tmp_8304);
+      temple_tmp_8339=TempleCastS32(temple_tmp_8338);
     }
-    temple_occupied_8303=TempleCastS16(temple_tmp_8305);
-    if((!(temple_occupied_8303))) {
-      goto temple_next_8296;
+    temple_occupied_8337=TempleCastS16(temple_tmp_8339);
+    if((!(temple_occupied_8337))) {
+      goto temple_next_8330;
     }
-    if((!(RsExtendedOwootRouteRouteEnter(carstate,TempleCastS16(temple_piece_8297),
-          (&(temple_previous_8269)),(&(temple_current_8271)),(&(temple_tires_8273)))))) {
+    if((!(RsExtendedOwootRouteRouteEnter(carstate,TempleCastS16(temple_piece_8331),
+          (&(temple_previous_8303)),(&(temple_current_8305)),(&(temple_tires_8307)))))) {
       return TempleCastS16(0);
     }
     return TempleCastS16(RsExtendedOwootRouteRouteAdvance(
-        carstate,(&(temple_previous_8269)),(&(temple_current_8271)),(&(temple_tires_8273))));
-  temple_next_8296:;
-    temple_tmp_8306=&(temple_piece_8297);
-    temple_tmp_8307=*temple_tmp_8306;
-    *temple_tmp_8306=TempleCastS16((temple_tmp_8307+1));
-    temple_tmp_8307;
+        carstate,(&(temple_previous_8303)),(&(temple_current_8305)),(&(temple_tires_8307))));
+  temple_next_8330:;
+    temple_tmp_8340=&(temple_piece_8331);
+    temple_tmp_8341=*temple_tmp_8340;
+    *temple_tmp_8340=TempleCastS16((temple_tmp_8341+1));
+    temple_tmp_8341;
   }
   return TempleCastS16(1);
 }

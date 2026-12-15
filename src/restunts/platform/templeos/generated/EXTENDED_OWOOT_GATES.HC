@@ -2,38 +2,38 @@
 
 legacy_s8 RsExtendedOwootGatesLegacyS8FromBits(legacy_u8 value)
 {
-  legacy_s32 noreg temple_tmp_8308;
+  legacy_s32 noreg temple_tmp_8342;
   if((value<=127)) {
-    temple_tmp_8308=TempleCastS32(TempleCastS8(value));
+    temple_tmp_8342=TempleCastS32(TempleCastS8(value));
   } else {
-    temple_tmp_8308=TempleCastS32(TempleCastS8(
+    temple_tmp_8342=TempleCastS32(TempleCastS8(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS8(TempleCastU32((255-value)))))));
   }
-  return TempleCastS8(temple_tmp_8308);
+  return TempleCastS8(temple_tmp_8342);
 }
 
 legacy_s16 RsExtendedOwootGatesLegacyS16FromBits(legacy_u16 value)
 {
-  legacy_s32 noreg temple_tmp_8309;
+  legacy_s32 noreg temple_tmp_8343;
   if((value<=32767)) {
-    temple_tmp_8309=TempleCastS32(TempleCastS16(value));
+    temple_tmp_8343=TempleCastS32(TempleCastS16(value));
   } else {
-    temple_tmp_8309=TempleCastS32(TempleCastS16(
+    temple_tmp_8343=TempleCastS32(TempleCastS16(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS16(TempleCastU32((65535-value)))))));
   }
-  return TempleCastS16(temple_tmp_8309);
+  return TempleCastS16(temple_tmp_8343);
 }
 
 legacy_s32 RsExtendedOwootGatesLegacyS32FromBits(legacy_u32 value)
 {
-  legacy_s32 noreg temple_tmp_8310;
+  legacy_s32 noreg temple_tmp_8344;
   if((value<=TempleCastU32(2147483647))) {
-    temple_tmp_8310=TempleCastS32(TempleCastS32(value));
+    temple_tmp_8344=TempleCastS32(TempleCastS32(value));
   } else {
-    temple_tmp_8310=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
+    temple_tmp_8344=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
         TempleCastS32(TempleCastU32((TempleCastU32(4294967295)-value)))))));
   }
-  return TempleCastS32(temple_tmp_8310);
+  return TempleCastS32(temple_tmp_8344);
 }
 
 legacy_void RsExtendedOwootGatesRouteGeometryPoints(
@@ -44,54 +44,54 @@ legacy_void RsExtendedOwootGatesRouteGeometryPoints(
 
 legacy_s16 RsExtendedOwootGatesRouteTubeGate(legacy_s16 piece,COwootGate *gate)
 {
-  legacy_s16 noreg temple_model_8311;
-  CTrackObject *temple_tmp_8312;
-  legacy_s32 noreg temple_height_8313;
-  legacy_s32 noreg temple_half_width_8314;
-  legacy_s32 noreg temple_tmp_8315;
-  legacy_u8 noreg temple_column_8316;
-  legacy_u8 noreg temple_row_8317;
-  legacy_s32 noreg temple_elevation_8318;
-  legacy_s32 noreg temple_tmp_8319;
-  CTrackObject *temple_object_8320;
-  legacy_s32 noreg temple_tmp_8321;
-  temple_tmp_8312=RsRouteObject(TempleCastS16(piece));
-  temple_model_8311=TempleCastS16(temple_tmp_8312->ss_physical_model);
-  if((temple_model_8311==PHYSICAL_MODEL_TUNNEL)) {
-    (temple_height_8313=TempleCastS32(144));
-    (temple_half_width_8314=TempleCastS32(120));
+  legacy_s16 noreg temple_model_8345;
+  CTrackObject *temple_tmp_8346;
+  legacy_s32 noreg temple_height_8347;
+  legacy_s32 noreg temple_half_width_8348;
+  legacy_s32 noreg temple_tmp_8349;
+  legacy_u8 noreg temple_column_8350;
+  legacy_u8 noreg temple_row_8351;
+  legacy_s32 noreg temple_elevation_8352;
+  legacy_s32 noreg temple_tmp_8353;
+  CTrackObject *temple_object_8354;
+  legacy_s32 noreg temple_tmp_8355;
+  temple_tmp_8346=RsRouteObject(TempleCastS16(piece));
+  temple_model_8345=TempleCastS16(temple_tmp_8346->ss_physical_model);
+  if((temple_model_8345==PHYSICAL_MODEL_TUNNEL)) {
+    (temple_height_8347=TempleCastS32(144));
+    (temple_half_width_8348=TempleCastS32(120));
   } else {
-    temple_tmp_8315=0;
-    if((temple_model_8311==PHYSICAL_MODEL_PIPE)) {
-      temple_tmp_8315=1;
+    temple_tmp_8349=0;
+    if((temple_model_8345==PHYSICAL_MODEL_PIPE)) {
+      temple_tmp_8349=1;
     }
-    if(!temple_tmp_8315) {
-      temple_tmp_8315=0;
-      if((temple_model_8311==PHYSICAL_MODEL_HALF_PIPE)) {
-        temple_tmp_8315=1;
+    if(!temple_tmp_8349) {
+      temple_tmp_8349=0;
+      if((temple_model_8345==PHYSICAL_MODEL_HALF_PIPE)) {
+        temple_tmp_8349=1;
       }
     }
-    if(temple_tmp_8315) {
-      (temple_height_8313=TempleCastS32(235));
-      (temple_half_width_8314=TempleCastS32(115));
+    if(temple_tmp_8349) {
+      (temple_height_8347=TempleCastS32(235));
+      (temple_half_width_8348=TempleCastS32(115));
     } else {
-      if((temple_model_8311==PHYSICAL_MODEL_PIPE_ENTRANCE)) {
-        (temple_height_8313=TempleCastS32(171));
-        (temple_half_width_8314=TempleCastS32(115));
+      if((temple_model_8345==PHYSICAL_MODEL_PIPE_ENTRANCE)) {
+        (temple_height_8347=TempleCastS32(171));
+        (temple_half_width_8348=TempleCastS32(115));
       } else {
         return TempleCastS16(0);
       }
     }
   }
-  temple_column_8316=TempleCastU8(TempleCastU8(track_route_columns[piece]));
-  temple_row_8317=TempleCastU8(TempleCastU8(track_route_rows[piece]));
-  if((track_terrain_map[TempleCastS32((terrainrows[temple_row_8317]+temple_column_8316))]==6)) {
-    temple_tmp_8319=TempleCastS32(hill_height_consts[1]);
+  temple_column_8350=TempleCastU8(TempleCastU8(track_route_columns[piece]));
+  temple_row_8351=TempleCastU8(TempleCastU8(track_route_rows[piece]));
+  if((track_terrain_map[TempleCastS32((terrainrows[temple_row_8351]+temple_column_8350))]==6)) {
+    temple_tmp_8353=TempleCastS32(hill_height_consts[1]);
   } else {
-    temple_tmp_8319=TempleCastS32(0);
+    temple_tmp_8353=TempleCastS32(0);
   }
-  temple_elevation_8318=TempleCastS32(temple_tmp_8319);
-  temple_object_8320=RsRouteObject(TempleCastS16(piece));
+  temple_elevation_8352=TempleCastS32(temple_tmp_8353);
+  temple_object_8354=RsRouteObject(TempleCastS16(piece));
   (gate->tangent.y=TempleCastS32(0));
   if((RsRouteAbs(TempleCastS32(gate->tangent.x))>RsRouteAbs(TempleCastS32(gate->tangent.z)))) {
     (gate->tangent.z=TempleCastS32(0));
@@ -100,13 +100,13 @@ legacy_s16 RsExtendedOwootGatesRouteTubeGate(legacy_s16 piece,COwootGate *gate)
   }
   if((gate->tangent.x==0)) {
     (gate->center.x=TempleCastS32(
-        RsTrackObjectBaseX(temple_object_8320,TempleCastU8(temple_column_8316))));
+        RsTrackObjectBaseX(temple_object_8354,TempleCastU8(temple_column_8350))));
   } else {
     (gate->center.z=
-            TempleCastS32(RsTrackObjectBaseZ(temple_object_8320,TempleCastU8(temple_row_8317))));
+            TempleCastS32(RsTrackObjectBaseZ(temple_object_8354,TempleCastU8(temple_row_8351))));
   }
   (gate->center.y=TempleCastS32(TempleCastS32(
-      (temple_elevation_8318+TempleCastS32(TempleDivideS64(temple_height_8313,2))))));
+      (temple_elevation_8352+TempleCastS32(TempleDivideS64(temple_height_8347,2))))));
   (gate->tangent.y=TempleCastS32(0));
   RsRouteNormalize((&(gate->tangent)));
   (gate->edge.x=TempleCastS32(gate->tangent.z));
@@ -115,26 +115,26 @@ legacy_s16 RsExtendedOwootGatesRouteTubeGate(legacy_s16 piece,COwootGate *gate)
   (gate->normal.x=TempleCastS32(0));
   (gate->normal.y=TempleCastS32(256));
   (gate->normal.z=TempleCastS32(0));
-  (gate->lateral_limit=TempleCastS32(TempleCastS32((temple_half_width_8314*256))));
+  (gate->lateral_limit=TempleCastS32(TempleCastS32((temple_half_width_8348*256))));
   (gate->normal_limit=TempleCastS32(
-      TempleCastS32((TempleCastS32(TempleDivideS64(temple_height_8313,2))*256))));
+      TempleCastS32((TempleCastS32(TempleDivideS64(temple_height_8347,2))*256))));
   (gate->kind=TempleCastU16(OWOOT_GATE_TUNNEL));
-  temple_tmp_8321=0;
-  if((temple_model_8311==PHYSICAL_MODEL_PIPE)) {
-    temple_tmp_8321=1;
+  temple_tmp_8355=0;
+  if((temple_model_8345==PHYSICAL_MODEL_PIPE)) {
+    temple_tmp_8355=1;
   }
-  if(!temple_tmp_8321) {
-    temple_tmp_8321=0;
-    if((temple_model_8311==PHYSICAL_MODEL_HALF_PIPE)) {
-      temple_tmp_8321=1;
+  if(!temple_tmp_8355) {
+    temple_tmp_8355=0;
+    if((temple_model_8345==PHYSICAL_MODEL_HALF_PIPE)) {
+      temple_tmp_8355=1;
     }
   }
-  if(temple_tmp_8321) {
-    (gate->center.y=TempleCastS32(temple_elevation_8318));
+  if(temple_tmp_8355) {
+    (gate->center.y=TempleCastS32(temple_elevation_8352));
     (gate->kind=TempleCastU16(OWOOT_GATE_PIPE));
   } else {
-    if((temple_model_8311==PHYSICAL_MODEL_PIPE_ENTRANCE)) {
-      (gate->center.y=TempleCastS32(temple_elevation_8318));
+    if((temple_model_8345==PHYSICAL_MODEL_PIPE_ENTRANCE)) {
+      (gate->center.y=TempleCastS32(temple_elevation_8352));
       (gate->normal_limit=TempleCastS32(0));
       (gate->kind=TempleCastU16(OWOOT_GATE_ROAD_SURFACE));
     }
@@ -145,113 +145,113 @@ legacy_s16 RsExtendedOwootGatesRouteTubeGate(legacy_s16 piece,COwootGate *gate)
 legacy_s16 RsExtendedOwootGatesRouteCorkscrewGate(
     legacy_s16 piece,legacy_s16 index,COwootGate *gate)
 {
-  legacy_s16 noreg temple_count_8322;
-  CTrkObjInfo *temple_tmp_8323;
-  CTrackObject *temple_tmp_8324;
-  legacy_s32 noreg temple_tmp_8325;
-  legacy_s32 noreg temple_tmp_8326;
-  legacy_s32 noreg temple_tmp_8327;
-  CVector temple_first_8328[4];
-  CVector temple_last_8329[4];
-  CVector temple_section_8330[4];
-  legacy_s32 noreg temple_highest_8331;
-  legacy_s16 noreg temple_point_8333;
-  legacy_s16 *temple_tmp_8334;
-  legacy_s16 noreg temple_tmp_8335;
-  COwootPoint temple_axis_8336;
-  COwootPoint temple_radial_8337;
-  COwootPoint temple_tmp_8338;
-  COwootPoint temple_tangent_8339;
-  temple_tmp_8323=RsRouteInfo(TempleCastS16(piece));
-  temple_count_8322=TempleCastS16(TempleCastU8(temple_tmp_8323->route_point_count));
-  temple_tmp_8324=RsRouteObject(TempleCastS16(piece));
-  temple_tmp_8325=0;
-  if((temple_tmp_8324->ss_physical_model!=PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
-    temple_tmp_8325=1;
+  legacy_s16 noreg temple_count_8356;
+  CTrkObjInfo *temple_tmp_8357;
+  CTrackObject *temple_tmp_8358;
+  legacy_s32 noreg temple_tmp_8359;
+  legacy_s32 noreg temple_tmp_8360;
+  legacy_s32 noreg temple_tmp_8361;
+  CVector temple_first_8362[4];
+  CVector temple_last_8363[4];
+  CVector temple_section_8364[4];
+  legacy_s32 noreg temple_highest_8365;
+  legacy_s16 noreg temple_point_8367;
+  legacy_s16 *temple_tmp_8368;
+  legacy_s16 noreg temple_tmp_8369;
+  COwootPoint temple_axis_8370;
+  COwootPoint temple_radial_8371;
+  COwootPoint temple_tmp_8372;
+  COwootPoint temple_tangent_8373;
+  temple_tmp_8357=RsRouteInfo(TempleCastS16(piece));
+  temple_count_8356=TempleCastS16(TempleCastU8(temple_tmp_8357->route_point_count));
+  temple_tmp_8358=RsRouteObject(TempleCastS16(piece));
+  temple_tmp_8359=0;
+  if((temple_tmp_8358->ss_physical_model!=PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
+    temple_tmp_8359=1;
   }
-  if(!temple_tmp_8325) {
-    temple_tmp_8325=0;
+  if(!temple_tmp_8359) {
+    temple_tmp_8359=0;
     if(RsRouteIsRollRamp(TempleCastS16(piece))) {
-      temple_tmp_8325=1;
+      temple_tmp_8359=1;
     }
   }
-  temple_tmp_8326=0;
-  if(temple_tmp_8325) {
-    temple_tmp_8326=1;
+  temple_tmp_8360=0;
+  if(temple_tmp_8359) {
+    temple_tmp_8360=1;
   }
-  if(!temple_tmp_8326) {
-    temple_tmp_8326=0;
+  if(!temple_tmp_8360) {
+    temple_tmp_8360=0;
     if((index==0)) {
-      temple_tmp_8326=1;
+      temple_tmp_8360=1;
     }
   }
-  temple_tmp_8327=0;
-  if(temple_tmp_8326) {
-    temple_tmp_8327=1;
+  temple_tmp_8361=0;
+  if(temple_tmp_8360) {
+    temple_tmp_8361=1;
   }
-  if(!temple_tmp_8327) {
-    temple_tmp_8327=0;
-    if((index==TempleCastS32((temple_count_8322-1)))) {
-      temple_tmp_8327=1;
+  if(!temple_tmp_8361) {
+    temple_tmp_8361=0;
+    if((index==TempleCastS32((temple_count_8356-1)))) {
+      temple_tmp_8361=1;
     }
   }
-  if(temple_tmp_8327) {
+  if(temple_tmp_8361) {
     return TempleCastS16(0);
   }
   RsExtendedOwootGatesRouteGeometryPoints(
-      TempleCastS16(piece),temple_first_8328,TempleCastS16(0),0);
-  RsExtendedOwootGatesRouteGeometryPoints(TempleCastS16(piece),temple_last_8329,
-      TempleCastS16(TempleCastS32((temple_count_8322-1))),0);
-  temple_highest_8331=TempleCastS32(temple_first_8328[0].y);
-  temple_point_8333=TempleCastS16(1);
+      TempleCastS16(piece),temple_first_8362,TempleCastS16(0),0);
+  RsExtendedOwootGatesRouteGeometryPoints(TempleCastS16(piece),temple_last_8363,
+      TempleCastS16(TempleCastS32((temple_count_8356-1))),0);
+  temple_highest_8365=TempleCastS32(temple_first_8362[0].y);
+  temple_point_8367=TempleCastS16(1);
   while(1) {
-    if(!((temple_point_8333<temple_count_8322))) {
+    if(!((temple_point_8367<temple_count_8356))) {
       break;
     }
     RsExtendedOwootGatesRouteGeometryPoints(
-        TempleCastS16(piece),temple_section_8330,TempleCastS16(temple_point_8333),0);
-    if((temple_section_8330[0].y>temple_highest_8331)) {
-      (temple_highest_8331=TempleCastS32(temple_section_8330[0].y));
+        TempleCastS16(piece),temple_section_8364,TempleCastS16(temple_point_8367),0);
+    if((temple_section_8364[0].y>temple_highest_8365)) {
+      (temple_highest_8365=TempleCastS32(temple_section_8364[0].y));
     }
-    temple_tmp_8334=&(temple_point_8333);
-    temple_tmp_8335=*temple_tmp_8334;
-    *temple_tmp_8334=TempleCastS16((temple_tmp_8335+1));
-    temple_tmp_8335;
+    temple_tmp_8368=&(temple_point_8367);
+    temple_tmp_8369=*temple_tmp_8368;
+    *temple_tmp_8368=TempleCastS16((temple_tmp_8369+1));
+    temple_tmp_8369;
   }
-  (temple_axis_8336.x=TempleCastS32(TempleCastS32(TempleDivideS64(
-      TempleCastS32((TempleCastS32(temple_first_8328[0].x)+temple_last_8329[0].x)),2))));
-  (temple_axis_8336.y=TempleCastS32(TempleCastS32(TempleDivideS64(
-      TempleCastS32((TempleCastS32(temple_first_8328[0].y)+temple_highest_8331)),2))));
-  (temple_axis_8336.z=TempleCastS32(TempleCastS32(TempleDivideS64(
-      TempleCastS32((TempleCastS32(temple_first_8328[0].z)+temple_last_8329[0].z)),2))));
-  RsRouteDelta((&(gate->center)),(&(temple_axis_8336)),&temple_tmp_8338);
-  MemCpy(&temple_radial_8337,&(temple_tmp_8338),sizeof(COwootPoint));
-  MemSet(&temple_tangent_8339,0,sizeof(temple_tangent_8339));
+  (temple_axis_8370.x=TempleCastS32(TempleCastS32(TempleDivideS64(
+      TempleCastS32((TempleCastS32(temple_first_8362[0].x)+temple_last_8363[0].x)),2))));
+  (temple_axis_8370.y=TempleCastS32(TempleCastS32(TempleDivideS64(
+      TempleCastS32((TempleCastS32(temple_first_8362[0].y)+temple_highest_8365)),2))));
+  (temple_axis_8370.z=TempleCastS32(TempleCastS32(TempleDivideS64(
+      TempleCastS32((TempleCastS32(temple_first_8362[0].z)+temple_last_8363[0].z)),2))));
+  RsRouteDelta((&(gate->center)),(&(temple_axis_8370)),&temple_tmp_8372);
+  MemCpy(&temple_radial_8371,&(temple_tmp_8372),sizeof(COwootPoint));
+  MemSet(&temple_tangent_8373,0,sizeof(temple_tangent_8373));
   if((RsRouteAbs(TempleCastS32(
-          TempleCastS32((TempleCastS32(temple_last_8329[0].x)-temple_first_8328[0].x))))>
+          TempleCastS32((TempleCastS32(temple_last_8363[0].x)-temple_first_8362[0].x))))>
         RsRouteAbs(TempleCastS32(
-            TempleCastS32((TempleCastS32(temple_last_8329[0].z)-temple_first_8328[0].z)))))) {
-    (temple_radial_8337.x=TempleCastS32(0));
-    (temple_tangent_8339.y=TempleCastS32(TempleCastS32((-(temple_radial_8337.z)))));
-    (temple_tangent_8339.z=TempleCastS32(temple_radial_8337.y));
+            TempleCastS32((TempleCastS32(temple_last_8363[0].z)-temple_first_8362[0].z)))))) {
+    (temple_radial_8371.x=TempleCastS32(0));
+    (temple_tangent_8373.y=TempleCastS32(TempleCastS32((-(temple_radial_8371.z)))));
+    (temple_tangent_8373.z=TempleCastS32(temple_radial_8371.y));
     (gate->edge.x=TempleCastS32(256));
     (gate->edge.y=TempleCastS32((gate->edge.z=TempleCastS32(0))));
   } else {
-    (temple_radial_8337.z=TempleCastS32(0));
-    (temple_tangent_8339.x=TempleCastS32(TempleCastS32((-(temple_radial_8337.y)))));
-    (temple_tangent_8339.y=TempleCastS32(temple_radial_8337.x));
+    (temple_radial_8371.z=TempleCastS32(0));
+    (temple_tangent_8373.x=TempleCastS32(TempleCastS32((-(temple_radial_8371.y)))));
+    (temple_tangent_8373.y=TempleCastS32(temple_radial_8371.x));
     (gate->edge.z=TempleCastS32(256));
     (gate->edge.x=TempleCastS32((gate->edge.y=TempleCastS32(0))));
   }
-  if((RsRouteDot((&(temple_tangent_8339)),(&(gate->tangent)))<0)) {
-    (temple_tangent_8339.x=TempleCastS32(TempleCastS32((-(temple_tangent_8339.x)))));
-    (temple_tangent_8339.y=TempleCastS32(TempleCastS32((-(temple_tangent_8339.y)))));
-    (temple_tangent_8339.z=TempleCastS32(TempleCastS32((-(temple_tangent_8339.z)))));
+  if((RsRouteDot((&(temple_tangent_8373)),(&(gate->tangent)))<0)) {
+    (temple_tangent_8373.x=TempleCastS32(TempleCastS32((-(temple_tangent_8373.x)))));
+    (temple_tangent_8373.y=TempleCastS32(TempleCastS32((-(temple_tangent_8373.y)))));
+    (temple_tangent_8373.z=TempleCastS32(TempleCastS32((-(temple_tangent_8373.z)))));
   }
-  MemCpy(&(gate->center),&(temple_axis_8336),sizeof(COwootPoint));
-  MemCpy(&(gate->tangent),&(temple_tangent_8339),sizeof(COwootPoint));
+  MemCpy(&(gate->center),&(temple_axis_8370),sizeof(COwootPoint));
+  MemCpy(&(gate->tangent),&(temple_tangent_8373),sizeof(COwootPoint));
   RsRouteNormalize((&(gate->tangent)));
-  MemCpy(&(gate->normal),&(temple_radial_8337),sizeof(COwootPoint));
+  MemCpy(&(gate->normal),&(temple_radial_8371),sizeof(COwootPoint));
   RsRouteNormalize((&(gate->normal)));
   (gate->lateral_limit=TempleCastS32(TempleCastS32((TempleCastS32((2*512))*256))));
   (gate->normal_limit=TempleCastS32(0));
@@ -262,161 +262,161 @@ legacy_s16 RsExtendedOwootGatesRouteCorkscrewGate(
 legacy_void RsExtendedOwootGatesRouteAuthoredGate(
     legacy_s16 piece,legacy_s16 index,COwootGate *gate)
 {
-  CVector temple_section_8340[4];
-  CVector temple_before_8341[4];
-  CVector temple_after_8342[4];
-  legacy_s16 noreg temple_count_8343;
-  CTrkObjInfo *temple_tmp_8344;
-  CTrackObject *temple_tmp_8345;
-  legacy_s32 noreg temple_tmp_8346;
-  CTrackObject *temple_tmp_8347;
-  legacy_s16 *temple_tmp_8348;
-  legacy_s32 noreg temple_tmp_8349;
-  legacy_s32 noreg temple_tmp_8350;
-  legacy_s32 noreg temple_tmp_8351;
-  COwootPoint temple_tmp_8352;
-  COwootPoint temple_first_8353;
-  COwootPoint temple_tmp_8354;
-  COwootPoint temple_second_8355;
-  COwootPoint temple_tmp_8356;
-  COwootPoint temple_tmp_8357;
-  COwootPoint temple_tmp_8358;
-  COwootPoint temple_tmp_8359;
-  COwootPoint temple_tmp_8360;
-  legacy_s32 noreg temple_tmp_8361;
-  legacy_s32 noreg temple_tmp_8362;
-  legacy_s32 noreg temple_tmp_8363;
-  COwootBounds temple_bounds_8364;
-  legacy_s16 noreg temple_forward_8365;
-  legacy_s32 noreg temple_tmp_8366;
-  legacy_s32 noreg temple_tmp_8367;
-  legacy_s32 noreg temple_tmp_8368;
-  CTrackObject *temple_tmp_8369;
-  legacy_s32 noreg temple_tmp_8370;
-  COwootPoint temple_tmp_8371;
-  COwootPoint temple_tmp_8372;
-  COwootPoint temple_tmp_8373;
-  legacy_s32 noreg temple_tmp_8374;
-  legacy_s32 noreg temple_half_width_8375;
-  COwootPoint temple_edge_8376;
-  CTrackObject *temple_tmp_8377;
-  legacy_s32 noreg temple_tmp_8378;
-  legacy_s32 noreg temple_tmp_8379;
+  CVector temple_section_8374[4];
+  CVector temple_before_8375[4];
+  CVector temple_after_8376[4];
+  legacy_s16 noreg temple_count_8377;
+  CTrkObjInfo *temple_tmp_8378;
+  CTrackObject *temple_tmp_8379;
   legacy_s32 noreg temple_tmp_8380;
-  temple_tmp_8344=RsRouteInfo(TempleCastS16(piece));
-  temple_count_8343=TempleCastS16(TempleCastU8(temple_tmp_8344->route_point_count));
-  temple_tmp_8345=RsRouteObject(TempleCastS16(piece));
-  temple_tmp_8346=0;
-  if((temple_tmp_8345->ss_physical_model==PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
-    temple_tmp_8346=1;
+  CTrackObject *temple_tmp_8381;
+  legacy_s16 *temple_tmp_8382;
+  legacy_s32 noreg temple_tmp_8383;
+  legacy_s32 noreg temple_tmp_8384;
+  legacy_s32 noreg temple_tmp_8385;
+  COwootPoint temple_tmp_8386;
+  COwootPoint temple_first_8387;
+  COwootPoint temple_tmp_8388;
+  COwootPoint temple_second_8389;
+  COwootPoint temple_tmp_8390;
+  COwootPoint temple_tmp_8391;
+  COwootPoint temple_tmp_8392;
+  COwootPoint temple_tmp_8393;
+  COwootPoint temple_tmp_8394;
+  legacy_s32 noreg temple_tmp_8395;
+  legacy_s32 noreg temple_tmp_8396;
+  legacy_s32 noreg temple_tmp_8397;
+  COwootBounds temple_bounds_8398;
+  legacy_s16 noreg temple_forward_8399;
+  legacy_s32 noreg temple_tmp_8400;
+  legacy_s32 noreg temple_tmp_8401;
+  legacy_s32 noreg temple_tmp_8402;
+  CTrackObject *temple_tmp_8403;
+  legacy_s32 noreg temple_tmp_8404;
+  COwootPoint temple_tmp_8405;
+  COwootPoint temple_tmp_8406;
+  COwootPoint temple_tmp_8407;
+  legacy_s32 noreg temple_tmp_8408;
+  legacy_s32 noreg temple_half_width_8409;
+  COwootPoint temple_edge_8410;
+  CTrackObject *temple_tmp_8411;
+  legacy_s32 noreg temple_tmp_8412;
+  legacy_s32 noreg temple_tmp_8413;
+  legacy_s32 noreg temple_tmp_8414;
+  temple_tmp_8378=RsRouteInfo(TempleCastS16(piece));
+  temple_count_8377=TempleCastS16(TempleCastU8(temple_tmp_8378->route_point_count));
+  temple_tmp_8379=RsRouteObject(TempleCastS16(piece));
+  temple_tmp_8380=0;
+  if((temple_tmp_8379->ss_physical_model==PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
+    temple_tmp_8380=1;
   }
-  if(temple_tmp_8346) {
-    temple_tmp_8346=0;
+  if(temple_tmp_8380) {
+    temple_tmp_8380=0;
     if((!(RsRouteIsRollRamp(TempleCastS16(piece))))) {
-      temple_tmp_8346=1;
+      temple_tmp_8380=1;
     }
   }
-  if(temple_tmp_8346) {
+  if(temple_tmp_8380) {
     (index=TempleCastS16(TempleCastS32(
-        TempleDivideS64(TempleCastS32((index*TempleCastS32((temple_count_8343-1)))),
+        TempleDivideS64(TempleCastS32((index*TempleCastS32((temple_count_8377-1)))),
             TempleCastS32((5-1))))));
   } else {
-    temple_tmp_8347=RsRouteObject(TempleCastS16(piece));
-    if((temple_tmp_8347->ss_physical_model==PHYSICAL_MODEL_SLALOM)) {
-      temple_tmp_8348=&(index);
-      ((*temple_tmp_8348)=
-              TempleCastS16(((*temple_tmp_8348)*TempleCastS32((temple_count_8343-1)))));
+    temple_tmp_8381=RsRouteObject(TempleCastS16(piece));
+    if((temple_tmp_8381->ss_physical_model==PHYSICAL_MODEL_SLALOM)) {
+      temple_tmp_8382=&(index);
+      ((*temple_tmp_8382)=
+              TempleCastS16(((*temple_tmp_8382)*TempleCastS32((temple_count_8377-1)))));
     }
   }
   RsExtendedOwootGatesRouteGeometryPoints(
-      TempleCastS16(piece),temple_section_8340,TempleCastS16(index),0);
+      TempleCastS16(piece),temple_section_8374,TempleCastS16(index),0);
   if((index==0)) {
-    temple_tmp_8349=TempleCastS32(index);
+    temple_tmp_8383=TempleCastS32(index);
   } else {
-    temple_tmp_8349=TempleCastS32(TempleCastS32((index-1)));
+    temple_tmp_8383=TempleCastS32(TempleCastS32((index-1)));
   }
   RsExtendedOwootGatesRouteGeometryPoints(
-      TempleCastS16(piece),temple_before_8341,TempleCastS16(temple_tmp_8349),0);
-  if((TempleCastS32((index+1))==temple_count_8343)) {
-    temple_tmp_8350=TempleCastS32(index);
+      TempleCastS16(piece),temple_before_8375,TempleCastS16(temple_tmp_8383),0);
+  if((TempleCastS32((index+1))==temple_count_8377)) {
+    temple_tmp_8384=TempleCastS32(index);
   } else {
-    temple_tmp_8350=TempleCastS32(TempleCastS32((index+1)));
+    temple_tmp_8384=TempleCastS32(TempleCastS32((index+1)));
   }
   RsExtendedOwootGatesRouteGeometryPoints(
-      TempleCastS16(piece),temple_after_8342,TempleCastS16(temple_tmp_8350),0);
-  if((temple_section_8340[0].y!=TempleCastS32((-(1))))) {
-    temple_tmp_8351=TempleCastS32(OWOOT_GATE_ROAD_SURFACE);
+      TempleCastS16(piece),temple_after_8376,TempleCastS16(temple_tmp_8384),0);
+  if((temple_section_8374[0].y!=TempleCastS32((-(1))))) {
+    temple_tmp_8385=TempleCastS32(OWOOT_GATE_ROAD_SURFACE);
   } else {
-    temple_tmp_8351=TempleCastS32(OWOOT_GATE_FLAT_LANE);
+    temple_tmp_8385=TempleCastS32(OWOOT_GATE_FLAT_LANE);
   }
-  (gate->kind=TempleCastU16(temple_tmp_8351));
-  RsRouteVector((&(temple_section_8340[0])),&temple_tmp_8352);
-  MemCpy(&(gate->center),&(temple_tmp_8352),sizeof(COwootPoint));
-  RsRouteVector((&(temple_before_8341[0])),&temple_tmp_8354);
-  MemCpy(&temple_first_8353,&(temple_tmp_8354),sizeof(COwootPoint));
-  RsRouteVector((&(temple_after_8342[0])),&temple_tmp_8356);
-  MemCpy(&temple_second_8355,&(temple_tmp_8356),sizeof(COwootPoint));
-  RsRouteDelta((&(temple_second_8355)),(&(temple_first_8353)),&temple_tmp_8357);
-  MemCpy(&(gate->tangent),&(temple_tmp_8357),sizeof(COwootPoint));
-  RsRouteVector((&(temple_section_8340[1])),&temple_tmp_8358);
-  MemCpy(&(temple_first_8353),&(temple_tmp_8358),sizeof(COwootPoint));
-  RsRouteVector((&(temple_section_8340[2])),&temple_tmp_8359);
-  MemCpy(&(temple_second_8355),&(temple_tmp_8359),sizeof(COwootPoint));
-  RsRouteDelta((&(temple_second_8355)),(&(temple_first_8353)),&temple_tmp_8360);
-  MemCpy(&(gate->edge),&(temple_tmp_8360),sizeof(COwootPoint));
-  temple_tmp_8361=0;
+  (gate->kind=TempleCastU16(temple_tmp_8385));
+  RsRouteVector((&(temple_section_8374[0])),&temple_tmp_8386);
+  MemCpy(&(gate->center),&(temple_tmp_8386),sizeof(COwootPoint));
+  RsRouteVector((&(temple_before_8375[0])),&temple_tmp_8388);
+  MemCpy(&temple_first_8387,&(temple_tmp_8388),sizeof(COwootPoint));
+  RsRouteVector((&(temple_after_8376[0])),&temple_tmp_8390);
+  MemCpy(&temple_second_8389,&(temple_tmp_8390),sizeof(COwootPoint));
+  RsRouteDelta((&(temple_second_8389)),(&(temple_first_8387)),&temple_tmp_8391);
+  MemCpy(&(gate->tangent),&(temple_tmp_8391),sizeof(COwootPoint));
+  RsRouteVector((&(temple_section_8374[1])),&temple_tmp_8392);
+  MemCpy(&(temple_first_8387),&(temple_tmp_8392),sizeof(COwootPoint));
+  RsRouteVector((&(temple_section_8374[2])),&temple_tmp_8393);
+  MemCpy(&(temple_second_8389),&(temple_tmp_8393),sizeof(COwootPoint));
+  RsRouteDelta((&(temple_second_8389)),(&(temple_first_8387)),&temple_tmp_8394);
+  MemCpy(&(gate->edge),&(temple_tmp_8394),sizeof(COwootPoint));
+  temple_tmp_8395=0;
   if((!(0))) {
-    temple_tmp_8361=1;
+    temple_tmp_8395=1;
   }
-  if(temple_tmp_8361) {
-    temple_tmp_8361=0;
+  if(temple_tmp_8395) {
+    temple_tmp_8395=0;
     if(RsExtendedOwootGatesRouteTubeGate(TempleCastS16(piece),gate)) {
-      temple_tmp_8361=1;
+      temple_tmp_8395=1;
     }
   }
-  if(temple_tmp_8361) {
-    temple_tmp_8363=0;
+  if(temple_tmp_8395) {
+    temple_tmp_8397=0;
     if(RsRouteHasFinitePortal(TempleCastS16(piece))) {
-      temple_tmp_8363=1;
+      temple_tmp_8397=1;
     }
-    if(temple_tmp_8363) {
-      temple_tmp_8362=0;
+    if(temple_tmp_8397) {
+      temple_tmp_8396=0;
       if((index==0)) {
-        temple_tmp_8362=1;
+        temple_tmp_8396=1;
       }
-      if(!temple_tmp_8362) {
-        temple_tmp_8362=0;
-        if((index==TempleCastS32((temple_count_8343-1)))) {
-          temple_tmp_8362=1;
+      if(!temple_tmp_8396) {
+        temple_tmp_8396=0;
+        if((index==TempleCastS32((temple_count_8377-1)))) {
+          temple_tmp_8396=1;
         }
       }
-      temple_tmp_8363=0;
-      if(temple_tmp_8362) {
-        temple_tmp_8363=1;
+      temple_tmp_8397=0;
+      if(temple_tmp_8396) {
+        temple_tmp_8397=1;
       }
     }
-    if(temple_tmp_8363) {
-      RsRouteBounds(TempleCastS16(piece),(&(temple_bounds_8364)));
-      if((index==TempleCastS32((temple_count_8343-1)))) {
-        temple_tmp_8366=TempleCastS32(1);
+    if(temple_tmp_8397) {
+      RsRouteBounds(TempleCastS16(piece),(&(temple_bounds_8398)));
+      if((index==TempleCastS32((temple_count_8377-1)))) {
+        temple_tmp_8400=TempleCastS32(1);
       } else {
-        temple_tmp_8366=TempleCastS32(TempleCastS32((-(1))));
+        temple_tmp_8400=TempleCastS32(TempleCastS32((-(1))));
       }
-      temple_forward_8365=TempleCastS16(temple_tmp_8366);
+      temple_forward_8399=TempleCastS16(temple_tmp_8400);
       if((gate->tangent.x!=0)) {
-        if((TempleCastS32((gate->tangent.x*temple_forward_8365))>0)) {
-          temple_tmp_8367=TempleCastS32(temple_bounds_8364.maximum_x);
+        if((TempleCastS32((gate->tangent.x*temple_forward_8399))>0)) {
+          temple_tmp_8401=TempleCastS32(temple_bounds_8398.maximum_x);
         } else {
-          temple_tmp_8367=TempleCastS32(temple_bounds_8364.minimum_x);
+          temple_tmp_8401=TempleCastS32(temple_bounds_8398.minimum_x);
         }
-        (gate->center.x=TempleCastS32(temple_tmp_8367));
+        (gate->center.x=TempleCastS32(temple_tmp_8401));
       } else {
-        if((TempleCastS32((gate->tangent.z*temple_forward_8365))>0)) {
-          temple_tmp_8368=TempleCastS32(temple_bounds_8364.maximum_z);
+        if((TempleCastS32((gate->tangent.z*temple_forward_8399))>0)) {
+          temple_tmp_8402=TempleCastS32(temple_bounds_8398.maximum_z);
         } else {
-          temple_tmp_8368=TempleCastS32(temple_bounds_8364.minimum_z);
+          temple_tmp_8402=TempleCastS32(temple_bounds_8398.minimum_z);
         }
-        (gate->center.z=TempleCastS32(temple_tmp_8368));
+        (gate->center.z=TempleCastS32(temple_tmp_8402));
       }
     }
     return;
@@ -424,43 +424,43 @@ legacy_void RsExtendedOwootGatesRouteAuthoredGate(
   if(RsExtendedOwootGatesRouteCorkscrewGate(TempleCastS16(piece),TempleCastS16(index),gate)) {
     return;
   }
-  temple_tmp_8369=RsRouteObject(TempleCastS16(piece));
-  temple_tmp_8370=0;
-  if((temple_tmp_8369->ss_physical_model==PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
-    temple_tmp_8370=1;
+  temple_tmp_8403=RsRouteObject(TempleCastS16(piece));
+  temple_tmp_8404=0;
+  if((temple_tmp_8403->ss_physical_model==PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
+    temple_tmp_8404=1;
   }
-  if(temple_tmp_8370) {
-    temple_tmp_8370=0;
+  if(temple_tmp_8404) {
+    temple_tmp_8404=0;
     if((!(RsRouteIsRollRamp(TempleCastS16(piece))))) {
-      temple_tmp_8370=1;
+      temple_tmp_8404=1;
     }
   }
-  if(temple_tmp_8370) {
+  if(temple_tmp_8404) {
     RsExtendedOwootGatesRouteGeometryPoints(
-        TempleCastS16(piece),temple_before_8341,TempleCastS16(0),0);
-    RsExtendedOwootGatesRouteGeometryPoints(TempleCastS16(piece),temple_after_8342,
-        TempleCastS16(TempleCastS32((temple_count_8343-1))),0);
-    RsRouteVector((&(temple_before_8341[0])),&temple_tmp_8371);
-    MemCpy(&(temple_first_8353),&(temple_tmp_8371),sizeof(COwootPoint));
-    RsRouteVector((&(temple_after_8342[0])),&temple_tmp_8372);
-    MemCpy(&(temple_second_8355),&(temple_tmp_8372),sizeof(COwootPoint));
-    RsRouteDelta((&(temple_second_8355)),(&(temple_first_8353)),&temple_tmp_8373);
-    MemCpy(&(gate->tangent),&(temple_tmp_8373),sizeof(COwootPoint));
+        TempleCastS16(piece),temple_before_8375,TempleCastS16(0),0);
+    RsExtendedOwootGatesRouteGeometryPoints(TempleCastS16(piece),temple_after_8376,
+        TempleCastS16(TempleCastS32((temple_count_8377-1))),0);
+    RsRouteVector((&(temple_before_8375[0])),&temple_tmp_8405);
+    MemCpy(&(temple_first_8387),&(temple_tmp_8405),sizeof(COwootPoint));
+    RsRouteVector((&(temple_after_8376[0])),&temple_tmp_8406);
+    MemCpy(&(temple_second_8389),&(temple_tmp_8406),sizeof(COwootPoint));
+    RsRouteDelta((&(temple_second_8389)),(&(temple_first_8387)),&temple_tmp_8407);
+    MemCpy(&(gate->tangent),&(temple_tmp_8407),sizeof(COwootPoint));
     if((!(0))) {
       (gate->tangent.y=TempleCastS32(0));
     }
-    temple_tmp_8374=0;
+    temple_tmp_8408=0;
     if((!(0))) {
-      temple_tmp_8374=1;
+      temple_tmp_8408=1;
     }
-    if(temple_tmp_8374) {
-      temple_tmp_8374=0;
+    if(temple_tmp_8408) {
+      temple_tmp_8408=0;
       if((RsRouteAbs(TempleCastS32(gate->tangent.x))>
             RsRouteAbs(TempleCastS32(gate->tangent.z)))) {
-        temple_tmp_8374=1;
+        temple_tmp_8408=1;
       }
     }
-    if(temple_tmp_8374) {
+    if(temple_tmp_8408) {
       (gate->tangent.z=TempleCastS32(0));
     } else {
       if((!(0))) {
@@ -472,12 +472,12 @@ legacy_void RsExtendedOwootGatesRouteAuthoredGate(
     (gate->tangent.y=TempleCastS32(0));
     (gate->edge.y=TempleCastS32(0));
   }
-  temple_half_width_8375=
+  temple_half_width_8409=
       TempleCastS32(TempleCastS32(TempleDivideS64(RsRouteMaximumComponent((&(gate->edge))),2)));
-  if((temple_half_width_8375<120)) {
-    (temple_half_width_8375=TempleCastS32(120));
+  if((temple_half_width_8409<120)) {
+    (temple_half_width_8409=TempleCastS32(120));
   }
-  MemCpy(&temple_edge_8376,&(gate->edge),sizeof(COwootPoint));
+  MemCpy(&temple_edge_8410,&(gate->edge),sizeof(COwootPoint));
   RsRouteNormalize((&(gate->tangent)));
   RsRouteNormalize((&(gate->edge)));
   (gate->normal.x=TempleCastS32(TempleCastS32((TempleCastS32((gate->tangent.y*gate->edge.z))-
@@ -487,47 +487,47 @@ legacy_void RsExtendedOwootGatesRouteAuthoredGate(
   (gate->normal.z=TempleCastS32(TempleCastS32((TempleCastS32((gate->tangent.x*gate->edge.y))-
       TempleCastS32((gate->tangent.y*gate->edge.x))))));
   RsRouteNormalize((&(gate->normal)));
-  (gate->normal_limit=TempleCastS32(TempleCastS32((temple_half_width_8375*
+  (gate->normal_limit=TempleCastS32(TempleCastS32((temple_half_width_8409*
       TempleCastS32((TempleCastS32((RsRouteAbs(TempleCastS32(gate->normal.x))+
                           RsRouteAbs(TempleCastS32(gate->normal.y))))+
           RsRouteAbs(TempleCastS32(gate->normal.z))))))));
-  MemCpy(&(gate->edge),&(temple_edge_8376),sizeof(COwootPoint));
+  MemCpy(&(gate->edge),&(temple_edge_8410),sizeof(COwootPoint));
   (gate->edge.y=TempleCastS32(0));
   RsRouteNormalize((&(gate->edge)));
   (gate->lateral_limit=TempleCastS32(TempleCastS32(TempleDivideS64(
-      RsRouteAbs(TempleCastS32(RsRouteDot((&(temple_edge_8376)),(&(gate->edge))))),2))));
-  temple_tmp_8377=RsRouteObject(TempleCastS16(piece));
-  temple_tmp_8378=0;
-  if((temple_tmp_8377->ss_physical_model==PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
-    temple_tmp_8378=1;
+      RsRouteAbs(TempleCastS32(RsRouteDot((&(temple_edge_8410)),(&(gate->edge))))),2))));
+  temple_tmp_8411=RsRouteObject(TempleCastS16(piece));
+  temple_tmp_8412=0;
+  if((temple_tmp_8411->ss_physical_model==PHYSICAL_MODEL_CORKSCREW_LEFT_RIGHT)) {
+    temple_tmp_8412=1;
   }
-  if(temple_tmp_8378) {
-    temple_tmp_8378=0;
+  if(temple_tmp_8412) {
+    temple_tmp_8412=0;
     if((!(RsRouteIsRollRamp(TempleCastS16(piece))))) {
-      temple_tmp_8378=1;
+      temple_tmp_8412=1;
     }
   }
-  temple_tmp_8380=0;
-  if(temple_tmp_8378) {
-    temple_tmp_8380=1;
+  temple_tmp_8414=0;
+  if(temple_tmp_8412) {
+    temple_tmp_8414=1;
   }
-  if(temple_tmp_8380) {
-    temple_tmp_8379=0;
+  if(temple_tmp_8414) {
+    temple_tmp_8413=0;
     if((index==0)) {
-      temple_tmp_8379=1;
+      temple_tmp_8413=1;
     }
-    if(!temple_tmp_8379) {
-      temple_tmp_8379=0;
-      if((index==TempleCastS32((temple_count_8343-1)))) {
-        temple_tmp_8379=1;
+    if(!temple_tmp_8413) {
+      temple_tmp_8413=0;
+      if((index==TempleCastS32((temple_count_8377-1)))) {
+        temple_tmp_8413=1;
       }
     }
-    temple_tmp_8380=0;
-    if(temple_tmp_8379) {
-      temple_tmp_8380=1;
+    temple_tmp_8414=0;
+    if(temple_tmp_8413) {
+      temple_tmp_8414=1;
     }
   }
-  if(temple_tmp_8380) {
+  if(temple_tmp_8414) {
     (gate->lateral_limit=TempleCastS32(TempleCastS32((120*
         TempleCastS32((RsRouteAbs(TempleCastS32(gate->edge.x))+
             RsRouteAbs(TempleCastS32(gate->edge.z))))))));
@@ -541,567 +541,567 @@ legacy_void RsRouteGate(legacy_s16 piece,legacy_s16 index,COwootGate *gate)
 
 legacy_s32 RsRouteGateDistance(COwootGate *gate,COwootPoint *position)
 {
-  COwootPoint temple_relative_8381;
-  COwootPoint temple_tmp_8382;
-  RsRouteDelta(position,(&(gate->center)),&temple_tmp_8382);
-  MemCpy(&temple_relative_8381,&(temple_tmp_8382),sizeof(COwootPoint));
-  return TempleCastS32(RsRouteDot((&(temple_relative_8381)),(&(gate->tangent))));
+  COwootPoint temple_relative_8415;
+  COwootPoint temple_tmp_8416;
+  RsRouteDelta(position,(&(gate->center)),&temple_tmp_8416);
+  MemCpy(&temple_relative_8415,&(temple_tmp_8416),sizeof(COwootPoint));
+  return TempleCastS32(RsRouteDot((&(temple_relative_8415)),(&(gate->tangent))));
 }
 
 legacy_s16 RsExtendedOwootGatesRouteFraction(legacy_s32 numerator,legacy_s32 denominator)
 {
-  legacy_s16 noreg temple_fraction_8383;
-  legacy_u16 noreg temple_bit_8385;
-  legacy_s32 *temple_tmp_8386;
-  legacy_s16 *temple_tmp_8387;
-  legacy_s32 *temple_tmp_8388;
-  legacy_s16 *temple_tmp_8389;
-  legacy_s16 noreg temple_tmp_8390;
-  legacy_u16 *temple_tmp_8391;
-  legacy_u16 noreg temple_tmp_8392;
-  temple_fraction_8383=TempleCastS16(0);
+  legacy_s16 noreg temple_fraction_8417;
+  legacy_u16 noreg temple_bit_8419;
+  legacy_s32 *temple_tmp_8420;
+  legacy_s16 *temple_tmp_8421;
+  legacy_s32 *temple_tmp_8422;
+  legacy_s16 *temple_tmp_8423;
+  legacy_s16 noreg temple_tmp_8424;
+  legacy_u16 *temple_tmp_8425;
+  legacy_u16 noreg temple_tmp_8426;
+  temple_fraction_8417=TempleCastS16(0);
   if((numerator>=denominator)) {
     return TempleCastS16(TempleCastS32((1<<10)));
   }
-  temple_bit_8385=TempleCastU16(0);
+  temple_bit_8419=TempleCastU16(0);
   while(1) {
-    if(!((temple_bit_8385<10))) {
+    if(!((temple_bit_8419<10))) {
       break;
     }
-    temple_tmp_8386=&(numerator);
-    ((*temple_tmp_8386)=TempleCastS32(((*temple_tmp_8386)*2)));
-    temple_tmp_8387=&(temple_fraction_8383);
-    ((*temple_tmp_8387)=TempleCastS16(((*temple_tmp_8387)*2)));
+    temple_tmp_8420=&(numerator);
+    ((*temple_tmp_8420)=TempleCastS32(((*temple_tmp_8420)*2)));
+    temple_tmp_8421=&(temple_fraction_8417);
+    ((*temple_tmp_8421)=TempleCastS16(((*temple_tmp_8421)*2)));
     if((numerator>=denominator)) {
-      temple_tmp_8388=&(numerator);
-      ((*temple_tmp_8388)=TempleCastS32(((*temple_tmp_8388)-denominator)));
-      temple_tmp_8389=&(temple_fraction_8383);
-      temple_tmp_8390=*temple_tmp_8389;
-      *temple_tmp_8389=TempleCastS16((temple_tmp_8390+1));
-      temple_tmp_8390;
+      temple_tmp_8422=&(numerator);
+      ((*temple_tmp_8422)=TempleCastS32(((*temple_tmp_8422)-denominator)));
+      temple_tmp_8423=&(temple_fraction_8417);
+      temple_tmp_8424=*temple_tmp_8423;
+      *temple_tmp_8423=TempleCastS16((temple_tmp_8424+1));
+      temple_tmp_8424;
     }
-    temple_tmp_8391=&(temple_bit_8385);
-    temple_tmp_8392=*temple_tmp_8391;
-    *temple_tmp_8391=TempleCastU16((temple_tmp_8392+1));
-    temple_tmp_8392;
+    temple_tmp_8425=&(temple_bit_8419);
+    temple_tmp_8426=*temple_tmp_8425;
+    *temple_tmp_8425=TempleCastU16((temple_tmp_8426+1));
+    temple_tmp_8426;
   }
-  return TempleCastS16(temple_fraction_8383);
+  return TempleCastS16(temple_fraction_8417);
 }
 
 legacy_s16 RsExtendedOwootGatesRouteGateCrossing(
     COwootGate *gate,COwootPoint *previous,COwootPoint *current,legacy_s16 direction)
 {
-  legacy_s32 noreg temple_first_8393;
-  legacy_s32 noreg temple_second_8394;
-  legacy_s32 noreg temple_tmp_8395;
-  legacy_s32 noreg temple_tmp_8396;
-  temple_first_8393=
+  legacy_s32 noreg temple_first_8427;
+  legacy_s32 noreg temple_second_8428;
+  legacy_s32 noreg temple_tmp_8429;
+  legacy_s32 noreg temple_tmp_8430;
+  temple_first_8427=
       TempleCastS32(TempleCastS32((RsRouteGateDistance(gate,previous)*direction)));
-  temple_second_8394=
+  temple_second_8428=
       TempleCastS32(TempleCastS32((RsRouteGateDistance(gate,current)*direction)));
-  temple_tmp_8395=0;
-  if((temple_first_8393>0)) {
-    temple_tmp_8395=1;
+  temple_tmp_8429=0;
+  if((temple_first_8427>0)) {
+    temple_tmp_8429=1;
   }
-  if(!temple_tmp_8395) {
-    temple_tmp_8395=0;
-    if((temple_second_8394<0)) {
-      temple_tmp_8395=1;
+  if(!temple_tmp_8429) {
+    temple_tmp_8429=0;
+    if((temple_second_8428<0)) {
+      temple_tmp_8429=1;
     }
   }
-  temple_tmp_8396=0;
-  if(temple_tmp_8395) {
-    temple_tmp_8396=1;
+  temple_tmp_8430=0;
+  if(temple_tmp_8429) {
+    temple_tmp_8430=1;
   }
-  if(!temple_tmp_8396) {
-    temple_tmp_8396=0;
-    if((temple_first_8393==temple_second_8394)) {
-      temple_tmp_8396=1;
+  if(!temple_tmp_8430) {
+    temple_tmp_8430=0;
+    if((temple_first_8427==temple_second_8428)) {
+      temple_tmp_8430=1;
     }
   }
-  if(temple_tmp_8396) {
+  if(temple_tmp_8430) {
     return TempleCastS16(TempleCastS32((-(1))));
   }
   return TempleCastS16(
-      RsExtendedOwootGatesRouteFraction(TempleCastS32(TempleCastS32((-(temple_first_8393)))),
-          TempleCastS32(TempleCastS32((temple_second_8394-temple_first_8393)))));
+      RsExtendedOwootGatesRouteFraction(TempleCastS32(TempleCastS32((-(temple_first_8427)))),
+          TempleCastS32(TempleCastS32((temple_second_8428-temple_first_8427)))));
 }
 
 legacy_void RsExtendedOwootGatesRouteSliceAdd(CVector *slice,legacy_u16 *count,CVector *point)
 {
-  legacy_u16 noreg temple_index_8398;
-  legacy_s32 noreg temple_tmp_8399;
-  legacy_s32 noreg temple_tmp_8400;
-  legacy_u16 *temple_tmp_8401;
-  legacy_u16 noreg temple_tmp_8402;
-  legacy_u16 *temple_tmp_8403;
-  legacy_u16 noreg temple_tmp_8404;
-  temple_index_8398=TempleCastU16(0);
+  legacy_u16 noreg temple_index_8432;
+  legacy_s32 noreg temple_tmp_8433;
+  legacy_s32 noreg temple_tmp_8434;
+  legacy_u16 *temple_tmp_8435;
+  legacy_u16 noreg temple_tmp_8436;
+  legacy_u16 *temple_tmp_8437;
+  legacy_u16 noreg temple_tmp_8438;
+  temple_index_8432=TempleCastU16(0);
   while(1) {
-    if(!((temple_index_8398<(*(count))))) {
+    if(!((temple_index_8432<(*(count))))) {
       break;
     }
-    temple_tmp_8399=0;
-    if((slice[temple_index_8398].x==point->x)) {
-      temple_tmp_8399=1;
+    temple_tmp_8433=0;
+    if((slice[temple_index_8432].x==point->x)) {
+      temple_tmp_8433=1;
     }
-    if(temple_tmp_8399) {
-      temple_tmp_8399=0;
-      if((slice[temple_index_8398].y==point->y)) {
-        temple_tmp_8399=1;
+    if(temple_tmp_8433) {
+      temple_tmp_8433=0;
+      if((slice[temple_index_8432].y==point->y)) {
+        temple_tmp_8433=1;
       }
     }
-    temple_tmp_8400=0;
-    if(temple_tmp_8399) {
-      temple_tmp_8400=1;
+    temple_tmp_8434=0;
+    if(temple_tmp_8433) {
+      temple_tmp_8434=1;
     }
-    if(temple_tmp_8400) {
-      temple_tmp_8400=0;
-      if((slice[temple_index_8398].z==point->z)) {
-        temple_tmp_8400=1;
+    if(temple_tmp_8434) {
+      temple_tmp_8434=0;
+      if((slice[temple_index_8432].z==point->z)) {
+        temple_tmp_8434=1;
       }
     }
-    if(temple_tmp_8400) {
+    if(temple_tmp_8434) {
       return;
     }
-    temple_tmp_8401=&(temple_index_8398);
-    temple_tmp_8402=*temple_tmp_8401;
-    *temple_tmp_8401=TempleCastU16((temple_tmp_8402+1));
-    temple_tmp_8402;
+    temple_tmp_8435=&(temple_index_8432);
+    temple_tmp_8436=*temple_tmp_8435;
+    *temple_tmp_8435=TempleCastU16((temple_tmp_8436+1));
+    temple_tmp_8436;
   }
   if(((*(count))<TempleCastU32((2*16)))) {
-    temple_tmp_8403=&((*(count)));
-    temple_tmp_8404=*temple_tmp_8403;
-    *temple_tmp_8403=TempleCastU16((temple_tmp_8404+1));
-    MemCpy(&(slice[temple_tmp_8404]),&((*(point))),sizeof(CVector));
+    temple_tmp_8437=&((*(count)));
+    temple_tmp_8438=*temple_tmp_8437;
+    *temple_tmp_8437=TempleCastU16((temple_tmp_8438+1));
+    MemCpy(&(slice[temple_tmp_8438]),&((*(point))),sizeof(CVector));
   }
 }
 
 legacy_u16 RsExtendedOwootGatesRoutePortalSlice(COwootGate *gate,CVector *points,legacy_u16 count,
     COwootPoint *translation,legacy_u16 crossing_point,CVector *slice)
 {
-  legacy_s32 noreg temple_tmp_8405;
-  legacy_s32 noreg temple_tmp_8406;
-  CVector temple_relative_8407[(2*16)];
-  legacy_s32 temple_distances_8408[(2*16)];
-  COwootPoint temple_crossing_8409;
-  COwootPoint temple_tmp_8410;
-  legacy_s32 *temple_tmp_8411;
-  legacy_s32 *temple_tmp_8412;
-  legacy_s32 *temple_tmp_8413;
-  legacy_s32 noreg temple_correction_8414;
-  legacy_u16 noreg temple_length_8415;
-  legacy_u16 noreg temple_index_8417;
-  COwootPoint temple_point_8418;
-  COwootPoint temple_tmp_8419;
-  legacy_s32 *temple_tmp_8420;
-  legacy_s32 *temple_tmp_8421;
-  legacy_s32 *temple_tmp_8422;
-  legacy_s32 noreg temple_plane_distance_8423;
-  legacy_s64 temple_length2_8424;
-  legacy_s32 *temple_tmp_8425;
-  legacy_s32 *temple_tmp_8426;
-  legacy_s32 *temple_tmp_8427;
-  legacy_s32 *temple_tmp_8428;
-  legacy_s32 *temple_tmp_8429;
-  legacy_s32 noreg temple_tmp_8430;
-  legacy_s32 noreg temple_tmp_8431;
-  legacy_u16 *temple_tmp_8432;
-  legacy_u16 noreg temple_tmp_8433;
-  legacy_u16 noreg temple_rim_count_8434;
-  legacy_u16 noreg temple_index_8436;
-  legacy_u16 noreg temple_neighbor_8437;
-  legacy_u16 noreg temple_edge_8439;
-  legacy_u32 noreg temple_tmp_8440;
-  legacy_u16 noreg temple_other_8441;
-  legacy_s32 noreg temple_tmp_8442;
-  legacy_s32 noreg temple_first_8443;
-  legacy_s32 noreg temple_second_8444;
-  legacy_s32 noreg temple_tmp_8445;
-  legacy_s32 noreg temple_tmp_8446;
-  legacy_s32 noreg temple_tmp_8447;
-  CVector temple_point_8448;
-  legacy_s16 *temple_tmp_8449;
-  legacy_s16 *temple_tmp_8450;
-  legacy_u16 *temple_tmp_8451;
-  legacy_u16 noreg temple_tmp_8452;
-  legacy_u16 *temple_tmp_8453;
-  legacy_u16 noreg temple_tmp_8454;
-  temple_tmp_8405=0;
+  legacy_s32 noreg temple_tmp_8439;
+  legacy_s32 noreg temple_tmp_8440;
+  CVector temple_relative_8441[(2*16)];
+  legacy_s32 temple_distances_8442[(2*16)];
+  COwootPoint temple_crossing_8443;
+  COwootPoint temple_tmp_8444;
+  legacy_s32 *temple_tmp_8445;
+  legacy_s32 *temple_tmp_8446;
+  legacy_s32 *temple_tmp_8447;
+  legacy_s32 noreg temple_correction_8448;
+  legacy_u16 noreg temple_length_8449;
+  legacy_u16 noreg temple_index_8451;
+  COwootPoint temple_point_8452;
+  COwootPoint temple_tmp_8453;
+  legacy_s32 *temple_tmp_8454;
+  legacy_s32 *temple_tmp_8455;
+  legacy_s32 *temple_tmp_8456;
+  legacy_s32 noreg temple_plane_distance_8457;
+  legacy_s64 temple_length2_8458;
+  legacy_s32 *temple_tmp_8459;
+  legacy_s32 *temple_tmp_8460;
+  legacy_s32 *temple_tmp_8461;
+  legacy_s32 *temple_tmp_8462;
+  legacy_s32 *temple_tmp_8463;
+  legacy_s32 noreg temple_tmp_8464;
+  legacy_s32 noreg temple_tmp_8465;
+  legacy_u16 *temple_tmp_8466;
+  legacy_u16 noreg temple_tmp_8467;
+  legacy_u16 noreg temple_rim_count_8468;
+  legacy_u16 noreg temple_index_8470;
+  legacy_u16 noreg temple_neighbor_8471;
+  legacy_u16 noreg temple_edge_8473;
+  legacy_u32 noreg temple_tmp_8474;
+  legacy_u16 noreg temple_other_8475;
+  legacy_s32 noreg temple_tmp_8476;
+  legacy_s32 noreg temple_first_8477;
+  legacy_s32 noreg temple_second_8478;
+  legacy_s32 noreg temple_tmp_8479;
+  legacy_s32 noreg temple_tmp_8480;
+  legacy_s32 noreg temple_tmp_8481;
+  CVector temple_point_8482;
+  legacy_s16 *temple_tmp_8483;
+  legacy_s16 *temple_tmp_8484;
+  legacy_u16 *temple_tmp_8485;
+  legacy_u16 noreg temple_tmp_8486;
+  legacy_u16 *temple_tmp_8487;
+  legacy_u16 noreg temple_tmp_8488;
+  temple_tmp_8439=0;
   if((count<4)) {
-    temple_tmp_8405=1;
+    temple_tmp_8439=1;
   }
-  if(!temple_tmp_8405) {
-    temple_tmp_8405=0;
+  if(!temple_tmp_8439) {
+    temple_tmp_8439=0;
     if((count>TempleCastU32((2*16)))) {
-      temple_tmp_8405=1;
+      temple_tmp_8439=1;
     }
   }
-  temple_tmp_8406=0;
-  if(temple_tmp_8405) {
-    temple_tmp_8406=1;
+  temple_tmp_8440=0;
+  if(temple_tmp_8439) {
+    temple_tmp_8440=1;
   }
-  if(!temple_tmp_8406) {
-    temple_tmp_8406=0;
+  if(!temple_tmp_8440) {
+    temple_tmp_8440=0;
     if((TempleCastU32((count&1))!=TempleCastU32(0))) {
-      temple_tmp_8406=1;
+      temple_tmp_8440=1;
     }
   }
-  if(temple_tmp_8406) {
+  if(temple_tmp_8440) {
     return TempleCastU16(0);
   }
-  RsRouteVector((&(points[crossing_point])),&temple_tmp_8410);
-  MemCpy(&temple_crossing_8409,&(temple_tmp_8410),sizeof(COwootPoint));
-  temple_tmp_8411=&(temple_crossing_8409.x);
-  ((*temple_tmp_8411)=
-          TempleCastS32(((*temple_tmp_8411)+TempleCastS32((translation->x-gate->center.x)))));
-  temple_tmp_8412=&(temple_crossing_8409.y);
-  ((*temple_tmp_8412)=
-          TempleCastS32(((*temple_tmp_8412)+TempleCastS32((translation->y-gate->center.y)))));
-  temple_tmp_8413=&(temple_crossing_8409.z);
-  ((*temple_tmp_8413)=
-          TempleCastS32(((*temple_tmp_8413)+TempleCastS32((translation->z-gate->center.z)))));
-  temple_correction_8414=TempleCastS32(RsRouteDot((&(temple_crossing_8409)),(&(gate->tangent))));
-  temple_length_8415=TempleCastU16(0);
-  temple_index_8417=TempleCastU16(0);
+  RsRouteVector((&(points[crossing_point])),&temple_tmp_8444);
+  MemCpy(&temple_crossing_8443,&(temple_tmp_8444),sizeof(COwootPoint));
+  temple_tmp_8445=&(temple_crossing_8443.x);
+  ((*temple_tmp_8445)=
+          TempleCastS32(((*temple_tmp_8445)+TempleCastS32((translation->x-gate->center.x)))));
+  temple_tmp_8446=&(temple_crossing_8443.y);
+  ((*temple_tmp_8446)=
+          TempleCastS32(((*temple_tmp_8446)+TempleCastS32((translation->y-gate->center.y)))));
+  temple_tmp_8447=&(temple_crossing_8443.z);
+  ((*temple_tmp_8447)=
+          TempleCastS32(((*temple_tmp_8447)+TempleCastS32((translation->z-gate->center.z)))));
+  temple_correction_8448=TempleCastS32(RsRouteDot((&(temple_crossing_8443)),(&(gate->tangent))));
+  temple_length_8449=TempleCastU16(0);
+  temple_index_8451=TempleCastU16(0);
   while(1) {
-    if(!((temple_index_8417<count))) {
+    if(!((temple_index_8451<count))) {
       break;
     }
-    RsRouteVector((&(points[temple_index_8417])),&temple_tmp_8419);
-    MemCpy(&temple_point_8418,&(temple_tmp_8419),sizeof(COwootPoint));
-    temple_tmp_8420=&(temple_point_8418.x);
-    ((*temple_tmp_8420)=
-            TempleCastS32(((*temple_tmp_8420)+TempleCastS32((translation->x-gate->center.x)))));
-    temple_tmp_8421=&(temple_point_8418.y);
-    ((*temple_tmp_8421)=
-            TempleCastS32(((*temple_tmp_8421)+TempleCastS32((translation->y-gate->center.y)))));
-    temple_tmp_8422=&(temple_point_8418.z);
-    ((*temple_tmp_8422)=
-            TempleCastS32(((*temple_tmp_8422)+TempleCastS32((translation->z-gate->center.z)))));
-    temple_plane_distance_8423=TempleCastS32(TempleCastS32(
-        (RsRouteDot((&(temple_point_8418)),(&(gate->tangent)))-temple_correction_8414)));
+    RsRouteVector((&(points[temple_index_8451])),&temple_tmp_8453);
+    MemCpy(&temple_point_8452,&(temple_tmp_8453),sizeof(COwootPoint));
+    temple_tmp_8454=&(temple_point_8452.x);
+    ((*temple_tmp_8454)=
+            TempleCastS32(((*temple_tmp_8454)+TempleCastS32((translation->x-gate->center.x)))));
+    temple_tmp_8455=&(temple_point_8452.y);
+    ((*temple_tmp_8455)=
+            TempleCastS32(((*temple_tmp_8455)+TempleCastS32((translation->y-gate->center.y)))));
+    temple_tmp_8456=&(temple_point_8452.z);
+    ((*temple_tmp_8456)=
+            TempleCastS32(((*temple_tmp_8456)+TempleCastS32((translation->z-gate->center.z)))));
+    temple_plane_distance_8457=TempleCastS32(TempleCastS32(
+        (RsRouteDot((&(temple_point_8452)),(&(gate->tangent)))-temple_correction_8448)));
     if(0) {
-      temple_length2_8424=(((TempleCastS64(gate->tangent.x)*gate->tangent.x)+
+      temple_length2_8458=(((TempleCastS64(gate->tangent.x)*gate->tangent.x)+
                                 (TempleCastS64(gate->tangent.y)*gate->tangent.y))+
           (TempleCastS64(gate->tangent.z)*gate->tangent.z));
-      if(temple_length2_8424) {
-        temple_tmp_8425=&(temple_point_8418.x);
-        ((*temple_tmp_8425)=TempleCastS32(((*temple_tmp_8425)-
+      if(temple_length2_8458) {
+        temple_tmp_8459=&(temple_point_8452.x);
+        ((*temple_tmp_8459)=TempleCastS32(((*temple_tmp_8459)-
             TempleCastS32(
-                TempleDivideS64((TempleCastS64(temple_correction_8414)*gate->tangent.x),
-                    temple_length2_8424)))));
-        temple_tmp_8426=&(temple_point_8418.y);
-        ((*temple_tmp_8426)=TempleCastS32(((*temple_tmp_8426)-
+                TempleDivideS64((TempleCastS64(temple_correction_8448)*gate->tangent.x),
+                    temple_length2_8458)))));
+        temple_tmp_8460=&(temple_point_8452.y);
+        ((*temple_tmp_8460)=TempleCastS32(((*temple_tmp_8460)-
             TempleCastS32(
-                TempleDivideS64((TempleCastS64(temple_correction_8414)*gate->tangent.y),
-                    temple_length2_8424)))));
-        temple_tmp_8427=&(temple_point_8418.z);
-        ((*temple_tmp_8427)=TempleCastS32(((*temple_tmp_8427)-
+                TempleDivideS64((TempleCastS64(temple_correction_8448)*gate->tangent.y),
+                    temple_length2_8458)))));
+        temple_tmp_8461=&(temple_point_8452.z);
+        ((*temple_tmp_8461)=TempleCastS32(((*temple_tmp_8461)-
             TempleCastS32(
-                TempleDivideS64((TempleCastS64(temple_correction_8414)*gate->tangent.z),
-                    temple_length2_8424)))));
+                TempleDivideS64((TempleCastS64(temple_correction_8448)*gate->tangent.z),
+                    temple_length2_8458)))));
       }
     } else {
       if((gate->tangent.x!=0)) {
-        temple_tmp_8428=&(temple_point_8418.x);
-        ((*temple_tmp_8428)=TempleCastS32(((*temple_tmp_8428)-
-            TempleCastS32(TempleDivideS64(temple_correction_8414,gate->tangent.x)))));
+        temple_tmp_8462=&(temple_point_8452.x);
+        ((*temple_tmp_8462)=TempleCastS32(((*temple_tmp_8462)-
+            TempleCastS32(TempleDivideS64(temple_correction_8448,gate->tangent.x)))));
       } else {
-        temple_tmp_8429=&(temple_point_8418.z);
-        ((*temple_tmp_8429)=TempleCastS32(((*temple_tmp_8429)-
-            TempleCastS32(TempleDivideS64(temple_correction_8414,gate->tangent.z)))));
+        temple_tmp_8463=&(temple_point_8452.z);
+        ((*temple_tmp_8463)=TempleCastS32(((*temple_tmp_8463)-
+            TempleCastS32(TempleDivideS64(temple_correction_8448,gate->tangent.z)))));
       }
     }
-    (temple_relative_8407[temple_index_8417].x=TempleCastS16(TempleCastS16(TempleCastS32(
-        TempleDivideS64(RsRouteDot((&(temple_point_8418)),(&(gate->edge))),256)))));
+    (temple_relative_8441[temple_index_8451].x=TempleCastS16(TempleCastS16(TempleCastS32(
+        TempleDivideS64(RsRouteDot((&(temple_point_8452)),(&(gate->edge))),256)))));
     if(0) {
-      temple_tmp_8430=TempleCastS32(TempleCastS16(TempleCastS32(
-          TempleDivideS64(RsRouteDot((&(temple_point_8418)),(&(gate->normal))),256))));
+      temple_tmp_8464=TempleCastS32(TempleCastS16(TempleCastS32(
+          TempleDivideS64(RsRouteDot((&(temple_point_8452)),(&(gate->normal))),256))));
     } else {
-      temple_tmp_8430=TempleCastS32(TempleCastS16(temple_point_8418.y));
+      temple_tmp_8464=TempleCastS32(TempleCastS16(temple_point_8452.y));
     }
-    (temple_relative_8407[temple_index_8417].y=TempleCastS16(temple_tmp_8430));
-    (temple_relative_8407[temple_index_8417].z=TempleCastS16(0));
+    (temple_relative_8441[temple_index_8451].y=TempleCastS16(temple_tmp_8464));
+    (temple_relative_8441[temple_index_8451].z=TempleCastS16(0));
     if(0) {
-      temple_tmp_8431=TempleCastS32(temple_plane_distance_8423);
+      temple_tmp_8465=TempleCastS32(temple_plane_distance_8457);
     } else {
-      temple_tmp_8431=TempleCastS32(RsRouteDot((&(temple_point_8418)),(&(gate->tangent))));
+      temple_tmp_8465=TempleCastS32(RsRouteDot((&(temple_point_8452)),(&(gate->tangent))));
     }
-    (temple_distances_8408[temple_index_8417]=TempleCastS32(temple_tmp_8431));
-    if((temple_distances_8408[temple_index_8417]==0)) {
+    (temple_distances_8442[temple_index_8451]=TempleCastS32(temple_tmp_8465));
+    if((temple_distances_8442[temple_index_8451]==0)) {
       RsExtendedOwootGatesRouteSliceAdd(
-          slice,(&(temple_length_8415)),(&(temple_relative_8407[temple_index_8417])));
+          slice,(&(temple_length_8449)),(&(temple_relative_8441[temple_index_8451])));
     }
-    temple_tmp_8432=&(temple_index_8417);
-    temple_tmp_8433=*temple_tmp_8432;
-    *temple_tmp_8432=TempleCastU16((temple_tmp_8433+1));
-    temple_tmp_8433;
+    temple_tmp_8466=&(temple_index_8451);
+    temple_tmp_8467=*temple_tmp_8466;
+    *temple_tmp_8466=TempleCastU16((temple_tmp_8467+1));
+    temple_tmp_8467;
   }
-  temple_rim_count_8434=TempleCastU16(TempleCastU32(TempleDivideU64(count,2)));
-  temple_index_8436=TempleCastU16(0);
+  temple_rim_count_8468=TempleCastU16(TempleCastU32(TempleDivideU64(count,2)));
+  temple_index_8470=TempleCastU16(0);
   while(1) {
-    if(!((temple_index_8436<count))) {
+    if(!((temple_index_8470<count))) {
       break;
     }
-    temple_neighbor_8437=TempleCastU16(TempleCastS32(
-        (TempleCastS32((TempleCastS32(TempleDivideS64(temple_index_8436,temple_rim_count_8434))*
-            temple_rim_count_8434))+
+    temple_neighbor_8471=TempleCastU16(TempleCastS32(
+        (TempleCastS32((TempleCastS32(TempleDivideS64(temple_index_8470,temple_rim_count_8468))*
+            temple_rim_count_8468))+
             TempleCastS32(TempleRemainderS64(
-                TempleCastS32((temple_index_8436+1)),temple_rim_count_8434)))));
-    temple_edge_8439=TempleCastU16(0);
+                TempleCastS32((temple_index_8470+1)),temple_rim_count_8468)))));
+    temple_edge_8473=TempleCastU16(0);
     while(1) {
-      if((temple_index_8436<temple_rim_count_8434)) {
-        temple_tmp_8440=TempleCastU32(2);
+      if((temple_index_8470<temple_rim_count_8468)) {
+        temple_tmp_8474=TempleCastU32(2);
       } else {
-        temple_tmp_8440=TempleCastU32(1);
+        temple_tmp_8474=TempleCastU32(1);
       }
-      if(!((temple_edge_8439<temple_tmp_8440))) {
+      if(!((temple_edge_8473<temple_tmp_8474))) {
         break;
       }
-      if((temple_edge_8439==0)) {
-        temple_tmp_8442=TempleCastS32(temple_neighbor_8437);
+      if((temple_edge_8473==0)) {
+        temple_tmp_8476=TempleCastS32(temple_neighbor_8471);
       } else {
-        temple_tmp_8442=TempleCastS32(TempleCastS32((temple_index_8436+temple_rim_count_8434)));
+        temple_tmp_8476=TempleCastS32(TempleCastS32((temple_index_8470+temple_rim_count_8468)));
       }
-      temple_other_8441=TempleCastU16(temple_tmp_8442);
-      temple_first_8443=TempleCastS32(temple_distances_8408[temple_index_8436]);
-      temple_second_8444=TempleCastS32(temple_distances_8408[temple_other_8441]);
-      temple_tmp_8445=0;
-      if((temple_first_8443<0)) {
-        temple_tmp_8445=1;
+      temple_other_8475=TempleCastU16(temple_tmp_8476);
+      temple_first_8477=TempleCastS32(temple_distances_8442[temple_index_8470]);
+      temple_second_8478=TempleCastS32(temple_distances_8442[temple_other_8475]);
+      temple_tmp_8479=0;
+      if((temple_first_8477<0)) {
+        temple_tmp_8479=1;
       }
-      if(temple_tmp_8445) {
-        temple_tmp_8445=0;
-        if((temple_second_8444>0)) {
-          temple_tmp_8445=1;
+      if(temple_tmp_8479) {
+        temple_tmp_8479=0;
+        if((temple_second_8478>0)) {
+          temple_tmp_8479=1;
         }
       }
-      temple_tmp_8447=0;
-      if(temple_tmp_8445) {
-        temple_tmp_8447=1;
+      temple_tmp_8481=0;
+      if(temple_tmp_8479) {
+        temple_tmp_8481=1;
       }
-      if(!temple_tmp_8447) {
-        temple_tmp_8446=0;
-        if((temple_first_8443>0)) {
-          temple_tmp_8446=1;
+      if(!temple_tmp_8481) {
+        temple_tmp_8480=0;
+        if((temple_first_8477>0)) {
+          temple_tmp_8480=1;
         }
-        if(temple_tmp_8446) {
-          temple_tmp_8446=0;
-          if((temple_second_8444<0)) {
-            temple_tmp_8446=1;
+        if(temple_tmp_8480) {
+          temple_tmp_8480=0;
+          if((temple_second_8478<0)) {
+            temple_tmp_8480=1;
           }
         }
-        temple_tmp_8447=0;
-        if(temple_tmp_8446) {
-          temple_tmp_8447=1;
+        temple_tmp_8481=0;
+        if(temple_tmp_8480) {
+          temple_tmp_8481=1;
         }
       }
-      if((!(temple_tmp_8447))) {
-        goto temple_next_8438;
+      if((!(temple_tmp_8481))) {
+        goto temple_next_8472;
       }
-      MemCpy(&temple_point_8448,&(temple_relative_8407[temple_index_8436]),sizeof(CVector));
-      temple_tmp_8449=&(temple_point_8448.x);
-      ((*temple_tmp_8449)=TempleCastS16(((*temple_tmp_8449)+
+      MemCpy(&temple_point_8482,&(temple_relative_8441[temple_index_8470]),sizeof(CVector));
+      temple_tmp_8483=&(temple_point_8482.x);
+      ((*temple_tmp_8483)=TempleCastS16(((*temple_tmp_8483)+
           TempleCastS16(TempleCastS32(TempleDivideS64(
               TempleCastS32(
-                  (TempleCastS32((TempleCastS32(temple_relative_8407[temple_other_8441].x)-
-                        temple_point_8448.x))*
-                      temple_first_8443)),
-              TempleCastS32((temple_first_8443-temple_second_8444))))))));
-      temple_tmp_8450=&(temple_point_8448.y);
-      ((*temple_tmp_8450)=TempleCastS16(((*temple_tmp_8450)+
+                  (TempleCastS32((TempleCastS32(temple_relative_8441[temple_other_8475].x)-
+                        temple_point_8482.x))*
+                      temple_first_8477)),
+              TempleCastS32((temple_first_8477-temple_second_8478))))))));
+      temple_tmp_8484=&(temple_point_8482.y);
+      ((*temple_tmp_8484)=TempleCastS16(((*temple_tmp_8484)+
           TempleCastS16(TempleCastS32(TempleDivideS64(
               TempleCastS32(
-                  (TempleCastS32((TempleCastS32(temple_relative_8407[temple_other_8441].y)-
-                        temple_point_8448.y))*
-                      temple_first_8443)),
-              TempleCastS32((temple_first_8443-temple_second_8444))))))));
-      RsExtendedOwootGatesRouteSliceAdd(slice,(&(temple_length_8415)),(&(temple_point_8448)));
-    temple_next_8438:;
-      temple_tmp_8451=&(temple_edge_8439);
-      temple_tmp_8452=*temple_tmp_8451;
-      *temple_tmp_8451=TempleCastU16((temple_tmp_8452+1));
-      temple_tmp_8452;
+                  (TempleCastS32((TempleCastS32(temple_relative_8441[temple_other_8475].y)-
+                        temple_point_8482.y))*
+                      temple_first_8477)),
+              TempleCastS32((temple_first_8477-temple_second_8478))))))));
+      RsExtendedOwootGatesRouteSliceAdd(slice,(&(temple_length_8449)),(&(temple_point_8482)));
+    temple_next_8472:;
+      temple_tmp_8485=&(temple_edge_8473);
+      temple_tmp_8486=*temple_tmp_8485;
+      *temple_tmp_8485=TempleCastU16((temple_tmp_8486+1));
+      temple_tmp_8486;
     }
-    temple_tmp_8453=&(temple_index_8436);
-    temple_tmp_8454=*temple_tmp_8453;
-    *temple_tmp_8453=TempleCastU16((temple_tmp_8454+1));
-    temple_tmp_8454;
+    temple_tmp_8487=&(temple_index_8470);
+    temple_tmp_8488=*temple_tmp_8487;
+    *temple_tmp_8487=TempleCastU16((temple_tmp_8488+1));
+    temple_tmp_8488;
   }
-  return TempleCastU16(temple_length_8415);
+  return TempleCastU16(temple_length_8449);
 }
 
 legacy_s16 RsExtendedOwootGatesRouteWheelCrossesGate(COwootGate *gate,COwootTires *tires,
     COwootPoint *previous,COwootPoint *current,legacy_u16 wheel,legacy_u16 crossing_point,
     legacy_s16 fraction)
 {
-  COwootPoint temple_translation_8455;
-  CVector *temple_points_8456;
-  legacy_u16 noreg temple_count_8457;
-  legacy_s32 noreg temple_tmp_8458;
-  CVector temple_slice_8459[(2*16)];
-  legacy_u16 noreg temple_index_8461;
-  legacy_s16 *temple_tmp_8462;
-  legacy_u16 *temple_tmp_8463;
-  legacy_u16 noreg temple_tmp_8464;
-  legacy_s32 noreg temple_minimum_edge_8465;
-  legacy_s32 noreg temple_maximum_edge_8466;
-  legacy_s32 noreg temple_minimum_normal_8467;
-  legacy_s32 noreg temple_maximum_normal_8468;
-  legacy_u16 noreg temple_point_8470;
-  COwootPoint temple_relative_8471;
-  COwootPoint temple_tmp_8472;
-  legacy_s32 *temple_tmp_8473;
-  legacy_s32 *temple_tmp_8474;
-  legacy_s32 *temple_tmp_8475;
-  legacy_s32 noreg temple_edge_8476;
-  legacy_s32 noreg temple_normal_8477;
-  legacy_u16 *temple_tmp_8478;
-  legacy_u16 noreg temple_tmp_8479;
-  legacy_s16 noreg temple_height_valid_8480;
-  legacy_s32 noreg temple_tmp_8481;
-  legacy_s16 noreg temple_lateral_valid_8482;
-  legacy_s32 noreg temple_tmp_8483;
-  legacy_s32 noreg temple_tmp_8484;
-  (temple_translation_8455.x=TempleCastS32(
+  COwootPoint temple_translation_8489;
+  CVector *temple_points_8490;
+  legacy_u16 noreg temple_count_8491;
+  legacy_s32 noreg temple_tmp_8492;
+  CVector temple_slice_8493[(2*16)];
+  legacy_u16 noreg temple_index_8495;
+  legacy_s16 *temple_tmp_8496;
+  legacy_u16 *temple_tmp_8497;
+  legacy_u16 noreg temple_tmp_8498;
+  legacy_s32 noreg temple_minimum_edge_8499;
+  legacy_s32 noreg temple_maximum_edge_8500;
+  legacy_s32 noreg temple_minimum_normal_8501;
+  legacy_s32 noreg temple_maximum_normal_8502;
+  legacy_u16 noreg temple_point_8504;
+  COwootPoint temple_relative_8505;
+  COwootPoint temple_tmp_8506;
+  legacy_s32 *temple_tmp_8507;
+  legacy_s32 *temple_tmp_8508;
+  legacy_s32 *temple_tmp_8509;
+  legacy_s32 noreg temple_edge_8510;
+  legacy_s32 noreg temple_normal_8511;
+  legacy_u16 *temple_tmp_8512;
+  legacy_u16 noreg temple_tmp_8513;
+  legacy_s16 noreg temple_height_valid_8514;
+  legacy_s32 noreg temple_tmp_8515;
+  legacy_s16 noreg temple_lateral_valid_8516;
+  legacy_s32 noreg temple_tmp_8517;
+  legacy_s32 noreg temple_tmp_8518;
+  (temple_translation_8489.x=TempleCastS32(
       TempleCastS32(TempleDivideS64(TempleCastS32((TempleCastS32((previous->x-current->x))*
                                         TempleCastS32((TempleCastS32((1<<10))-fraction)))),
           TempleCastS32((1<<10))))));
-  (temple_translation_8455.y=TempleCastS32(
+  (temple_translation_8489.y=TempleCastS32(
       TempleCastS32(TempleDivideS64(TempleCastS32((TempleCastS32((previous->y-current->y))*
                                         TempleCastS32((TempleCastS32((1<<10))-fraction)))),
           TempleCastS32((1<<10))))));
-  (temple_translation_8455.z=TempleCastS32(
+  (temple_translation_8489.z=TempleCastS32(
       TempleCastS32(TempleDivideS64(TempleCastS32((TempleCastS32((previous->z-current->z))*
                                         TempleCastS32((TempleCastS32((1<<10))-fraction)))),
           TempleCastS32((1<<10))))));
-  temple_points_8456=tires->vertices[wheel];
-  temple_count_8457=TempleCastU16(tires->counts[wheel]);
-  temple_tmp_8458=0;
+  temple_points_8490=tires->vertices[wheel];
+  temple_count_8491=TempleCastU16(tires->counts[wheel]);
+  temple_tmp_8492=0;
   if((gate->kind==OWOOT_GATE_TUNNEL)) {
-    temple_tmp_8458=1;
+    temple_tmp_8492=1;
   }
-  if(!temple_tmp_8458) {
-    temple_tmp_8458=0;
+  if(!temple_tmp_8492) {
+    temple_tmp_8492=0;
     if((gate->kind==OWOOT_GATE_PIPE)) {
-      temple_tmp_8458=1;
+      temple_tmp_8492=1;
     }
   }
-  if(temple_tmp_8458) {
-    (temple_count_8457=TempleCastU16(RsExtendedOwootGatesRoutePortalSlice(gate,temple_points_8456,
-        TempleCastU16(temple_count_8457),(&(temple_translation_8455)),
-        TempleCastU16(crossing_point),temple_slice_8459)));
+  if(temple_tmp_8492) {
+    (temple_count_8491=TempleCastU16(RsExtendedOwootGatesRoutePortalSlice(gate,temple_points_8490,
+        TempleCastU16(temple_count_8491),(&(temple_translation_8489)),
+        TempleCastU16(crossing_point),temple_slice_8493)));
     if((gate->kind==OWOOT_GATE_PIPE)) {
       return TempleCastS16(
-          RsTrackPipeApertureOverlapsWheel(temple_slice_8459,TempleCastU16(temple_count_8457)));
+          RsTrackPipeApertureOverlapsWheel(temple_slice_8493,TempleCastU16(temple_count_8491)));
     }
-    temple_index_8461=TempleCastU16(0);
+    temple_index_8495=TempleCastU16(0);
     while(1) {
-      if(!((temple_index_8461<temple_count_8457))) {
+      if(!((temple_index_8495<temple_count_8491))) {
         break;
       }
-      temple_tmp_8462=&(temple_slice_8459[temple_index_8461].y);
-      ((*temple_tmp_8462)=
-              TempleCastS16(((*temple_tmp_8462)+TempleCastS32(TempleDivideS64(144,2)))));
-      temple_tmp_8463=&(temple_index_8461);
-      temple_tmp_8464=*temple_tmp_8463;
-      *temple_tmp_8463=TempleCastU16((temple_tmp_8464+1));
-      temple_tmp_8464;
+      temple_tmp_8496=&(temple_slice_8493[temple_index_8495].y);
+      ((*temple_tmp_8496)=
+              TempleCastS16(((*temple_tmp_8496)+TempleCastS32(TempleDivideS64(144,2)))));
+      temple_tmp_8497=&(temple_index_8495);
+      temple_tmp_8498=*temple_tmp_8497;
+      *temple_tmp_8497=TempleCastU16((temple_tmp_8498+1));
+      temple_tmp_8498;
     }
     return TempleCastS16(
-        RsTrackTunnelApertureOverlapsWheel(temple_slice_8459,TempleCastU16(temple_count_8457)));
+        RsTrackTunnelApertureOverlapsWheel(temple_slice_8493,TempleCastU16(temple_count_8491)));
   }
-  temple_minimum_edge_8465=TempleCastS32(TempleCastS32(2147483647));
-  temple_maximum_edge_8466=TempleCastS32(TempleCastS32((-(TempleCastS32(2147483647)))));
-  temple_minimum_normal_8467=TempleCastS32(TempleCastS32(2147483647));
-  temple_maximum_normal_8468=TempleCastS32(TempleCastS32((-(TempleCastS32(2147483647)))));
-  temple_point_8470=TempleCastU16(0);
+  temple_minimum_edge_8499=TempleCastS32(TempleCastS32(2147483647));
+  temple_maximum_edge_8500=TempleCastS32(TempleCastS32((-(TempleCastS32(2147483647)))));
+  temple_minimum_normal_8501=TempleCastS32(TempleCastS32(2147483647));
+  temple_maximum_normal_8502=TempleCastS32(TempleCastS32((-(TempleCastS32(2147483647)))));
+  temple_point_8504=TempleCastU16(0);
   while(1) {
-    if(!((temple_point_8470<temple_count_8457))) {
+    if(!((temple_point_8504<temple_count_8491))) {
       break;
     }
-    RsRouteVector((&(temple_points_8456[temple_point_8470])),&temple_tmp_8472);
-    MemCpy(&temple_relative_8471,&(temple_tmp_8472),sizeof(COwootPoint));
-    temple_tmp_8473=&(temple_relative_8471.x);
-    ((*temple_tmp_8473)=TempleCastS32(
-        ((*temple_tmp_8473)+TempleCastS32((temple_translation_8455.x-gate->center.x)))));
-    temple_tmp_8474=&(temple_relative_8471.y);
-    ((*temple_tmp_8474)=TempleCastS32(
-        ((*temple_tmp_8474)+TempleCastS32((temple_translation_8455.y-gate->center.y)))));
-    temple_tmp_8475=&(temple_relative_8471.z);
-    ((*temple_tmp_8475)=TempleCastS32(
-        ((*temple_tmp_8475)+TempleCastS32((temple_translation_8455.z-gate->center.z)))));
-    temple_edge_8476=TempleCastS32(RsRouteDot((&(temple_relative_8471)),(&(gate->edge))));
-    temple_normal_8477=TempleCastS32(RsRouteDot((&(temple_relative_8471)),(&(gate->normal))));
-    if((temple_edge_8476<temple_minimum_edge_8465)) {
-      (temple_minimum_edge_8465=TempleCastS32(temple_edge_8476));
+    RsRouteVector((&(temple_points_8490[temple_point_8504])),&temple_tmp_8506);
+    MemCpy(&temple_relative_8505,&(temple_tmp_8506),sizeof(COwootPoint));
+    temple_tmp_8507=&(temple_relative_8505.x);
+    ((*temple_tmp_8507)=TempleCastS32(
+        ((*temple_tmp_8507)+TempleCastS32((temple_translation_8489.x-gate->center.x)))));
+    temple_tmp_8508=&(temple_relative_8505.y);
+    ((*temple_tmp_8508)=TempleCastS32(
+        ((*temple_tmp_8508)+TempleCastS32((temple_translation_8489.y-gate->center.y)))));
+    temple_tmp_8509=&(temple_relative_8505.z);
+    ((*temple_tmp_8509)=TempleCastS32(
+        ((*temple_tmp_8509)+TempleCastS32((temple_translation_8489.z-gate->center.z)))));
+    temple_edge_8510=TempleCastS32(RsRouteDot((&(temple_relative_8505)),(&(gate->edge))));
+    temple_normal_8511=TempleCastS32(RsRouteDot((&(temple_relative_8505)),(&(gate->normal))));
+    if((temple_edge_8510<temple_minimum_edge_8499)) {
+      (temple_minimum_edge_8499=TempleCastS32(temple_edge_8510));
     }
-    if((temple_edge_8476>temple_maximum_edge_8466)) {
-      (temple_maximum_edge_8466=TempleCastS32(temple_edge_8476));
+    if((temple_edge_8510>temple_maximum_edge_8500)) {
+      (temple_maximum_edge_8500=TempleCastS32(temple_edge_8510));
     }
-    if((temple_normal_8477<temple_minimum_normal_8467)) {
-      (temple_minimum_normal_8467=TempleCastS32(temple_normal_8477));
+    if((temple_normal_8511<temple_minimum_normal_8501)) {
+      (temple_minimum_normal_8501=TempleCastS32(temple_normal_8511));
     }
-    if((temple_normal_8477>temple_maximum_normal_8468)) {
-      (temple_maximum_normal_8468=TempleCastS32(temple_normal_8477));
+    if((temple_normal_8511>temple_maximum_normal_8502)) {
+      (temple_maximum_normal_8502=TempleCastS32(temple_normal_8511));
     }
-    temple_tmp_8478=&(temple_point_8470);
-    temple_tmp_8479=*temple_tmp_8478;
-    *temple_tmp_8478=TempleCastU16((temple_tmp_8479+1));
-    temple_tmp_8479;
+    temple_tmp_8512=&(temple_point_8504);
+    temple_tmp_8513=*temple_tmp_8512;
+    *temple_tmp_8512=TempleCastU16((temple_tmp_8513+1));
+    temple_tmp_8513;
   }
   if((gate->kind==OWOOT_GATE_FLAT_LANE)) {
-    (temple_height_valid_8480=TempleCastS16(1));
+    (temple_height_valid_8514=TempleCastS16(1));
   } else {
     if((gate->kind==OWOOT_GATE_CORKSCREW_PHASE)) {
-      (temple_height_valid_8480=TempleCastS16((temple_maximum_normal_8468>=0)));
+      (temple_height_valid_8514=TempleCastS16((temple_maximum_normal_8502>=0)));
     } else {
       if((gate->normal.y==0)) {
-        temple_tmp_8481=0;
-        if((temple_minimum_normal_8467<=gate->normal_limit)) {
-          temple_tmp_8481=1;
+        temple_tmp_8515=0;
+        if((temple_minimum_normal_8501<=gate->normal_limit)) {
+          temple_tmp_8515=1;
         }
-        if(temple_tmp_8481) {
-          temple_tmp_8481=0;
-          if((temple_maximum_normal_8468>=TempleCastS32((-(gate->normal_limit))))) {
-            temple_tmp_8481=1;
+        if(temple_tmp_8515) {
+          temple_tmp_8515=0;
+          if((temple_maximum_normal_8502>=TempleCastS32((-(gate->normal_limit))))) {
+            temple_tmp_8515=1;
           }
         }
-        (temple_height_valid_8480=TempleCastS16(temple_tmp_8481));
+        (temple_height_valid_8514=TempleCastS16(temple_tmp_8515));
       } else {
         if((gate->normal.y>0)) {
-          (temple_height_valid_8480=TempleCastS16(
-              (temple_maximum_normal_8468>=TempleCastS32((-(gate->normal_limit))))));
+          (temple_height_valid_8514=TempleCastS16(
+              (temple_maximum_normal_8502>=TempleCastS32((-(gate->normal_limit))))));
         } else {
-          (temple_height_valid_8480=
-                  TempleCastS16((temple_minimum_normal_8467<=gate->normal_limit)));
+          (temple_height_valid_8514=
+                  TempleCastS16((temple_minimum_normal_8501<=gate->normal_limit)));
         }
       }
     }
   }
-  temple_tmp_8483=0;
-  if((temple_minimum_edge_8465<=gate->lateral_limit)) {
-    temple_tmp_8483=1;
+  temple_tmp_8517=0;
+  if((temple_minimum_edge_8499<=gate->lateral_limit)) {
+    temple_tmp_8517=1;
   }
-  if(temple_tmp_8483) {
-    temple_tmp_8483=0;
-    if((temple_maximum_edge_8466>=TempleCastS32((-(gate->lateral_limit))))) {
-      temple_tmp_8483=1;
+  if(temple_tmp_8517) {
+    temple_tmp_8517=0;
+    if((temple_maximum_edge_8500>=TempleCastS32((-(gate->lateral_limit))))) {
+      temple_tmp_8517=1;
     }
   }
-  temple_lateral_valid_8482=TempleCastS16(temple_tmp_8483);
-  temple_tmp_8484=0;
-  if(temple_lateral_valid_8482) {
-    temple_tmp_8484=1;
+  temple_lateral_valid_8516=TempleCastS16(temple_tmp_8517);
+  temple_tmp_8518=0;
+  if(temple_lateral_valid_8516) {
+    temple_tmp_8518=1;
   }
-  if(temple_tmp_8484) {
-    temple_tmp_8484=0;
-    if(temple_height_valid_8480) {
-      temple_tmp_8484=1;
+  if(temple_tmp_8518) {
+    temple_tmp_8518=0;
+    if(temple_height_valid_8514) {
+      temple_tmp_8518=1;
     }
   }
-  if(temple_tmp_8484) {
+  if(temple_tmp_8518) {
     return TempleCastS16(1);
   }
   return TempleCastS16(0);
@@ -1110,124 +1110,124 @@ legacy_s16 RsExtendedOwootGatesRouteWheelCrossesGate(COwootGate *gate,COwootTire
 legacy_s16 RsRouteSweptGate(COwootGate *gate,COwootTires *tires,COwootPoint *previous,
     COwootPoint *current,legacy_s16 direction,legacy_s16 minimum_fraction)
 {
-  COwootPoint temple_motion_8485;
-  COwootPoint temple_tmp_8486;
-  legacy_s16 noreg temple_best_8487;
-  legacy_u16 noreg temple_wheel_8489;
-  legacy_u16 noreg temple_point_8491;
-  COwootPoint temple_end_8492;
-  COwootPoint temple_tmp_8493;
-  COwootPoint temple_start_8494;
-  COwootPoint temple_tmp_8495;
-  legacy_s16 noreg temple_fraction_8496;
-  legacy_s32 noreg temple_tmp_8497;
-  legacy_s32 noreg temple_tmp_8498;
-  legacy_u16 *temple_tmp_8499;
-  legacy_u16 noreg temple_tmp_8500;
-  legacy_u16 *temple_tmp_8501;
-  legacy_u16 noreg temple_tmp_8502;
-  RsRouteDelta(current,previous,&temple_tmp_8486);
-  MemCpy(&temple_motion_8485,&(temple_tmp_8486),sizeof(COwootPoint));
-  if((TempleCastS32((RsRouteDot((&(temple_motion_8485)),(&(gate->tangent)))*direction))<=0)) {
+  COwootPoint temple_motion_8519;
+  COwootPoint temple_tmp_8520;
+  legacy_s16 noreg temple_best_8521;
+  legacy_u16 noreg temple_wheel_8523;
+  legacy_u16 noreg temple_point_8525;
+  COwootPoint temple_end_8526;
+  COwootPoint temple_tmp_8527;
+  COwootPoint temple_start_8528;
+  COwootPoint temple_tmp_8529;
+  legacy_s16 noreg temple_fraction_8530;
+  legacy_s32 noreg temple_tmp_8531;
+  legacy_s32 noreg temple_tmp_8532;
+  legacy_u16 *temple_tmp_8533;
+  legacy_u16 noreg temple_tmp_8534;
+  legacy_u16 *temple_tmp_8535;
+  legacy_u16 noreg temple_tmp_8536;
+  RsRouteDelta(current,previous,&temple_tmp_8520);
+  MemCpy(&temple_motion_8519,&(temple_tmp_8520),sizeof(COwootPoint));
+  if((TempleCastS32((RsRouteDot((&(temple_motion_8519)),(&(gate->tangent)))*direction))<=0)) {
     return TempleCastS16(TempleCastS32((-(1))));
   }
-  temple_best_8487=TempleCastS16(TempleCastS32((-(1))));
-  temple_wheel_8489=TempleCastU16(0);
+  temple_best_8521=TempleCastS16(TempleCastS32((-(1))));
+  temple_wheel_8523=TempleCastU16(0);
   while(1) {
-    if(!((temple_wheel_8489<4))) {
+    if(!((temple_wheel_8523<4))) {
       break;
     }
-    temple_point_8491=TempleCastU16(0);
+    temple_point_8525=TempleCastU16(0);
     while(1) {
-      if(!((temple_point_8491<tires->counts[temple_wheel_8489]))) {
+      if(!((temple_point_8525<tires->counts[temple_wheel_8523]))) {
         break;
       }
-      RsRouteVector((&(tires->vertices[temple_wheel_8489][temple_point_8491])),&temple_tmp_8493);
-      MemCpy(&temple_end_8492,&(temple_tmp_8493),sizeof(COwootPoint));
-      RsRouteDelta((&(temple_end_8492)),(&(temple_motion_8485)),&temple_tmp_8495);
-      MemCpy(&temple_start_8494,&(temple_tmp_8495),sizeof(COwootPoint));
-      temple_fraction_8496=TempleCastS16(RsExtendedOwootGatesRouteGateCrossing(
-          gate,(&(temple_start_8494)),(&(temple_end_8492)),TempleCastS16(direction)));
-      temple_tmp_8498=0;
-      if((temple_fraction_8496<minimum_fraction)) {
-        temple_tmp_8498=1;
+      RsRouteVector((&(tires->vertices[temple_wheel_8523][temple_point_8525])),&temple_tmp_8527);
+      MemCpy(&temple_end_8526,&(temple_tmp_8527),sizeof(COwootPoint));
+      RsRouteDelta((&(temple_end_8526)),(&(temple_motion_8519)),&temple_tmp_8529);
+      MemCpy(&temple_start_8528,&(temple_tmp_8529),sizeof(COwootPoint));
+      temple_fraction_8530=TempleCastS16(RsExtendedOwootGatesRouteGateCrossing(
+          gate,(&(temple_start_8528)),(&(temple_end_8526)),TempleCastS16(direction)));
+      temple_tmp_8532=0;
+      if((temple_fraction_8530<minimum_fraction)) {
+        temple_tmp_8532=1;
       }
-      if(!temple_tmp_8498) {
-        temple_tmp_8497=0;
-        if((temple_best_8487>=0)) {
-          temple_tmp_8497=1;
+      if(!temple_tmp_8532) {
+        temple_tmp_8531=0;
+        if((temple_best_8521>=0)) {
+          temple_tmp_8531=1;
         }
-        if(temple_tmp_8497) {
-          temple_tmp_8497=0;
-          if((temple_fraction_8496>=temple_best_8487)) {
-            temple_tmp_8497=1;
+        if(temple_tmp_8531) {
+          temple_tmp_8531=0;
+          if((temple_fraction_8530>=temple_best_8521)) {
+            temple_tmp_8531=1;
           }
         }
-        temple_tmp_8498=0;
-        if(temple_tmp_8497) {
-          temple_tmp_8498=1;
+        temple_tmp_8532=0;
+        if(temple_tmp_8531) {
+          temple_tmp_8532=1;
         }
       }
-      if(temple_tmp_8498) {
-        goto temple_next_8490;
+      if(temple_tmp_8532) {
+        goto temple_next_8524;
       }
       if(RsExtendedOwootGatesRouteWheelCrossesGate(gate,tires,previous,current,
-            TempleCastU16(temple_wheel_8489),TempleCastU16(temple_point_8491),
-            TempleCastS16(temple_fraction_8496))) {
-        (temple_best_8487=TempleCastS16(temple_fraction_8496));
+            TempleCastU16(temple_wheel_8523),TempleCastU16(temple_point_8525),
+            TempleCastS16(temple_fraction_8530))) {
+        (temple_best_8521=TempleCastS16(temple_fraction_8530));
       }
-    temple_next_8490:;
-      temple_tmp_8499=&(temple_point_8491);
-      temple_tmp_8500=*temple_tmp_8499;
-      *temple_tmp_8499=TempleCastU16((temple_tmp_8500+1));
-      temple_tmp_8500;
+    temple_next_8524:;
+      temple_tmp_8533=&(temple_point_8525);
+      temple_tmp_8534=*temple_tmp_8533;
+      *temple_tmp_8533=TempleCastU16((temple_tmp_8534+1));
+      temple_tmp_8534;
     }
-    temple_tmp_8501=&(temple_wheel_8489);
-    temple_tmp_8502=*temple_tmp_8501;
-    *temple_tmp_8501=TempleCastU16((temple_tmp_8502+1));
-    temple_tmp_8502;
+    temple_tmp_8535=&(temple_wheel_8523);
+    temple_tmp_8536=*temple_tmp_8535;
+    *temple_tmp_8535=TempleCastU16((temple_tmp_8536+1));
+    temple_tmp_8536;
   }
-  return TempleCastS16(temple_best_8487);
+  return TempleCastS16(temple_best_8521);
 }
 
 legacy_s16 RsRoutePreviousTireBefore(
     COwootGate *gate,COwootTires *tires,COwootPoint *motion,legacy_s16 direction)
 {
-  legacy_u16 noreg temple_wheel_8504;
-  legacy_u16 noreg temple_index_8506;
-  COwootPoint temple_point_8507;
-  COwootPoint temple_tmp_8508;
-  COwootPoint temple_tmp_8509;
-  legacy_u16 *temple_tmp_8510;
-  legacy_u16 noreg temple_tmp_8511;
-  legacy_u16 *temple_tmp_8512;
-  legacy_u16 noreg temple_tmp_8513;
-  temple_wheel_8504=TempleCastU16(0);
+  legacy_u16 noreg temple_wheel_8538;
+  legacy_u16 noreg temple_index_8540;
+  COwootPoint temple_point_8541;
+  COwootPoint temple_tmp_8542;
+  COwootPoint temple_tmp_8543;
+  legacy_u16 *temple_tmp_8544;
+  legacy_u16 noreg temple_tmp_8545;
+  legacy_u16 *temple_tmp_8546;
+  legacy_u16 noreg temple_tmp_8547;
+  temple_wheel_8538=TempleCastU16(0);
   while(1) {
-    if(!((temple_wheel_8504<4))) {
+    if(!((temple_wheel_8538<4))) {
       break;
     }
-    temple_index_8506=TempleCastU16(0);
+    temple_index_8540=TempleCastU16(0);
     while(1) {
-      if(!((temple_index_8506<tires->counts[temple_wheel_8504]))) {
+      if(!((temple_index_8540<tires->counts[temple_wheel_8538]))) {
         break;
       }
-      RsRouteVector((&(tires->vertices[temple_wheel_8504][temple_index_8506])),&temple_tmp_8508);
-      MemCpy(&temple_point_8507,&(temple_tmp_8508),sizeof(COwootPoint));
-      RsRouteDelta((&(temple_point_8507)),motion,&temple_tmp_8509);
-      MemCpy(&(temple_point_8507),&(temple_tmp_8509),sizeof(COwootPoint));
-      if((TempleCastS32((RsRouteGateDistance(gate,(&(temple_point_8507)))*direction))<=0)) {
+      RsRouteVector((&(tires->vertices[temple_wheel_8538][temple_index_8540])),&temple_tmp_8542);
+      MemCpy(&temple_point_8541,&(temple_tmp_8542),sizeof(COwootPoint));
+      RsRouteDelta((&(temple_point_8541)),motion,&temple_tmp_8543);
+      MemCpy(&(temple_point_8541),&(temple_tmp_8543),sizeof(COwootPoint));
+      if((TempleCastS32((RsRouteGateDistance(gate,(&(temple_point_8541)))*direction))<=0)) {
         return TempleCastS16(1);
       }
-      temple_tmp_8510=&(temple_index_8506);
-      temple_tmp_8511=*temple_tmp_8510;
-      *temple_tmp_8510=TempleCastU16((temple_tmp_8511+1));
-      temple_tmp_8511;
+      temple_tmp_8544=&(temple_index_8540);
+      temple_tmp_8545=*temple_tmp_8544;
+      *temple_tmp_8544=TempleCastU16((temple_tmp_8545+1));
+      temple_tmp_8545;
     }
-    temple_tmp_8512=&(temple_wheel_8504);
-    temple_tmp_8513=*temple_tmp_8512;
-    *temple_tmp_8512=TempleCastU16((temple_tmp_8513+1));
-    temple_tmp_8513;
+    temple_tmp_8546=&(temple_wheel_8538);
+    temple_tmp_8547=*temple_tmp_8546;
+    *temple_tmp_8546=TempleCastU16((temple_tmp_8547+1));
+    temple_tmp_8547;
   }
   return TempleCastS16(0);
 }

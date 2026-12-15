@@ -2,36 +2,36 @@
 
 legacy_s8 RsExtendedFrameLayoutLegacyS8FromBits(legacy_u8 value)
 {
-  legacy_s32 noreg temple_tmp_8059;
+  legacy_s32 noreg temple_tmp_8093;
   if((value<=127)) {
-    temple_tmp_8059=TempleCastS32(TempleCastS8(value));
+    temple_tmp_8093=TempleCastS32(TempleCastS8(value));
   } else {
-    temple_tmp_8059=TempleCastS32(TempleCastS8(
+    temple_tmp_8093=TempleCastS32(TempleCastS8(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS8(TempleCastU32((255-value)))))));
   }
-  return TempleCastS8(temple_tmp_8059);
+  return TempleCastS8(temple_tmp_8093);
 }
 
 legacy_s16 RsExtendedFrameLayoutLegacyS16FromBits(legacy_u16 value)
 {
-  legacy_s32 noreg temple_tmp_8060;
+  legacy_s32 noreg temple_tmp_8094;
   if((value<=32767)) {
-    temple_tmp_8060=TempleCastS32(TempleCastS16(value));
+    temple_tmp_8094=TempleCastS32(TempleCastS16(value));
   } else {
-    temple_tmp_8060=TempleCastS32(TempleCastS16(
+    temple_tmp_8094=TempleCastS32(TempleCastS16(
         TempleCastS32((TempleCastS32((-(1)))-TempleCastS16(TempleCastU32((65535-value)))))));
   }
-  return TempleCastS16(temple_tmp_8060);
+  return TempleCastS16(temple_tmp_8094);
 }
 
 legacy_s32 RsExtendedFrameLayoutLegacyS32FromBits(legacy_u32 value)
 {
-  legacy_s32 noreg temple_tmp_8061;
+  legacy_s32 noreg temple_tmp_8095;
   if((value<=TempleCastU32(2147483647))) {
-    temple_tmp_8061=TempleCastS32(TempleCastS32(value));
+    temple_tmp_8095=TempleCastS32(TempleCastS32(value));
   } else {
-    temple_tmp_8061=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
+    temple_tmp_8095=TempleCastS32(TempleCastS32(TempleCastS32((TempleCastS32((-(1)))-
         TempleCastS32(TempleCastU32((TempleCastU32(4294967295)-value)))))));
   }
-  return TempleCastS32(temple_tmp_8061);
+  return TempleCastS32(temple_tmp_8095);
 }

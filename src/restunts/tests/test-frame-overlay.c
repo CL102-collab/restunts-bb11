@@ -33,9 +33,17 @@ legacy_u8 mph_display_enabled;
 legacy_u8 renderer_active;
 const struct GAMESTATE *frame_state = &state;
 
+static struct CARSTATE *mph_test_ghost;
+static struct SIMD mph_test_ghost_simd;
+
 struct CARSTATE *ghost_car_state(void)
 {
-	return 0;
+	return mph_test_ghost;
+}
+
+const struct SIMD *ghost_car_simd(void)
+{
+	return &mph_test_ghost_simd;
 }
 
 #ifdef RESTUNTS_SDL3
@@ -236,11 +244,20 @@ enum {
 	MPH_TEST_ALLOCATION_FLAGS = 15,
 	MPH_TEST_VARIABLE_ADVANCE = 9,
 	MPH_TEST_STANDARD_ADVANCE = 8,
+	MPH_TEST_NARROW_ADVANCE = 7,
 	MPH_TEST_BACKGROUND_FIRST = 8,
-	MPH_TEST_BACKGROUND_COLORS = 4,
 	MPH_TEST_PATTERN_ROW_MULTIPLIER = 3,
 	MPH_TEST_GLYPH_PATTERN_DIVISOR = 4,
-	MPH_TEST_SHADOW_OFFSET = 1
+	MPH_TEST_SHADOW_OFFSET = 1,
+	MPH_TEST_RIGHT = 312,
+	MPH_TEST_GAUGE_LEFT = 277,
+	MPH_TEST_GEAR_GAP = 4,
+	MPH_TEST_BAR_MINIMUM_PITCH = 3,
+	MPH_TEST_BAR_MINIMUM_WIDTH = 1,
+	MPH_TEST_BAR_WIDTH_PERIOD = 2,
+	MPH_TEST_GREEN_BARS = 8,
+	MPH_TEST_GREEN = 2,
+	MPH_TEST_RED = 4
 };
 
 static legacy_u8 mph_variable_font;
@@ -379,8 +396,13 @@ void shape2d_put_word(legacy_u8 far *destination, legacy_u16 value)
 
 static legacy_s16 mph_test_glyph_advance(legacy_s8 character)
 {
-	if (mph_variable_font != 0 && character != 'P' && character != 'H') {
-		return MPH_TEST_VARIABLE_ADVANCE;
+	if (mph_variable_font != 0) {
+		if (character == 'U' || character == '2') {
+			return MPH_TEST_NARROW_ADVANCE;
+		}
+		if (character != 'P' && character != 'H') {
+			return MPH_TEST_VARIABLE_ADVANCE;
+		}
 	}
 	return MPH_TEST_STANDARD_ADVANCE;
 }
@@ -472,6 +494,21 @@ void sprite_putimage(struct SHAPE2D far *shape)
 
 static struct RECTANGLE mph_clear_bounds;
 static legacy_u16 mph_clear_count;
+static legacy_u16 mph_bar_draw_count;
+
+void sprite_fill_rect(legacy_s16 x, legacy_s16 y, legacy_s16 width, legacy_s16 height,
+					  legacy_s16 color)
+{
+	assert(composition.active != 0);
+	assert(color == 0 || color == MPH_TEST_GREEN || color == MPH_TEST_RED);
+#ifdef RESTUNTS_SDL3
+	assert(widescreen_test_overlay ==
+		   (widescreen_test_active != 0 ? WIDESCREEN_OVERLAY_RIGHT : WIDESCREEN_OVERLAY_COUNT));
+#endif
+	struct RECTANGLE bounds = {x, x + width, y, y + height};
+	composition_fill(&bounds, (legacy_u8)color);
+	mph_bar_draw_count++;
+}
 
 void sprite_fill_rect_clipped(legacy_s16 x, legacy_s16 y, legacy_s16 width, legacy_s16 height,
 							  legacy_s16 color)
@@ -2009,9 +2046,9 @@ static void test_status_only_preserves_diagnostics(void)
 
 static legacy_u8 mph_test_pattern(legacy_u8 target, legacy_u16 phase, legacy_s16 x, legacy_s16 y)
 {
-	return (legacy_u8)(MPH_TEST_BACKGROUND_FIRST +
-					   (x + y * MPH_TEST_PATTERN_ROW_MULTIPLIER + target + phase) %
-						   MPH_TEST_BACKGROUND_COLORS);
+	static const legacy_u8 colors[] = {MPH_TEST_GREEN, MPH_TEST_RED, MPH_TEST_BACKGROUND_FIRST,
+									   MPH_TEST_BACKGROUND_FIRST + 1U};
+	return colors[(x + y * MPH_TEST_PATTERN_ROW_MULTIPLIER + target + phase) % sizeof(colors)];
 }
 
 static void mph_test_fill_pattern(legacy_u8 target, legacy_u16 phase)
@@ -2023,8 +2060,22 @@ static void mph_test_fill_pattern(legacy_u8 target, legacy_u16 phase)
 	}
 }
 
-static void mph_test_assert_frame(legacy_u8 target, legacy_u16 phase, const legacy_s8 *text,
-								  legacy_s16 y)
+struct MPH_TEST_SAMPLE {
+	legacy_u16 speed;
+	legacy_s16 rpm;
+	legacy_s8 gear;
+	legacy_u8 bars;
+	const legacy_char *speed_text;
+	const legacy_char *gear_text;
+};
+
+static legacy_s16 mph_test_gear_x(const struct MPH_TEST_SAMPLE *sample)
+{
+	return MPH_TEST_GAUGE_LEFT - MPH_TEST_GEAR_GAP - font_text_width(sample->gear_text);
+}
+
+static void mph_test_assert_frame(legacy_u8 target, legacy_u16 phase,
+								  const struct MPH_TEST_SAMPLE *sample, legacy_s16 gauge_y)
 {
 	static legacy_u8 expected[COMPOSITION_TEST_HEIGHT][COMPOSITION_TEST_WIDTH];
 	for (legacy_s16 row = 0; row < COMPOSITION_TEST_HEIGHT; row++) {
@@ -2032,9 +2083,28 @@ static void mph_test_assert_frame(legacy_u8 target, legacy_u16 phase, const lega
 			expected[row][column] = mph_test_pattern(target, phase, column, row);
 		}
 	}
-	if (text != 0) {
-		legacy_s16 x = REPLAY_TEXT_RIGHT_X - font_text_width(text);
-		mph_test_text_pixels(expected, text, x, y, (legacy_u8)dialog_fnt_colour, 0);
+	if (sample != 0) {
+		legacy_u8 text_color = (legacy_u8)dialog_fnt_colour;
+		legacy_s16 speed_x = MPH_TEST_RIGHT - font_text_width(sample->speed_text);
+		legacy_s16 speed_y = gauge_y - font_glyph_height - MPH_TEST_SHADOW_OFFSET;
+		mph_test_text_pixels(expected, sample->speed_text, speed_x, speed_y, text_color, 0);
+		mph_test_text_pixels(expected, sample->gear_text, mph_test_gear_x(sample), gauge_y,
+							 text_color, 0);
+		/* A seven-pixel U gives alternating three- and four-pixel slots. */
+		for (legacy_u16 bar = 0; bar < sample->bars; bar++) {
+			legacy_s16 x = MPH_TEST_GAUGE_LEFT + bar * MPH_TEST_BAR_MINIMUM_PITCH +
+						   bar / MPH_TEST_BAR_WIDTH_PERIOD;
+			legacy_s16 width = MPH_TEST_BAR_MINIMUM_WIDTH + bar % MPH_TEST_BAR_WIDTH_PERIOD;
+			legacy_u8 color = bar < MPH_TEST_GREEN_BARS ? MPH_TEST_GREEN : MPH_TEST_RED;
+			for (legacy_s16 row = 0; row < font_glyph_height; row++) {
+				memset(
+					&expected[gauge_y + row + MPH_TEST_SHADOW_OFFSET][x + MPH_TEST_SHADOW_OFFSET],
+					0, width);
+			}
+			for (legacy_s16 row = 0; row < font_glyph_height; row++) {
+				memset(&expected[gauge_y + row][x], color, width);
+			}
+		}
 	}
 	assert(memcmp(composition.pixels[target], expected, sizeof(expected)) == 0);
 }
@@ -2048,31 +2118,53 @@ static void mph_test_select_target(legacy_u8 target)
 static void test_mph_overlay(void)
 {
 	enum {
-		MPH_TEST_RIGHT = 312,
-		MPH_TEST_BOTTOM = 197,
 		MPH_TEST_REPLAY_TOP = 151,
-		MPH_TEST_REPLAY_TEXT_TOP = 139,
-		MPH_TEST_TOP = 188,
+		MPH_TEST_REPLAY_GAUGE_TOP = 139,
+		MPH_TEST_GAUGE_TOP = 188,
 		MPH_TEST_WHEEL_SPEED = 7U << LEGACY_BYTE_BITS,
 		MPH_TEST_OTHER_CAR_SPEED = 72U << LEGACY_BYTE_BITS,
+		MPH_TEST_ENGAGED_GEARS = 5,
+		MPH_TEST_UPSHIFT_RPM = 6400,
+		MPH_TEST_MAX_RPM = 8000,
+		MPH_TEST_OPPONENT_UPSHIFT_RPM = 4000,
+		MPH_TEST_OPPONENT_MAX_RPM = 5000,
+		MPH_TEST_GHOST_UPSHIFT_RPM = 5200,
+		MPH_TEST_GHOST_MAX_RPM = 6200,
+		MPH_TEST_GHOST_SAMPLE_RPM = 5500,
+		MPH_TEST_FIRST_BAR_RPM = MPH_TEST_UPSHIFT_RPM / MPH_TEST_GREEN_BARS,
 		MPH_TEST_ALLOCATION_WIDTH = 62,
-		MPH_TEST_ALLOCATION_HEIGHT = 9,
-		MPH_TEST_ALLOCATION_BYTES = 576,
+		MPH_TEST_ALLOCATION_HEIGHT = 18,
+		MPH_TEST_ALLOCATION_BYTES = 1136,
 		MPH_TEST_SHORT_FONT_HEIGHT = 6,
 		MPH_TEST_REPLAY_SAMPLE = 3,
-		MPH_TEST_OPPONENT_SAMPLE = MPH_TEST_REPLAY_SAMPLE + 1
+		MPH_TEST_OPPONENT_SAMPLE = MPH_TEST_REPLAY_SAMPLE + 1,
+		MPH_TEST_ABOVE_LIMIT_SAMPLE = 6,
+		MPH_TEST_GHOST_SAMPLE = 9
 	};
-	static const struct {
-		legacy_u16 speed;
-		const legacy_char *text;
-	} samples[] = {{100U << LEGACY_BYTE_BITS, "100 MPH"},
-				   {99U << LEGACY_BYTE_BITS, "99 MPH"},
-				   {(9U << LEGACY_BYTE_BITS) + LEGACY_U8_MAX, "9 MPH"},
-				   {0, "0 MPH"},
-				   {LEGACY_U16_MAX, "255 MPH"},
-				   {1U << LEGACY_BYTE_BITS, "1 MPH"}};
+	static const struct MPH_TEST_SAMPLE samples[] = {
+		{100U << LEGACY_BYTE_BITS, MPH_TEST_UPSHIFT_RPM + 1, 2, 9, "100 MPH", "2"},
+		{99U << LEGACY_BYTE_BITS, MPH_TEST_UPSHIFT_RPM - 1, 3, 8, "99 MPH", "3"},
+		{(9U << LEGACY_BYTE_BITS) + LEGACY_U8_MAX, 0, 0, 0, "9 MPH", "0"},
+		{0, MPH_TEST_UPSHIFT_RPM, 1, 8, "0 MPH", "1"},
+		{LEGACY_U16_MAX, MPH_TEST_OPPONENT_MAX_RPM, 4, 10, "255 MPH", "4"},
+		{1U << LEGACY_BYTE_BITS, MPH_TEST_MAX_RPM - 1, 5, 9, "1 MPH", "5"},
+		{0, MPH_TEST_MAX_RPM + 1, 1, 10, "0 MPH", "1"},
+		{0, MPH_TEST_FIRST_BAR_RPM, 1, 1, "0 MPH", "1"},
+		{0, MPH_TEST_FIRST_BAR_RPM + 1, 1, 2, "0 MPH", "1"},
+		{0, MPH_TEST_GHOST_SAMPLE_RPM, 2, 9, "0 MPH", "2"}};
 	legacy_s8 saved_opponent_type = gameconfig.game_opponenttype;
-	gameconfig.game_opponenttype = OPPONENT_FIRST;
+	struct SIMD saved_player_simd = simd_player;
+	struct SIMD saved_opponent_simd = simd_opponent;
+	struct CARSTATE ghost = {0};
+	simd_player.num_gears = MPH_TEST_ENGAGED_GEARS;
+	simd_player.upshift_rpm = MPH_TEST_UPSHIFT_RPM;
+	simd_player.max_rpm = MPH_TEST_MAX_RPM;
+	simd_opponent.num_gears = MPH_TEST_ENGAGED_GEARS;
+	simd_opponent.upshift_rpm = MPH_TEST_OPPONENT_UPSHIFT_RPM;
+	simd_opponent.max_rpm = MPH_TEST_OPPONENT_MAX_RPM;
+	mph_test_ghost_simd.num_gears = MPH_TEST_ENGAGED_GEARS;
+	mph_test_ghost_simd.upshift_rpm = MPH_TEST_GHOST_UPSHIFT_RPM;
+	mph_test_ghost_simd.max_rpm = MPH_TEST_GHOST_MAX_RPM;
 	for (legacy_u8 flipping = 0; flipping <= 1; flipping++) {
 		for (legacy_u8 dashboard = 0; dashboard <= 1; dashboard++) {
 			reset_status_text();
@@ -2109,24 +2201,35 @@ static void test_mph_overlay(void)
 				assert(mph_backing[page].width == MPH_TEST_ALLOCATION_WIDTH);
 				assert(mph_backing[page].height == MPH_TEST_ALLOCATION_HEIGHT);
 			}
-			assert(font_text_width((const legacy_s8 *)"100 MPH") == MPH_TEST_ALLOCATION_WIDTH - 1);
 			legacy_u16 phases[MPH_TEST_PAGE_CAPACITY] = {0, 0};
 			for (legacy_u8 camera = CAMERA_MODE_COCKPIT; camera <= CAMERA_MODE_TRACKSIDE;
 				 camera++) {
 				cameramode = camera;
-				for (legacy_u16 sample = 0; sample < sizeof(samples) / sizeof(samples[0]);
-					 sample++) {
-					followOpponentFlag = sample == MPH_TEST_OPPONENT_SAMPLE;
-					state.playerstate.car_actual_speed =
-						followOpponentFlag != 0 ? MPH_TEST_OTHER_CAR_SPEED : samples[sample].speed;
-					state.opponentstate.car_actual_speed =
-						followOpponentFlag != 0 ? samples[sample].speed : MPH_TEST_OTHER_CAR_SPEED;
-					state.playerstate.car_rev_speed = MPH_TEST_WHEEL_SPEED;
-					state.opponentstate.car_rev_speed = MPH_TEST_WHEEL_SPEED;
-					legacy_s16 bottom = sample >= MPH_TEST_REPLAY_SAMPLE ? MPH_TEST_REPLAY_TOP
-																		 : COMPOSITION_TEST_HEIGHT;
-					legacy_s16 text_y =
-						bottom == COMPOSITION_TEST_HEIGHT ? MPH_TEST_TOP : MPH_TEST_REPLAY_TEXT_TOP;
+				for (legacy_u16 index = 0; index < sizeof(samples) / sizeof(samples[0]); index++) {
+					const struct MPH_TEST_SAMPLE *sample = &samples[index];
+					mph_test_ghost = index == MPH_TEST_GHOST_SAMPLE ? &ghost : 0;
+					gameconfig.game_opponenttype = mph_test_ghost != 0 ? 0 : OPPONENT_FIRST;
+					followOpponentFlag = index == MPH_TEST_OPPONENT_SAMPLE || mph_test_ghost != 0;
+					struct CARSTATE *viewed = &state.playerstate;
+					if (mph_test_ghost != 0) {
+						viewed = mph_test_ghost;
+					} else if (followOpponentFlag != 0) {
+						viewed = &state.opponentstate;
+					}
+					struct CARSTATE *other =
+						followOpponentFlag != 0 ? &state.playerstate : &state.opponentstate;
+					viewed->car_actual_speed = sample->speed;
+					viewed->car_currpm = sample->rpm;
+					viewed->car_current_gear = sample->gear;
+					viewed->car_rev_speed = MPH_TEST_WHEEL_SPEED;
+					other->car_actual_speed = MPH_TEST_OTHER_CAR_SPEED;
+					other->car_currpm = 0;
+					other->car_current_gear = 0;
+					legacy_s16 bottom = index >= MPH_TEST_REPLAY_SAMPLE ? MPH_TEST_REPLAY_TOP
+																		: COMPOSITION_TEST_HEIGHT;
+					legacy_s16 gauge_y = index >= MPH_TEST_REPLAY_SAMPLE ? MPH_TEST_REPLAY_GAUGE_TOP
+																		 : MPH_TEST_GAUGE_TOP;
+					legacy_s16 speed_y = gauge_y - font_glyph_height - MPH_TEST_SHADOW_OFFSET;
 					for (legacy_u16 page = 0; page < video_page_count; page++) {
 						frame_buffer_index = (legacy_s8)page;
 						legacy_u8 target = COMPOSITION_TEST_FIRST_PAGE + page;
@@ -2147,20 +2250,24 @@ static void test_mph_overlay(void)
 						mph_test_fill_pattern(target, phases[page]);
 						mph_test_select_target(target);
 						text_draw_count = 0;
+						mph_bar_draw_count = 0;
 						struct SPRITE saved_context[SPRITE_STATE_COUNT] = {drawing_sprite,
 																		   screen_sprite};
 						struct RECTANGLE bounds = *frame_mph_draw_text(bottom);
-						assert(text_draw_count == 1);
-						legacy_s16 x = MPH_TEST_RIGHT -
-									   font_text_width((const legacy_s8 *)samples[sample].text);
-						assert_text(0, samples[sample].text, x, text_y);
-						assert(bounds.left == x && bounds.right == MPH_TEST_RIGHT + 1);
-						assert(bounds.top == text_y &&
-							   bounds.bottom == text_y + font_glyph_height + 1);
-						/* Every pixel, including spaces, glyph holes, shadows, former leading
-						 * digits, and the replay toolbar must match a fresh transparent draw. */
-						mph_test_assert_frame(target, phases[page],
-											  (const legacy_s8 *)samples[sample].text, text_y);
+						assert(text_draw_count == 2);
+						assert(mph_bar_draw_count == sample->bars * 2U);
+						legacy_s16 speed_x = MPH_TEST_RIGHT - font_text_width(sample->speed_text);
+						legacy_s16 gear_x = mph_test_gear_x(sample);
+						assert_text(0, sample->speed_text, speed_x, speed_y);
+						assert_text(1, sample->gear_text, gear_x, gauge_y);
+						assert(bounds.left == (speed_x < gear_x ? speed_x : gear_x));
+						assert(bounds.right == MPH_TEST_RIGHT + MPH_TEST_SHADOW_OFFSET);
+						assert(bounds.top == speed_y);
+						assert(bounds.bottom ==
+							   gauge_y + font_glyph_height + MPH_TEST_SHADOW_OFFSET);
+						/* Spaces, holes, shadows, unlit bars, and the toolbar all preserve
+						 * the composed frame. */
+						mph_test_assert_frame(target, phases[page], sample, gauge_y);
 						mph_test_assert_frame(COMPOSITION_TEST_RENDER, 0, 0, 0);
 						assert(memcmp(&drawing_sprite, &saved_context[0], sizeof(drawing_sprite)) ==
 							   0);
@@ -2189,6 +2296,9 @@ static void test_mph_overlay(void)
 			assert(frame_mph_draw_text(COMPOSITION_TEST_HEIGHT) == &empty_rect);
 			assert(mph_capture_count == captures);
 			idle_expired = 0;
+			followOpponentFlag = 0;
+			mph_test_ghost = 0;
+			state.playerstate.car_currpm = samples[MPH_TEST_ABOVE_LIMIT_SAMPLE].rpm;
 			/* A shorter current capture must not confuse the LIFO window allocator. */
 			frame_buffer_index = 0;
 			font_glyph_height = MPH_TEST_SHORT_FONT_HEIGHT;
@@ -2203,9 +2313,12 @@ static void test_mph_overlay(void)
 			legacy_u16 wide_restores = mph_restore_count;
 			frame_mph_restore_text();
 			text_draw_count = 0;
+			mph_bar_draw_count = 0;
 			frame_mph_draw_text(COMPOSITION_TEST_HEIGHT);
-			assert(text_draw_count == 1);
+			assert(text_draw_count == 2);
+			assert(mph_bar_draw_count == samples[MPH_TEST_ABOVE_LIMIT_SAMPLE].bars * 2U);
 			assert(text_draws[0].overlay == WIDESCREEN_OVERLAY_RIGHT);
+			assert(text_draws[1].overlay == WIDESCREEN_OVERLAY_RIGHT);
 			assert(mph_capture_count == wide_captures && mph_restore_count == wide_restores);
 			frame_mph_restore_text();
 			assert(mph_restore_count == wide_restores);
@@ -2218,6 +2331,8 @@ static void test_mph_overlay(void)
 		}
 	}
 	gameconfig.game_opponenttype = saved_opponent_type;
+	simd_player = saved_player_simd;
+	simd_opponent = saved_opponent_simd;
 	reset_status_text();
 }
 

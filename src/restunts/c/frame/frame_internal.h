@@ -72,9 +72,11 @@ void transformed_shape_add_for_sort(legacy_s16 z_adjust, legacy_s16 type);
 
 struct GAMESTATE;
 struct CARSTATE;
+struct SIMD;
 struct GHOST_CAMERA_STATE;
 
 const struct CARSTATE *frame_viewed_car_state(void);
+const struct SIMD *frame_viewed_car_simd(const struct CARSTATE *car);
 
 #include "../renderer/frame_snapshot.h"
 #include "../renderer/frame_overlay.h"

@@ -154,7 +154,7 @@
     "stateio",
     "memory"
   ],
-  "functions": 2298,
+  "functions": 2302,
   "classes": 111,
   "external": [
     "RsDosAudioBindChannelContext",
