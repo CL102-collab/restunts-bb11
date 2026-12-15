@@ -57,6 +57,10 @@ legacy_int main()
 	check(wxString(launcher_sound_definitions[LAUNCHER_SOUND_PC_SPEAKER].label) == "PC Speaker",
 		  "The PC Speaker choice must use its public label.");
 	LauncherOptions options;
+	check(!options.enabled[LAUNCHER_VIRTUAL_KEYBOARD] &&
+			  wxString(launcher_option_definitions[LAUNCHER_VIRTUAL_KEYBOARD].label) ==
+				  "Virtual keyboard",
+		  "The Virtual keyboard checkbox must use its public label and default to disabled.");
 	check(!options.enabled[LAUNCHER_WIDESCREEN], "Widescreen must default to disabled.");
 	check(!options.enabled[LAUNCHER_SHOW_MPH], "Show MPH must default to disabled.");
 	check(options.enabled[LAUNCHER_SHOW_DASHBOARD], "Show Dashboard must default to enabled.");
@@ -95,7 +99,7 @@ legacy_int main()
 	}
 	check(!contains(arguments, "--nosound") && !contains(arguments, "/ns") &&
 			  !contains(arguments, "--nointro") && !contains(arguments, "--owoot") &&
-			  !contains(arguments, "--amigagrass"),
+			  !contains(arguments, "--amigagrass") && !contains(arguments, "--virtual-keyboard"),
 		  "Optional game switches must not be enabled by default.");
 	for (legacy_int index = 0; index < LAUNCHER_OPTION_COUNT; ++index) {
 		options.enabled[index] = !options.enabled[index];
@@ -113,6 +117,8 @@ legacy_int main()
 	for (const legacy_char *argument : changed) {
 		check(contains(arguments, argument), "Missing changed game argument.");
 	}
+	check(contains(arguments, "--virtual-keyboard"),
+		  "Enabling Virtual keyboard must pass its startup switch.");
 	for (const wxString &argument : arguments) {
 		check(!argument.StartsWith("--hv:"), "HyperVision Off must omit the startup preset.");
 	}
@@ -365,6 +371,7 @@ legacy_int main()
 		config.DeleteEntry(launcher_option_definitions[LAUNCHER_SHOW_MPH].key);
 		config.DeleteEntry(launcher_option_definitions[LAUNCHER_SHOW_DASHBOARD].key);
 		config.DeleteEntry(launcher_option_definitions[LAUNCHER_WIDESCREEN].key);
+		config.DeleteEntry(launcher_option_definitions[LAUNCHER_VIRTUAL_KEYBOARD].key);
 		config.Flush();
 	}
 	launcher_read_options(settings, restored);
@@ -375,6 +382,8 @@ legacy_int main()
 		"Existing configurations must enable Chicane Fast-Grass and preserve other driving rules.");
 	check(restored.enabled[LAUNCHER_MULTI_CORE],
 		  "Configurations without a saved multi-core setting must use the enabled default.");
+	check(!restored.enabled[LAUNCHER_VIRTUAL_KEYBOARD],
+		  "Configurations without a saved Virtual keyboard setting must use the disabled default.");
 	check(!restored.enabled[LAUNCHER_WIDESCREEN],
 		  "Configurations without a saved Widescreen setting must use the disabled default.");
 	check(!restored.enabled[LAUNCHER_SHOW_MPH],

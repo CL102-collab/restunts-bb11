@@ -1,5 +1,8 @@
 #include "ui_dialog_private.h"
 #include "../video/video_color.h"
+#if defined(RESTUNTS_SDL3) || defined(__EMSCRIPTEN__)
+#include "../../platform/sdl3/touch_game.h"
+#endif
 
 legacy_s8 selected_file_extension[7];
 
@@ -286,7 +289,7 @@ static legacy_s8 do_fileselect_dialog_impl(legacy_s8 *directory, legacy_s8 *file
 		extended_ui_dialog_collect(&dialog, directory, file_dialog_collect_names);
 #endif
 		if (dialog.file_count == 0) {
-#ifdef __EMSCRIPTEN__
+#ifdef RESTUNTS_SDL3_SOFT_KEYBOARD
 			/* An invalid path must return to the list before the player chooses
 			 * to edit again, rather than reopening the touch keyboard forever. */
 			if (!sdl3_soft_keyboard_enabled()) {
@@ -296,7 +299,7 @@ static legacy_s8 do_fileselect_dialog_impl(legacy_s8 *directory, legacy_s8 *file
 					break;
 				}
 				continue;
-#ifdef __EMSCRIPTEN__
+#ifdef RESTUNTS_SDL3_SOFT_KEYBOARD
 			}
 #endif
 		}

@@ -42,6 +42,7 @@
 #include "controller_bindings.h"
 #ifndef __EMSCRIPTEN__
 #define STARTUP_FULLSCREEN_PREFIX "--fullscreen:"
+#define STARTUP_VIRTUAL_KEYBOARD_OPTION "--virtual-keyboard"
 #endif
 #define STARTUP_INPUT_METHOD_PREFIX "--input-method:"
 #define STARTUP_CONTROLLER_BINDINGS 1
@@ -98,6 +99,9 @@ struct STARTUP_OPTIONS {
 #ifdef STARTUP_FULLSCREEN_PREFIX
 	legacy_u8 fullscreen_enabled;
 	legacy_u8 fullscreen_specified;
+#endif
+#ifdef STARTUP_VIRTUAL_KEYBOARD_OPTION
+	legacy_u8 virtual_keyboard_enabled;
 #endif
 #ifdef STARTUP_INPUT_METHOD_PREFIX
 	enum SDL3_DRIVING_INPUT input_method;

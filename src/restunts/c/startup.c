@@ -14,9 +14,7 @@
 #ifndef __ANDROID__
 #include "../platform/sdl3/controller_game.h"
 #endif
-#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 #include "../platform/sdl3/touch_game.h"
-#endif
 #endif
 #include "audio/audio.h"
 #include "dashboard.h"
@@ -361,6 +359,9 @@ static void startup_parse_options(legacy_s16 argc, legacy_s8 *argv[],
 									  : SDL3_STARTUP_FULLSCREEN_OFF;
 	options->fullscreen_specified = 0;
 #endif
+#ifdef STARTUP_VIRTUAL_KEYBOARD_OPTION
+	options->virtual_keyboard_enabled = 0;
+#endif
 #ifdef STARTUP_INPUT_METHOD_PREFIX
 	options->input_method = SDL3_DRIVING_KEYBOARD;
 	options->input_method_specified = 0;
@@ -395,6 +396,12 @@ static void startup_parse_options(legacy_s16 argc, legacy_s8 *argv[],
 			options->sound_disabled = 1;
 			continue;
 		}
+#ifdef STARTUP_VIRTUAL_KEYBOARD_OPTION
+		if (strcmp(argv[i], STARTUP_VIRTUAL_KEYBOARD_OPTION) == 0) {
+			options->virtual_keyboard_enabled = 1;
+			continue;
+		}
+#endif
 #ifdef RESTUNTS_SDL3
 		if (startup_parse_video_mode(argv[i], options) != 0) {
 			continue;
@@ -585,6 +592,9 @@ void init_main(legacy_s16 argc, legacy_s8 *argv[])
 #endif
 #ifndef __ANDROID__
 	sdl3_controller_set_vibration_enabled(startup_options.controller_vibration_enabled);
+#endif
+#ifdef STARTUP_VIRTUAL_KEYBOARD_OPTION
+	sdl3_soft_keyboard_enable(startup_options.virtual_keyboard_enabled);
 #endif
 #if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 	sdl3_touch_set_layout_visible(startup_options.control_layout_enabled);

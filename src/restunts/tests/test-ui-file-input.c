@@ -13,7 +13,7 @@
 #include "../c/timing.h"
 #include "../c/game_input.h"
 #include "../c/keyboard.h"
-#ifdef __EMSCRIPTEN__
+#if defined(RESTUNTS_SDL3) || defined(__EMSCRIPTEN__)
 #include "../platform/sdl3/touch_game.h"
 #endif
 #undef printf
@@ -31,13 +31,11 @@ static legacy_s16 scripted_buttons[512];
 static legacy_u32 input_index;
 static legacy_u32 timer_calls;
 static legacy_s16 save_succeeds;
-#ifdef __EMSCRIPTEN__
+#ifdef RESTUNTS_SDL3_SOFT_KEYBOARD
 static legacy_u8 test_soft_keyboard_enabled;
 static legacy_u8 test_soft_keyboard_active;
 static legacy_u32 test_soft_keyboard_begins;
 static legacy_u32 test_soft_keyboard_ends;
-static legacy_u32 empty_list_messages;
-static const legacy_s8 *matching_directory;
 
 legacy_u8 sdl3_soft_keyboard_enabled(void)
 {
@@ -70,6 +68,11 @@ void sdl3_soft_keyboard_end(void)
 		test_soft_keyboard_ends++;
 	}
 }
+#endif
+
+#ifdef __EMSCRIPTEN__
+static legacy_u32 empty_list_messages;
+static const legacy_s8 *matching_directory;
 #endif
 
 static void trace_word(legacy_u16 value)
@@ -187,7 +190,7 @@ legacy_u32 slow_timer_wait_ticks(legacy_u32 ticks)
 
 legacy_s16 input_checking(legacy_s16 delta)
 {
-#ifdef __EMSCRIPTEN__
+#ifdef RESTUNTS_SDL3_SOFT_KEYBOARD
 	assert(!test_soft_keyboard_active);
 #endif
 	trace_word(15);
@@ -401,11 +404,13 @@ static void reset_case(void)
 	font_definition[0] = 7;
 	font_definition[2] = 3;
 	font_definition[18] = 8;
-#ifdef __EMSCRIPTEN__
+#ifdef RESTUNTS_SDL3_SOFT_KEYBOARD
 	test_soft_keyboard_enabled = 0;
 	test_soft_keyboard_active = 0;
 	test_soft_keyboard_begins = 0;
 	test_soft_keyboard_ends = 0;
+#endif
+#ifdef __EMSCRIPTEN__
 	empty_list_messages = 0;
 	matching_directory = NULL;
 #endif

@@ -73,6 +73,7 @@ static const legacy_s8 command_line_help[] = COMMAND_LINE_NEWLINE
 #endif
 #if !defined(__ANDROID__) && !defined(__EMSCRIPTEN__) && !defined(__DJGPP__)
 	"  --fullscreen:on|off  Start fullscreen/windowed; supply once." COMMAND_LINE_NEWLINE
+	"  --virtual-keyboard  Show the in-game keyboard when editing text." COMMAND_LINE_NEWLINE
 #endif
 #if !defined(__ANDROID__) && !defined(__DJGPP__)
 	"  --input-method:keyboard|joystick|mouse  Select initial driving input; default "

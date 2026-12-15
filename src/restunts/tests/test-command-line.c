@@ -118,6 +118,7 @@ static void test_help_contents(void)
 #endif
 #if !defined(__ANDROID__) && !defined(__EMSCRIPTEN__) && !defined(__DJGPP__)
 		"  --fullscreen:on|off",
+		"  --virtual-keyboard",
 #endif
 #if !defined(__ANDROID__) && !defined(__DJGPP__)
 		"  --input-method:keyboard|joystick|mouse",

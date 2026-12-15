@@ -347,6 +347,10 @@ class LauncherDialog : public wxDialog
 			}
 		});
 		group->Add(vibration_row, FIXED_LAYOUT, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, spacing);
+
+		wxBoxSizer *virtual_keyboard_row = new wxBoxSizer(wxHORIZONTAL);
+		add_option(box, virtual_keyboard_row, LAUNCHER_VIRTUAL_KEYBOARD);
+		group->Add(virtual_keyboard_row, FIXED_LAYOUT, wxLEFT | wxRIGHT | wxBOTTOM, spacing);
 		layout->Add(group, FIXED_LAYOUT, wxEXPAND | wxBOTTOM, FromDIP(OUTER_BORDER));
 	}
 

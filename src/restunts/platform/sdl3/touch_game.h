@@ -12,7 +12,12 @@ void sdl3_touch_set_rewind_active(legacy_u8 active);
 legacy_u16 sdl3_touch_take_shift_flags(void);
 legacy_s16 sdl3_touch_take_seek(void);
 
-/* The web keyboard feeds the regular text editor without taking over its loop. */
+#if defined(__EMSCRIPTEN__) ||                                                                     \
+	(defined(RESTUNTS_SDL3) && !defined(__ANDROID__) && !defined(__DJGPP__))
+#define RESTUNTS_SDL3_SOFT_KEYBOARD 1
+#endif
+
+/* The in-game keyboard sends key events to the game text editor. */
 void sdl3_soft_keyboard_enable(legacy_u8 enabled);
 legacy_u8 sdl3_soft_keyboard_enabled(void);
 void sdl3_soft_keyboard_begin(const legacy_s8 *text, legacy_u16 cursor, const legacy_char *label);

@@ -34,6 +34,7 @@ const LauncherOptionDefinition launcher_option_definitions[LAUNCHER_OPTION_COUNT
 	{"skip_intro", "Skip intro", "--nointro", nullptr, false},
 	{"vibration", "Controller vibration", "--controller-vibration:on", "--controller-vibration:off",
 	 true},
+	{"virtual_keyboard", "Virtual keyboard", "--virtual-keyboard", nullptr, false},
 	{"fullscreen", "Fullscreen (Alt+Enter)", "--fullscreen:on", "--fullscreen:off", false},
 	{"widescreen", "Widescreen", "--widescreen:on", "--widescreen:off", false},
 	{"show_fps", "Show FPS (F11)", "--fps:on", "--fps:off", false},

@@ -117,6 +117,14 @@ void sdl3_video_set_startup_fullscreen(legacy_u8 enabled)
 	++startup_fullscreen_set_calls;
 }
 #endif
+#ifdef STARTUP_VIRTUAL_KEYBOARD_OPTION
+static legacy_u8 startup_virtual_keyboard_enabled;
+
+void sdl3_soft_keyboard_enable(legacy_u8 enabled)
+{
+	startup_virtual_keyboard_enabled = enabled;
+}
+#endif
 #ifdef STARTUP_INPUT_METHOD_PREFIX
 static enum SDL3_DRIVING_INPUT startup_driving_mode;
 static legacy_u8 startup_joystick_enabled;
@@ -1458,6 +1466,19 @@ static void test_startup_fullscreen_options(void)
 #endif
 }
 
+#ifdef STARTUP_VIRTUAL_KEYBOARD_OPTION
+static void test_startup_virtual_keyboard_option(void)
+{
+	legacy_s8 *arguments[] = {(legacy_s8 *)"game", (legacy_s8 *)"--virtual-keyboard"};
+	reset_startup_hypervision();
+	init_main(2, arguments);
+	assert(startup_virtual_keyboard_enabled);
+	reset_startup_hypervision();
+	init_main(1, arguments);
+	assert(!startup_virtual_keyboard_enabled);
+}
+#endif
+
 static void test_startup_input_method_options(void)
 {
 #ifdef STARTUP_INPUT_METHOD_PREFIX
@@ -1913,6 +1934,9 @@ int main(void)
 	test_startup_multi_core_options();
 	test_startup_video_mode_options();
 	test_startup_fullscreen_options();
+#ifdef STARTUP_VIRTUAL_KEYBOARD_OPTION
+	test_startup_virtual_keyboard_option();
+#endif
 	test_startup_input_method_options();
 #ifdef STARTUP_CONTROLLER_BINDINGS
 	test_startup_controller_bindings();

@@ -274,12 +274,34 @@ static void test_extended_fourteen_character_stems(void)
 	assert(drawn_count >= 1);
 }
 
+#ifdef RESTUNTS_SDL3_SOFT_KEYBOARD
+static void test_virtual_keyboard_waits_for_path_click(void)
+{
+	configure_selector(".trk", ".cstrk", NULL, NULL);
+	test_soft_keyboard_enabled = 1;
+	scripted_keys[0] = KEY_ENTER;
+	scripted_hits[1] = 0;
+	scripted_buttons[1] = 1;
+	keyboard_keys[0] = KEY_ESCAPE;
+	keyboard_count = 1;
+	legacy_s8 directory[32] = "tracks", filename[EXTENDED_FILE_STEM_CAPACITY] = "KEEP";
+	assert(do_format_fileselect_dialog(directory, filename, ".trk", "Choose file") == 0);
+	assert(input_index == 2 && keyboard_index == 1);
+	assert(test_soft_keyboard_begins == 1 && test_soft_keyboard_ends == 1);
+	assert(!test_soft_keyboard_active && modal_depth == 0);
+	assert(strcmp(filename, "KEEP") == 0);
+}
+#endif
+
 int main(void)
 {
 	test_tracks_keep_identical_stems_and_full_names();
 	test_replays_keep_identical_stems_and_red_selection();
 	test_cancel_leaves_name_and_drops_previous_suffix();
 	test_extended_fourteen_character_stems();
+#ifdef RESTUNTS_SDL3_SOFT_KEYBOARD
+	test_virtual_keyboard_waits_for_path_click();
+#endif
 	puts("Extended track/replay selectors retain formats, identical stems, "
 		 "full names and red rows.");
 	return 0;

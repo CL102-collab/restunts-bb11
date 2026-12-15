@@ -24,9 +24,6 @@
 #ifdef RESTUNTS_AMIGA
 #include "../../platform/amiga/amiga.h"
 #endif
-#ifdef __EMSCRIPTEN__
-#include "../../platform/sdl3/touch_game.h"
-#endif
 
 #define RST_ASC_CHAR_UPPER 1
 #define RST_ASC_CHAR_LOWER 2
