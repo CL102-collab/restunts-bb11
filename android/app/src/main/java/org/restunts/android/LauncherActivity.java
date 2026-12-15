@@ -100,11 +100,11 @@ public final class LauncherActivity extends Activity {
     private CheckBox showDashboard;
     private CheckBox multiCore;
     private CheckBox showControlLayout;
-    private CheckBox powerGear;
-    private CheckBox legacyCollision;
-    private CheckBox leftCornerBias;
-    private CheckBox dualWaySwitching;
-    private CheckBox chicaneFastGrass;
+    private CheckBox fixPowerGear;
+    private CheckBox fixCollision;
+    private CheckBox fixLeftCornerBias;
+    private CheckBox fixDualWaySwitching;
+    private CheckBox fixChicaneFastGrass;
     private CheckBox owoot;
     private CheckBox amigaGrass;
     private Spinner hyperVision;
@@ -335,25 +335,40 @@ public final class LauncherActivity extends Activity {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         WrappingLayout drivingRules = settingsGroup(layout, "Driving rules", textSize, spacing);
-        powerGear = option(drivingRules, "Power Gear", LaunchOptions.POWER_GEAR_KEY,
+        TextView drivingRulesHint = new TextView(this);
+        drivingRulesHint.setText("Unchecked fixes keep the original driving behavior.");
+        drivingRulesHint.setTextSize(textSize);
+        drivingRules.addView(drivingRulesHint, new android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        fixPowerGear = fixOption(drivingRules, "Fix Power Gear Bug",
+            "Prevent abnormal acceleration and restore aerodynamic slowdown.", LaunchOptions.POWER_GEAR_KEY,
             LaunchOptions.DEFAULT_POWER_GEAR, textSize);
-        legacyCollision = option(drivingRules, "Original Collision Bugs", LaunchOptions.LEGACY_COLLISION_KEY,
+        fixCollision = fixOption(drivingRules, "Fix Original Collision Bugs",
+            "Correct obstacle collisions and steering after opponent contact.",
+            LaunchOptions.LEGACY_COLLISION_KEY,
             LaunchOptions.DEFAULT_LEGACY_COLLISION, textSize);
-        leftCornerBias = option(drivingRules, "Left Corner Bias", LaunchOptions.LEFT_CORNER_BIAS_KEY,
+        fixLeftCornerBias = fixOption(drivingRules, "Fix Left Corner Bias",
+            "Make left and right steering respond symmetrically.", LaunchOptions.LEFT_CORNER_BIAS_KEY,
             LaunchOptions.DEFAULT_LEFT_CORNER_BIAS, textSize);
-        dualWaySwitching = option(drivingRules, "Dual-Way Switching", LaunchOptions.DUAL_WAY_SWITCHING_KEY,
+        fixDualWaySwitching = fixOption(drivingRules, "Fix Dual-Way Switching Bug",
+            "Correct the penalties for switching track branches.", LaunchOptions.DUAL_WAY_SWITCHING_KEY,
             LaunchOptions.DEFAULT_DUAL_WAY_SWITCHING, textSize);
-        chicaneFastGrass = option(drivingRules, "Chicane Fast-Grass", LaunchOptions.CHICANE_FAST_GRASS_KEY,
+        fixChicaneFastGrass = fixOption(drivingRules, "Fix Chicane Fast-Grass Bug",
+            "Use the normal terrain outside the visible chicane road.", LaunchOptions.CHICANE_FAST_GRASS_KEY,
             LaunchOptions.DEFAULT_CHICANE_FAST_GRASS, textSize);
-        amigaGrass = option(drivingRules, "Amiga Grass", LaunchOptions.AMIGA_GRASS_KEY,
+        amigaGrass = option(drivingRules, "Amiga Grass\nUse Amiga grass grip for stock cars when checked. "
+            + "Unchecked uses standard grass grip.", LaunchOptions.AMIGA_GRASS_KEY,
             LaunchOptions.DEFAULT_AMIGA_GRASS, textSize);
-        owoot = option(drivingRules, "OWOOT", LaunchOptions.OWOOT_KEY,
+        String owootDescription = "When checked, keep a wheel on or over the track and follow the stunt route. "
+            + "Unchecked uses standard driving rules.";
+        owoot = option(drivingRules, "OWOOT\n" + owootDescription, LaunchOptions.OWOOT_KEY,
             LaunchOptions.DEFAULT_OWOOT, textSize);
-        owoot.setContentDescription("One Wheel On / Over Track (OWOOT)");
+        owoot.setContentDescription("One Wheel On / Over Track (OWOOT). " + owootDescription);
         for (CheckBox option : new CheckBox[] {
                 vibration, newMidi, skipIntro, tiltSteering, widescreen, showFps, showMph,
-                showDashboard, multiCore, showControlLayout,
-                powerGear, legacyCollision, leftCornerBias, dualWaySwitching, chicaneFastGrass, amigaGrass, owoot}) {
+                showDashboard, multiCore, showControlLayout, fixPowerGear, fixCollision,
+                fixLeftCornerBias, fixDualWaySwitching, fixChicaneFastGrass, amigaGrass, owoot}) {
             option.setOnCheckedChangeListener((button, checked) -> saveOptions());
         }
         optionsReady = true;
@@ -637,16 +652,31 @@ public final class LauncherActivity extends Activity {
 
     private CheckBox option(WrappingLayout group, String label, String key, boolean defaultValue,
             int textSize) {
+        return checkbox(group, label, readBooleanPreference(key, defaultValue), textSize);
+    }
+
+    private CheckBox fixOption(WrappingLayout group, String label, String description, String key,
+            boolean originalRuleDefault, int textSize) {
+        // Preferences record whether the original driving rule is active.
+        return checkbox(group, label + "\n" + description,
+            !readBooleanPreference(key, originalRuleDefault), textSize);
+    }
+
+    private CheckBox checkbox(WrappingLayout group, String label, boolean checked, int textSize) {
         CheckBox option = new CheckBox(this);
         option.setText(label);
         option.setTextSize(textSize);
-        try {
-            option.setChecked(preferences.getBoolean(key, defaultValue));
-        } catch (ClassCastException error) {
-            option.setChecked(defaultValue);
-        }
+        option.setChecked(checked);
         group.addView(option);
         return option;
+    }
+
+    private boolean readBooleanPreference(String key, boolean defaultValue) {
+        try {
+            return preferences.getBoolean(key, defaultValue);
+        } catch (ClassCastException error) {
+            return defaultValue;
+        }
     }
 
     private WrappingLayout settingsGroup(LinearLayout layout, String label, int textSize, int spacing) {
@@ -673,9 +703,9 @@ public final class LauncherActivity extends Activity {
 
     private LaunchOptions selectedOptions() {
         return new LaunchOptions(newMidi.isChecked(), showFps.isChecked(), showControlLayout.isChecked(),
-            (LaunchOptions.HyperVision) hyperVision.getSelectedItem(), powerGear.isChecked(),
-            legacyCollision.isChecked(), leftCornerBias.isChecked(), dualWaySwitching.isChecked(),
-            chicaneFastGrass.isChecked(), owoot.isChecked(), amigaGrass.isChecked(),
+            (LaunchOptions.HyperVision) hyperVision.getSelectedItem(), !fixPowerGear.isChecked(),
+            !fixCollision.isChecked(), !fixLeftCornerBias.isChecked(), !fixDualWaySwitching.isChecked(),
+            !fixChicaneFastGrass.isChecked(), owoot.isChecked(), amigaGrass.isChecked(),
             selectedSoundMode() != LaunchOptions.SoundMode.NONE, skipIntro.isChecked(),
             multiCore.isChecked(), showMph.isChecked()).withSoundMode(selectedSoundMode(),
                 Mt32RomStorage.directory(this).getAbsolutePath(), selectedRomModel())

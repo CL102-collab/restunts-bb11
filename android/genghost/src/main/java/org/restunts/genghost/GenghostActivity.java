@@ -92,11 +92,11 @@ public final class GenghostActivity extends Activity {
     private Spinner strategy;
     private EditText minutes;
     private EditText cores;
-    private CheckBox powerGear;
-    private CheckBox collision;
-    private CheckBox leftBias;
-    private CheckBox dualWaySwitching;
-    private CheckBox chicaneFastGrass;
+    private CheckBox fixPowerGear;
+    private CheckBox fixCollision;
+    private CheckBox fixLeftCornerBias;
+    private CheckBox fixDualWaySwitching;
+    private CheckBox fixChicaneFastGrass;
     private CheckBox amigaGrass;
     private CheckBox owoot;
     private Button chooseFolder;
@@ -188,14 +188,23 @@ public final class GenghostActivity extends Activity {
         label(page, "Driving rules");
         LinearLayout drivingRules = new LinearLayout(this);
         drivingRules.setOrientation(LinearLayout.VERTICAL);
-        powerGear = checkbox(drivingRules, "Power Gear", "power_gear", true);
-        collision = checkbox(drivingRules, "Original Collision Bugs", "collision", true);
-        leftBias = checkbox(drivingRules, "Left Corner Bias", "left_bias", true);
-        dualWaySwitching = checkbox(drivingRules, "Dual-Way Switching", "dual_way_switching", true);
-        chicaneFastGrass = checkbox(drivingRules, "Chicane Fast-Grass", "chicane_fast_grass", true);
-        amigaGrass = checkbox(drivingRules, "Amiga Grass", "amiga_grass", false);
-        owoot = checkbox(drivingRules, "OWOOT", "owoot", false);
-        owoot.setContentDescription("One Wheel On / Over Track (OWOOT)");
+        text(drivingRules, "Unchecked fixes keep the original driving behavior.", HINT_TEXT_SP);
+        fixPowerGear = fixCheckbox(drivingRules, "Fix Power Gear Bug",
+            "Prevent abnormal acceleration and restore aerodynamic slowdown.", "power_gear");
+        fixCollision = fixCheckbox(drivingRules, "Fix Original Collision Bugs",
+            "Correct obstacle collisions and steering after opponent contact.", "collision");
+        fixLeftCornerBias = fixCheckbox(drivingRules, "Fix Left Corner Bias",
+            "Make left and right steering respond symmetrically.", "left_bias");
+        fixDualWaySwitching = fixCheckbox(drivingRules, "Fix Dual-Way Switching Bug",
+            "Correct the penalties for switching track branches.", "dual_way_switching");
+        fixChicaneFastGrass = fixCheckbox(drivingRules, "Fix Chicane Fast-Grass Bug",
+            "Use the normal terrain outside the visible chicane road.", "chicane_fast_grass");
+        amigaGrass = checkbox(drivingRules, "Amiga Grass\nUse Amiga grass grip for stock cars when checked. "
+            + "Unchecked uses standard grass grip.", "amiga_grass", false);
+        String owootDescription = "When checked, keep a wheel on or over the track and follow the stunt route. "
+            + "Unchecked uses standard driving rules.";
+        owoot = checkbox(drivingRules, "OWOOT\n" + owootDescription, "owoot", false);
+        owoot.setContentDescription("One Wheel On / Over Track (OWOOT). " + owootDescription);
         page.addView(drivingRules, fullWidth());
         text(page, "Use the same driving rules when playing the saved replay.", HINT_TEXT_SP);
 
@@ -360,10 +369,19 @@ public final class GenghostActivity extends Activity {
     }
 
     private CheckBox checkbox(LinearLayout parent, String value, String key, boolean fallback) {
+        return checkbox(parent, value, preferences.getBoolean(key, fallback));
+    }
+
+    private CheckBox fixCheckbox(LinearLayout parent, String label, String description, String key) {
+        // Preferences record whether the original driving rule is active.
+        return checkbox(parent, label + "\n" + description, !preferences.getBoolean(key, true));
+    }
+
+    private CheckBox checkbox(LinearLayout parent, String value, boolean checked) {
         CheckBox result = new CheckBox(this);
         result.setText(value);
         result.setTextSize(BODY_TEXT_SP);
-        result.setChecked(preferences.getBoolean(key, fallback));
+        result.setChecked(checked);
         parent.addView(result, fullWidth());
         return result;
     }
@@ -381,11 +399,11 @@ public final class GenghostActivity extends Activity {
             .putString("mode", MODES[mode.getSelectedItemPosition()])
             .remove("fine_tune")
             .remove("transmission")
-            .putBoolean("power_gear", powerGear.isChecked())
-            .putBoolean("collision", collision.isChecked())
-            .putBoolean("left_bias", leftBias.isChecked())
-            .putBoolean("dual_way_switching", dualWaySwitching.isChecked())
-            .putBoolean("chicane_fast_grass", chicaneFastGrass.isChecked())
+            .putBoolean("power_gear", !fixPowerGear.isChecked())
+            .putBoolean("collision", !fixCollision.isChecked())
+            .putBoolean("left_bias", !fixLeftCornerBias.isChecked())
+            .putBoolean("dual_way_switching", !fixDualWaySwitching.isChecked())
+            .putBoolean("chicane_fast_grass", !fixChicaneFastGrass.isChecked())
             .putBoolean("amiga_grass", amigaGrass.isChecked())
             .putBoolean("owoot", owoot.isChecked());
         if (track.getSelectedItem() != null) {
@@ -425,11 +443,11 @@ public final class GenghostActivity extends Activity {
         minutes.setEnabled(!busy);
         cores.setEnabled(!busy);
         strategy.setEnabled(!busy);
-        powerGear.setEnabled(!busy);
-        collision.setEnabled(!busy);
-        leftBias.setEnabled(!busy);
-        dualWaySwitching.setEnabled(!busy);
-        chicaneFastGrass.setEnabled(!busy);
+        fixPowerGear.setEnabled(!busy);
+        fixCollision.setEnabled(!busy);
+        fixLeftCornerBias.setEnabled(!busy);
+        fixDualWaySwitching.setEnabled(!busy);
+        fixChicaneFastGrass.setEnabled(!busy);
         amigaGrass.setEnabled(!busy);
         owoot.setEnabled(!busy);
         generate.setEnabled(!busy && catalogReady && !availableTracks.isEmpty()
@@ -570,11 +588,11 @@ public final class GenghostActivity extends Activity {
                 return;
             }
             int rules = GenerationRequest.readReplay(replay).rules;
-            powerGear.setChecked((rules & GenerationRequest.RULE_POWER_GEAR) != 0);
-            collision.setChecked((rules & GenerationRequest.RULE_COLLISION) != 0);
-            leftBias.setChecked((rules & GenerationRequest.RULE_LEFT_BIAS) != 0);
-            dualWaySwitching.setChecked((rules & GenerationRequest.RULE_DUAL_WAY) != 0);
-            chicaneFastGrass.setChecked((rules & GenerationRequest.RULE_CHICANE_GRASS) != 0);
+            fixPowerGear.setChecked((rules & GenerationRequest.RULE_POWER_GEAR) == 0);
+            fixCollision.setChecked((rules & GenerationRequest.RULE_COLLISION) == 0);
+            fixLeftCornerBias.setChecked((rules & GenerationRequest.RULE_LEFT_BIAS) == 0);
+            fixDualWaySwitching.setChecked((rules & GenerationRequest.RULE_DUAL_WAY) == 0);
+            fixChicaneFastGrass.setChecked((rules & GenerationRequest.RULE_CHICANE_GRASS) == 0);
             amigaGrass.setChecked((rules & GenerationRequest.RULE_AMIGA_GRASS) != 0);
             owoot.setChecked((rules & GenerationRequest.RULE_OWOOT) != 0);
         } catch (IOException invalid) {
@@ -616,11 +634,11 @@ public final class GenghostActivity extends Activity {
             return;
         }
         List<String> flags = new ArrayList<>();
-        flags.add(powerGear.isChecked() ? "--pg:on" : "--pg:off");
-        flags.add(collision.isChecked() ? "--lc:on" : "--lc:off");
-        flags.add(leftBias.isChecked() ? "--lcb:on" : "--lcb:off");
-        flags.add(dualWaySwitching.isChecked() ? "--dws:on" : "--dws:off");
-        flags.add(chicaneFastGrass.isChecked() ? "--cfg:on" : "--cfg:off");
+        flags.add(fixPowerGear.isChecked() ? "--pg:off" : "--pg:on");
+        flags.add(fixCollision.isChecked() ? "--lc:off" : "--lc:on");
+        flags.add(fixLeftCornerBias.isChecked() ? "--lcb:off" : "--lcb:on");
+        flags.add(fixDualWaySwitching.isChecked() ? "--dws:off" : "--dws:on");
+        flags.add(fixChicaneFastGrass.isChecked() ? "--cfg:off" : "--cfg:on");
         flags.add(amigaGrass.isChecked() ? "--amigagrass:on" : "--amigagrass:off");
         flags.add(owoot.isChecked() ? "--owoot:on" : "--owoot:off");
         saveOptions();

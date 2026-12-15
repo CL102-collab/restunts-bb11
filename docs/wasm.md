@@ -180,18 +180,20 @@ directory to override the default of 8000.
    Off starts without HyperVision. Show FPS and Show MPH start off. Show Dashboard
    controls visibility when starting or restarting a drive and defaults to on.
    The browser remembers this choice. Press **D** to toggle it while driving.
-   The separate **Driving rules** group below graphics contains **Power Gear**,
-   **Original Collision Bugs**, **Left Corner Bias**, **Dual-Way Switching**,
-   **Chicane Fast-Grass**, **Amiga Grass**, and **OWOOT**.
-   Each group lays out its controls horizontally and
-   wraps to more lines as needed, without horizontal scrolling. The first five rules
-   preserve the original driving behavior by default. Uncheck **Dual-Way Switching**
-   to pass `--dws:off` and fix penalty calculation for shortcuts between branches.
-   Uncheck **Chicane Fast-Grass** to pass `--cfg:off` and give green chicane
-   areas ordinary grass grip and drag. OWOOT and Amiga Grass
-   start off; Amiga Grass uses the original Amiga grass grip for stock cars
-   (`--amigagrass`). Custom-car surface adhesion is activated by the car resource
-   capability flag. All settings are remembered for this page, including
+   The separate **Driving rules** group below graphics contains
+   **Fix Power Gear Bug**, **Fix Original Collision Bugs**, **Fix Left Corner Bias**,
+   **Fix Dual-Way Switching Bug**, **Fix Chicane Fast-Grass Bug**, **Amiga Grass**,
+   and **OWOOT**. Each group lays out its controls horizontally and wraps to more
+   lines as needed, without horizontal scrolling. Check a fix to apply it. All
+   five fixes start unchecked, preserving original game behavior. Upgrades
+   keep your saved driving choices. Check
+   **Fix Dual-Way Switching Bug** to correct penalties for shortcuts between
+   split-track branches (`--dws:off`). Check **Fix Chicane Fast-Grass Bug** to
+   give green chicane areas ordinary grass grip and drag (`--cfg:off`).
+   **Amiga Grass** and **OWOOT** start off. Check **Amiga Grass** to use the
+   original Amiga grass grip for stock cars (`--amigagrass`). Custom-car surface
+   adhesion is activated by the car resource capability flag. All settings are
+   remembered for this page, including
    with read-only folder access. Earlier HyperVision checkbox choices are retained
    as Auto when enabled and Off when disabled.
 4. Click **Start game**. This user gesture enables browser audio. Click the

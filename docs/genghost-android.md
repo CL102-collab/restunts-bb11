@@ -42,15 +42,16 @@ your game folder or go in its `cars/` subfolder; Refresh discovers all three loc
    published to the selected game folder when its storage provider allows it.
 
 The **Driving rules** checkboxes stay together in a vertical stack, one per
-row, without horizontal scrolling: **Power Gear**, **Original Collision Bugs**,
-**Left Corner Bias**, **Dual-Way Switching**, **Chicane Fast-Grass**,
-**Amiga Grass**, and **OWOOT**. The first five default to enabled; OWOOT and
-Amiga Grass default to disabled. All seven selections are remembered.
-Uncheck **Chicane Fast-Grass** to use `--cfg:off`, giving green chicane areas
-ordinary grass grip and drag. The report records this choice for replay
-verification, including after an interrupted search. **Amiga Grass** uses
-the original Amiga grass grip for stock cars, and is included in the report and
-in verification after an interrupted search.
+row, without horizontal scrolling. Check **Fix Power Gear Bug**,
+**Fix Original Collision Bugs**, **Fix Left Corner Bias**,
+**Fix Dual-Way Switching Bug**, or **Fix Chicane Fast-Grass Bug** to apply that
+fix. All five fixes start unchecked, preserving original game behavior.
+**Amiga Grass** and **OWOOT** start off. The app remembers all seven choices
+across launches and upgrades.
+Check **Fix Chicane Fast-Grass Bug** to give green chicane areas ordinary grass
+grip and drag (`--cfg:off`). Check **Amiga Grass** to use the original Amiga
+grass grip for stock cars. The report records both choices for replay
+verification, including after an interrupted search.
 
 The app requires the same resource files as the desktop tool. A replay can
 supply its embedded track, including when its car differs from the selected

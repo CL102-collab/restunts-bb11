@@ -105,7 +105,7 @@
                 <p>The additions since v1.2.0:</p>
                 <ul>
                     <li><strong>Tesla Roadster Rocket and McMurtry Speirling PURE</strong>, both with active downforce that holds them upside down even while stationary.</li>
-                    <li>A <strong>desktop startup window</strong> and startup choices including Dual-Way Switching and Amiga Grass.</li>
+                    <li>A <strong>desktop startup window</strong> with optional driving fixes and Amiga Grass.</li>
                     <li><strong>Linux AppImages</strong> for Ubuntu 10, Fedora 12, Debian 6 or newer on x86, with ARM packages also available.</li>
                     <li><strong>Android APKs</strong> for Android 5 or newer, in 64-bit and 32-bit ARM versions.</li>
                     <li>New <strong>Haiku, Amiga500+, and TempleOS ports</strong>.</li>
@@ -229,14 +229,15 @@
                 <div class="feature-content">
                     <ul>
                         <li>Choose your game folder, graphics, music, fullscreen mode, and driving rules before starting. Desktop builds now include a native <strong>startup window</strong>, alongside the web and Android startup screens.</li>
-                        <li><strong>Power Gear</strong> preserves the original power gear and anti-power gear behaviour; turn it off to restore the missing aerodynamic slowdown.</li>
-                        <li><strong>Original Collision Bugs</strong> preserves the original collision behaviour; turn it off to enable the collision fixes.</li>
-                        <li><strong>Left Corner Bias</strong> preserves the original left-turn steering advantage; turn it off for symmetrical steering.</li>
-                        <li><strong>Dual-Way Switching</strong> keeps the original split-track penalty behaviour when enabled; turn it off to apply the fix.</li>
-                        <li><strong>Chicane Fast-Grass</strong> keeps chicane green areas as fast as road. Turn it off, or use <code>--cfg:off</code>, to give them ordinary grass behaviour.</li>
+                        <li><strong>Fix Power Gear Bug</strong> corrects power gear and anti-power gear and restores aerodynamic slowdown.</li>
+                        <li><strong>Fix Original Collision Bugs</strong> corrects obstacle collisions and steering after opponent contact.</li>
+                        <li><strong>Fix Left Corner Bias</strong> makes steering and skid-angle rounding symmetrical.</li>
+                        <li><strong>Fix Dual-Way Switching Bug</strong> corrects penalties for shortcuts between split-track branches.</li>
+                        <li><strong>Fix Chicane Fast-Grass Bug</strong> gives green chicane areas ordinary grass grip and drag.</li>
                         <li><strong>Amiga Grass</strong> gives the stock cars the original Amiga grass grip. Use <code>--amigagrass</code> when launching from the command line.</li>
                         <li><strong>OWOOT</strong> (One Wheel On Or Over Track) requires part of at least one tyre to stay on or above the road and the car to follow each stunt’s intended route. It is off by default.</li>
                     </ul>
+                    <p class="note">Check a fix to apply it. All five fixes start unchecked, preserving original game behaviour. Upgrades keep your saved driving choices.</p>
                     <p class="note">The <a href="quick-guide.html#parameters">launch-parameter guide</a> covers these settings and the other command-line options.</p>
                 </div>
             </article>

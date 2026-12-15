@@ -30,24 +30,54 @@ static const size_t ROM_INVENTORY_MAX_CHARACTERS = 65536U;
 static const legacy_char DATA_DIRECTORY_ARGUMENT[] = "--data-dir";
 
 const LauncherOptionDefinition launcher_option_definitions[LAUNCHER_OPTION_COUNT] = {
-	{"new_midi", "OGG music replacement (Shift+F10)", "--ogg:on", "--ogg:off", false},
-	{"skip_intro", "Skip intro", "--nointro", nullptr, false},
+	{"new_midi", "OGG music replacement (Shift+F10)", "--ogg:on", "--ogg:off", false, false,
+	 nullptr},
+	{"skip_intro", "Skip intro", "--nointro", nullptr, false, false, nullptr},
 	{"vibration", "Controller vibration", "--controller-vibration:on", "--controller-vibration:off",
-	 true},
-	{"virtual_keyboard", "Virtual keyboard", "--virtual-keyboard", nullptr, false},
-	{"fullscreen", "Fullscreen (Alt+Enter)", "--fullscreen:on", "--fullscreen:off", false},
-	{"widescreen", "Widescreen", "--widescreen:on", "--widescreen:off", false},
-	{"show_fps", "Show FPS (F11)", "--fps:on", "--fps:off", false},
-	{"show_mph", "Show MPH (Shift+F11)", "--mph:on", "--mph:off", false},
-	{"show_dashboard", "Show Dashboard", "--dashboard:on", "--dashboard:off", true},
-	{"multi_core", "Multi-core rendering", "--multi-core:on", "--multi-core:off", true},
-	{"power_gear", "Power Gear", "--pg:on", "--pg:off", true},
-	{"legacy_collision", "Original Collision Bugs", "--lc:on", "--lc:off", true},
-	{"left_corner_bias", "Left Corner Bias", "--lcb:on", "--lcb:off", true},
-	{"dual_way_switching", "Dual-Way Switching", "--dws:on", "--dws:off", true},
-	{"chicane_fast_grass", "Chicane Fast-Grass", "--cfg:on", "--cfg:off", true},
-	{"amiga_grass", "Amiga Grass", "--amigagrass", nullptr, false},
-	{"owoot", "OWOOT", "--owoot", nullptr, false}};
+	 true, false, nullptr},
+	{"virtual_keyboard", "Virtual keyboard", "--virtual-keyboard", nullptr, false, false, nullptr},
+	{"fullscreen", "Fullscreen (Alt+Enter)", "--fullscreen:on", "--fullscreen:off", false, false,
+	 nullptr},
+	{"widescreen", "Widescreen", "--widescreen:on", "--widescreen:off", false, false, nullptr},
+	{"show_fps", "Show FPS (F11)", "--fps:on", "--fps:off", false, false, nullptr},
+	{"show_mph", "Show MPH (Shift+F11)", "--mph:on", "--mph:off", false, false, nullptr},
+	{"show_dashboard", "Show Dashboard", "--dashboard:on", "--dashboard:off", true, false, nullptr},
+	{"multi_core", "Multi-core rendering", "--multi-core:on", "--multi-core:off", true, false,
+	 nullptr},
+	{"power_gear", "Fix Power Gear Bug", "--pg:on", "--pg:off", true, true,
+	 "Checked: prevents abnormal acceleration and restores aerodynamic slowdown.\n"
+	 "Unchecked: keeps the original power gear and slowdown behavior."},
+	{"legacy_collision", "Fix Original Collision Bugs", "--lc:on", "--lc:off", true, true,
+	 "Checked: corrects obstacle collisions and steering recovery after opponent contact.\n"
+	 "Unchecked: keeps the original collision and steering behavior."},
+	{"left_corner_bias", "Fix Left Corner Bias", "--lcb:on", "--lcb:off", true, true,
+	 "Checked: makes steering respond symmetrically in left and right turns.\n"
+	 "Unchecked: keeps the stronger steering response in left turns."},
+	{"dual_way_switching", "Fix Dual-Way Switching Bug", "--dws:on", "--dws:off", true, true,
+	 "Checked: corrects penalties for cutting between branches of a split track.\n"
+	 "Unchecked: keeps the original branch-switching penalties."},
+	{"chicane_fast_grass", "Fix Chicane Fast-Grass Bug", "--cfg:on", "--cfg:off", true, true,
+	 "Checked: uses normal terrain outside the visible chicane road.\n"
+	 "Unchecked: treats the off-road areas of chicanes like road."},
+	{"amiga_grass", "Amiga Grass", "--amigagrass", nullptr, false, false,
+	 "Checked: uses Amiga grass grip for stock cars.\n"
+	 "Unchecked: uses standard grass grip."},
+	{"owoot", "OWOOT", "--owoot", nullptr, false, false,
+	 "Checked: requires a wheel on or above the road and following the stunt route.\n"
+	 "Unchecked: uses standard driving rules."}};
+
+wxString launcher_driving_rule_descriptions()
+{
+	wxString descriptions;
+	for (legacy_int index = LAUNCHER_POWER_GEAR; index < LAUNCHER_OPTION_COUNT; ++index) {
+		const LauncherOptionDefinition &definition = launcher_option_definitions[index];
+		if (index != LAUNCHER_POWER_GEAR) {
+			descriptions += "\n\n";
+		}
+		descriptions << definition.label << "\n" << definition.description;
+	}
+	return descriptions;
+}
 
 const LauncherInputDefinition launcher_input_definitions[LAUNCHER_INPUT_METHOD_COUNT] = {
 	{"keyboard", "Keyboard", "--input-method:keyboard"},

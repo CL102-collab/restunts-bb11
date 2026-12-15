@@ -106,8 +106,9 @@ choice overrides it), and the **HyperVision** selector with **Off**, **Auto**,
 **Full**, **High**, **Medium**, and **Low** presets. **Widescreen** expands
 HyperVision races and replays up to 20:9 and centers the image with black side
 borders on wider displays.
-Directly below it, **Driving rules** groups **Power Gear**, **Original Collision
-Bugs**, **Left Corner Bias**, **Dual-Way Switching**, **Chicane Fast-Grass**,
+Directly below it, **Driving rules** groups **Fix Power Gear Bug**,
+**Fix Original Collision Bugs**, **Fix Left Corner Bias**,
+**Fix Dual-Way Switching Bug**, **Fix Chicane Fast-Grass Bug**,
 **Amiga Grass**, and **OWOOT**. Each settings group
 places its controls side by side and wraps onto additional rows on smaller
 screens, keeping every option visible without horizontal scrolling. The
@@ -118,15 +119,16 @@ With a keyboard, Shift+F11 toggles it for the current session without changing
 the saved checkbox. Show Dashboard passes `--dashboard:on` or
 `--dashboard:off` to set the initial dashboard visibility. Press D during
 a drive to toggle the dashboard. Defaults use original AdLib music, hide FPS,
-keep **Show Control Layout**
-checked, and leave HyperVision off. The first five
-driving rules default to enabled; OWOOT and Amiga Grass default to disabled.
-**Dual-Way Switching** passes `--dws:on` when checked; uncheck it for
-`--dws:off` to fix penalty calculation for shortcuts between split-track branches.
-**Chicane Fast-Grass** passes `--cfg:on` when checked; uncheck it to pass
-`--cfg:off` and give green chicane areas ordinary grass grip and drag.
-**Amiga Grass** uses the original Amiga grass grip for stock cars. Use the same
-driving rules that were selected when generating a ghost or recording a replay.
+keep **Show Control Layout** checked, and leave HyperVision off.
+Check a driving fix to apply it. The five fixes start unchecked, preserving
+original game behavior. Upgrades keep your saved driving choices. Check
+**Fix Dual-Way Switching Bug** to correct penalties for
+shortcuts between split-track branches (`--dws:off`). Check
+**Fix Chicane Fast-Grass Bug** to give green chicane areas ordinary grass grip
+and drag (`--cfg:off`). **Amiga Grass** and **OWOOT** start off. Check
+**Amiga Grass** to use the original Amiga grass grip for stock cars. Use the
+same driving rules that were selected when generating a ghost or recording
+a replay.
 
 **Video mode** selects **VGA** (the default), **EGA**, **CGA**, or **Tandy** for
 classic graphics. EGA, CGA and Tandy use the original DOS conversion tables

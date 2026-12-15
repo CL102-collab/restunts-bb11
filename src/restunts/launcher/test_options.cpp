@@ -38,8 +38,8 @@ legacy_int main()
 			  LAUNCHER_OWOOT + 1 == LAUNCHER_OPTION_COUNT,
 		  "Last driving rules must be Chicane Fast-Grass, Amiga Grass, OWOOT.");
 	check(wxString(launcher_option_definitions[LAUNCHER_CHICANE_FAST_GRASS].label) ==
-			  "Chicane Fast-Grass",
-		  "The Chicane Fast-Grass checkbox must use its public label.");
+			  "Fix Chicane Fast-Grass Bug",
+		  "The Chicane Fast-Grass checkbox must identify the fix.");
 	check(LAUNCHER_FULLSCREEN + 1 == LAUNCHER_WIDESCREEN &&
 			  LAUNCHER_WIDESCREEN + 1 == LAUNCHER_SHOW_FPS &&
 			  wxString(launcher_option_definitions[LAUNCHER_WIDESCREEN].label) == "Widescreen",
@@ -57,6 +57,20 @@ legacy_int main()
 	check(wxString(launcher_sound_definitions[LAUNCHER_SOUND_PC_SPEAKER].label) == "PC Speaker",
 		  "The PC Speaker choice must use its public label.");
 	LauncherOptions options;
+	for (legacy_int index = LAUNCHER_POWER_GEAR; index < LAUNCHER_AMIGA_GRASS; ++index) {
+		const LauncherOptionDefinition &definition = launcher_option_definitions[index];
+		check(!definition.checked_for_value(options.enabled[index]) &&
+				  definition.checked_for_value(false) && !definition.checked_for_value(true) &&
+				  definition.value_for_checked(false) && !definition.value_for_checked(true) &&
+				  definition.description != nullptr,
+			  "A bug fix must default to unchecked and invert the original rule's enablement.");
+	}
+	for (legacy_int index = LAUNCHER_AMIGA_GRASS; index <= LAUNCHER_OWOOT; ++index) {
+		const LauncherOptionDefinition &definition = launcher_option_definitions[index];
+		check(!definition.checked_for_value(false) && definition.checked_for_value(true) &&
+				  !definition.value_for_checked(false) && definition.value_for_checked(true),
+			  "Amiga Grass and OWOOT must keep their positive checkbox meaning.");
+	}
 	check(!options.enabled[LAUNCHER_VIRTUAL_KEYBOARD] &&
 			  wxString(launcher_option_definitions[LAUNCHER_VIRTUAL_KEYBOARD].label) ==
 				  "Virtual keyboard",
@@ -102,7 +116,9 @@ legacy_int main()
 			  !contains(arguments, "--amigagrass") && !contains(arguments, "--virtual-keyboard"),
 		  "Optional game switches must not be enabled by default.");
 	for (legacy_int index = 0; index < LAUNCHER_OPTION_COUNT; ++index) {
-		options.enabled[index] = !options.enabled[index];
+		const LauncherOptionDefinition &definition = launcher_option_definitions[index];
+		const legacy_bool checked = definition.checked_for_value(options.enabled[index]);
+		options.enabled[index] = definition.value_for_checked(!checked);
 	}
 	options.sound_mode = LAUNCHER_SOUND_NONE;
 	options.hypervision = LAUNCHER_HV_OFF;
@@ -366,6 +382,8 @@ legacy_int main()
 		config.Write("video_mode", "unknown-future-mode");
 		config.DeleteEntry("sound_mode");
 		config.Write("sound", false);
+		config.Write("power_gear", false);
+		config.Write("legacy_collision", true);
 		config.DeleteEntry(launcher_option_definitions[LAUNCHER_CHICANE_FAST_GRASS].key);
 		config.DeleteEntry(launcher_option_definitions[LAUNCHER_MULTI_CORE].key);
 		config.DeleteEntry(launcher_option_definitions[LAUNCHER_SHOW_MPH].key);
@@ -380,6 +398,19 @@ legacy_int main()
 			restored.enabled[LAUNCHER_AMIGA_GRASS] == options.enabled[LAUNCHER_AMIGA_GRASS] &&
 			restored.enabled[LAUNCHER_OWOOT] == options.enabled[LAUNCHER_OWOOT],
 		"Existing configurations must enable Chicane Fast-Grass and preserve other driving rules.");
+	const LauncherOptionDefinition &power_gear = launcher_option_definitions[LAUNCHER_POWER_GEAR];
+	const LauncherOptionDefinition &collision =
+		launcher_option_definitions[LAUNCHER_LEGACY_COLLISION];
+	const LauncherOptionDefinition &fast_grass =
+		launcher_option_definitions[LAUNCHER_CHICANE_FAST_GRASS];
+	check(power_gear.checked_for_value(restored.enabled[LAUNCHER_POWER_GEAR]) &&
+			  !collision.checked_for_value(restored.enabled[LAUNCHER_LEGACY_COLLISION]) &&
+			  !fast_grass.checked_for_value(restored.enabled[LAUNCHER_CHICANE_FAST_GRASS]),
+		  "Legacy preferences must display the corresponding fix selections.");
+	arguments = launcher_game_arguments(game, restored);
+	check(contains(arguments, "--pg:off") && contains(arguments, "--lc:on") &&
+			  contains(arguments, "--cfg:on"),
+		  "Existing preferences and a missing fix preference must keep their original arguments.");
 	check(restored.enabled[LAUNCHER_MULTI_CORE],
 		  "Configurations without a saved multi-core setting must use the enabled default.");
 	check(!restored.enabled[LAUNCHER_VIRTUAL_KEYBOARD],

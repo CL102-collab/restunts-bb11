@@ -184,8 +184,8 @@ class LauncherDialog : public wxDialog
 		add_group(content, left_column, "Startup options", LAUNCHER_SKIP_INTRO,
 				  LAUNCHER_SKIP_INTRO + 1);
 		add_input_group(content, left_column);
-		add_group(content, left_column, "Driving rules", LAUNCHER_POWER_GEAR,
-				  LAUNCHER_OPTION_COUNT);
+		add_group(content, left_column, "Driving rules", LAUNCHER_POWER_GEAR, LAUNCHER_OPTION_COUNT,
+				  true);
 
 		add_sound_group(content, right_column);
 		wxStaticBoxSizer *graphics = new wxStaticBoxSizer(wxVERTICAL, content, "Graphics settings");
@@ -300,21 +300,36 @@ class LauncherDialog : public wxDialog
 	private:
 	void add_option(wxWindow *parent, wxSizer *layout, legacy_int index)
 	{
-		checks_[index] = new wxCheckBox(parent, wxID_ANY, launcher_option_definitions[index].label);
-		checks_[index]->SetValue(options_.enabled[index]);
+		const LauncherOptionDefinition &definition = launcher_option_definitions[index];
+		checks_[index] = new wxCheckBox(parent, wxID_ANY, definition.label);
+		checks_[index]->SetValue(definition.checked_for_value(options_.enabled[index]));
+		if (definition.description != nullptr) {
+			checks_[index]->SetToolTip(definition.description);
+		}
 		layout->Add(checks_[index], FIXED_LAYOUT, wxALIGN_CENTER_VERTICAL);
 	}
 
 	void add_group(wxWindow *parent, wxSizer *layout, const wxString &label, legacy_int first,
-				   legacy_int end)
+				   legacy_int end, legacy_bool show_rule_details = false)
 	{
+		const legacy_int spacing = FromDIP(CONTROL_SPACING);
 		wxStaticBoxSizer *group = new wxStaticBoxSizer(wxVERTICAL, parent, label);
-		wxFlexGridSizer *grid =
-			new wxFlexGridSizer(OPTION_COLUMNS, FromDIP(CONTROL_SPACING), FromDIP(OUTER_BORDER));
+		wxWindow *box = group->GetStaticBox();
+		wxFlexGridSizer *grid = new wxFlexGridSizer(OPTION_COLUMNS, spacing, FromDIP(OUTER_BORDER));
 		for (legacy_int index = first; index < end; ++index) {
-			add_option(group->GetStaticBox(), grid, index);
+			add_option(box, grid, index);
 		}
-		group->Add(grid, FIXED_LAYOUT, wxEXPAND | wxALL, FromDIP(CONTROL_SPACING));
+		group->Add(grid, FIXED_LAYOUT, wxEXPAND | wxALL, spacing);
+		if (show_rule_details) {
+			group->Add(new wxStaticText(box, wxID_ANY,
+										"Unchecked fixes keep the original driving behavior."),
+					   FIXED_LAYOUT, wxLEFT | wxRIGHT | wxBOTTOM, spacing);
+			wxButton *details = new wxButton(box, wxID_ANY, "Show rule meanings...");
+			details->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+				wxMessageBox(launcher_driving_rule_descriptions(), "Driving rules", wxOK, this);
+			});
+			group->Add(details, FIXED_LAYOUT, wxLEFT | wxRIGHT | wxBOTTOM, spacing);
+		}
 		layout->Add(group, FIXED_LAYOUT, wxEXPAND | wxBOTTOM, FromDIP(OUTER_BORDER));
 	}
 
@@ -605,7 +620,8 @@ class LauncherDialog : public wxDialog
 		}
 		options_.folder = folder;
 		for (legacy_int index = 0; index < LAUNCHER_OPTION_COUNT; ++index) {
-			options_.enabled[index] = checks_[index]->GetValue();
+			options_.enabled[index] =
+				launcher_option_definitions[index].value_for_checked(checks_[index]->GetValue());
 		}
 		options_.input_method = input_method_->GetSelection();
 		options_.hypervision = hypervision_->GetSelection();

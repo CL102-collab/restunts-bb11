@@ -21,7 +21,15 @@ const INPUT_EDITORS = ['controller-bindings', 'edit-control-layout'];
 const INPUT_METHODS = ['keyboard', 'joystick', 'mouse'];
 const CUSTOM_BINDINGS = '1:' + '0'.repeat(93); // Three contexts of 31 unbound controls.
 const CUSTOM_LAYOUT = { scale: 1.5, centers: [0.25, 0.75, ...Array(18).fill(-1)] };
-const RULES = ['power-gear', 'legacy-collision', 'left-corner-bias', 'dual-way-switching', 'chicane-fast-grass', 'amiga-grass', 'owoot'];
+const BUG_FIX_LABELS = {
+    'power-gear': 'Fix Power Gear Bug',
+    'legacy-collision': 'Fix Original Collision Bugs',
+    'left-corner-bias': 'Fix Left Corner Bias',
+    'dual-way-switching': 'Fix Dual-Way Switching Bug',
+    'chicane-fast-grass': 'Fix Chicane Fast-Grass Bug'
+};
+const BUG_FIX_IDS = Object.keys(BUG_FIX_LABELS);
+const RULES = [...BUG_FIX_IDS, 'amiga-grass', 'owoot'];
 const PRESETS = ['off', 'auto', 'full', 'high', 'medium', 'low'];
 const VIDEO_MODES = ['vga', 'ega', 'cga', 'tandy'];
 // Only the native runtime boundary is replaced. Browser form logic, file
@@ -162,7 +170,7 @@ async function assertSettingsLayout(page, narrow) {
         'Video mode must precede the shared graphics controls, with HyperVision last');
     assert.equal(layout.hypervisionOwnRow, true, 'HyperVision must have its own row with its label and dropdown together');
     assert.deepEqual(layout.drivingControls, RULES,
-        'Driving rules must end with Chicane Fast-Grass, Amiga Grass, OWOOT');
+        'Driving rules must end with Fix Chicane Fast-Grass Bug, Amiga Grass, OWOOT');
     assert.ok(layout.rules.every(rule => rule.grouped), 'Driving rules must stay in the same group');
     const ruleLines = new Set(layout.rules.map(rule => rule.y)).size;
     if (narrow) {
@@ -1609,15 +1617,14 @@ async function main() {
         assert.equal(await page.locator('#multi-core-note').isVisible(), false);
         assert.equal((await page.locator('#multi-core').locator('..').innerText()).trim(), 'Multi-core rendering');
         assert.equal(await page.locator('#show-control-layout').isChecked(), false);
-        assert.equal(await page.locator('#power-gear').isChecked(), true);
-        assert.equal(await page.locator('#legacy-collision').isChecked(), true);
-        assert.equal(await page.locator('#left-corner-bias').isChecked(), true);
-        assert.equal(await page.locator('#dual-way-switching').isChecked(), true);
-        assert.equal((await page.locator('#dual-way-switching').locator('..').innerText()).trim(), 'Dual-Way Switching');
-        assert.equal(await page.locator('#chicane-fast-grass').isChecked(), true);
-        assert.equal((await page.locator('#chicane-fast-grass').locator('..').innerText()).trim(), 'Chicane Fast-Grass');
-        assert.equal(await page.locator('#owoot').isChecked(), false);
-        assert.equal(await page.locator('#amiga-grass').isChecked(), false);
+        for (const [id, label] of Object.entries({ ...BUG_FIX_LABELS, 'amiga-grass': 'Amiga Grass', owoot: 'OWOOT' })) {
+            const checkbox = page.getByRole('checkbox', { name: label, exact: true });
+            assert.equal(await checkbox.getAttribute('id'), id);
+            assert.equal(await checkbox.isChecked(), false, label + ' must default off');
+            const help = page.locator('#' + await checkbox.getAttribute('aria-describedby'));
+            assert.equal(await help.isVisible(), true, label + ' help must be visible');
+            assert.match(await help.innerText(), /Check to .+ Unchecked /s, label + ' help must cover both states');
+        }
         await page.evaluate(() => setLoading(true));
         for (const id of [...OPTIONS, ...INPUT_EDITORS]) assert.equal(await page.locator('#' + id).isDisabled(), true,
             id + ' must lock while loading');
@@ -1685,10 +1692,12 @@ async function main() {
 
         await page.reload();
         await ready(page);
-        for (const id of ['skip-intro', 'show-fps', 'show-mph', 'show-dashboard', 'multi-core', 'show-control-layout', 'owoot', 'amiga-grass']) {
+        const enabledOptions = ['skip-intro', 'show-fps', 'show-mph', 'show-dashboard', 'multi-core',
+            'show-control-layout', ...RULES];
+        for (const id of enabledOptions) {
             await page.locator('#' + id).check();
         }
-        for (const id of ['new-midi', ...RULES.filter(id => !['amiga-grass', 'owoot'].includes(id))]) await page.locator('#' + id).uncheck();
+        await page.locator('#new-midi').uncheck();
         await page.locator('#sound-mode').selectOption('none');
         await page.locator('#hypervision').selectOption('high');
         await page.locator('#video-mode').selectOption('cga');
@@ -1698,14 +1707,15 @@ async function main() {
         for (const id of OPTIONS.filter(id => !['hypervision', 'sound-mode', 'video-mode', 'input-method'].includes(id))) {
             assert.equal(typeof stored[id], 'boolean');
         }
+        for (const id of BUG_FIX_IDS) {
+            assert.equal(stored[id], false, 'Checking the fix must store the original rule as off for ' + id);
+        }
         await page.reload();
         await ready(page);
-        for (const id of ['skip-intro', 'show-fps', 'show-mph', 'show-dashboard', 'multi-core', 'show-control-layout', 'owoot', 'amiga-grass']) {
+        for (const id of enabledOptions) {
             assert.equal(await page.locator('#' + id).isChecked(), true, id + ' must persist across reload');
         }
-        for (const id of ['new-midi', ...RULES.filter(id => !['amiga-grass', 'owoot'].includes(id))]) {
-            assert.equal(await page.locator('#' + id).isChecked(), false, id + ' must persist across reload');
-        }
+        assert.equal(await page.locator('#new-midi').isChecked(), false, 'New MIDI must persist across reload');
         assert.equal(await page.locator('#hypervision').inputValue(), 'high');
         assert.equal(await page.locator('#video-mode').inputValue(), 'cga');
         assert.equal(await page.locator('#input-method').inputValue(), 'mouse', 'Mouse driving must persist across reload');
@@ -1735,6 +1745,7 @@ async function main() {
         for (const [legacy, expected] of [[true, 'auto'], [false, 'off'], ['invalid', 'auto']]) {
             await page.evaluate(value => browserStorage(LAUNCH_OPTIONS_STORE, 'readwrite',
                 { hypervision: value, 'show-fps': 'true', 'show-mph': 'true', 'show-dashboard': 'false',
+                    'power-gear': true, 'legacy-collision': false, 'left-corner-bias': false, owoot: true,
                     'new-midi': false, 'unknown-preference': true }), legacy);
             await page.reload();
             await ready(page);
@@ -1751,14 +1762,22 @@ async function main() {
                 'Preferences without a video mode must retain the VGA default');
             assert.equal(await page.locator('#sound-mode').inputValue(), 'adlib',
                 'Preferences from earlier versions must leave sound enabled');
-            assert.equal(await page.locator('#dual-way-switching').isChecked(), true,
-                'Preferences from earlier versions must preserve original dual-way switching');
-            assert.equal(await page.locator('#chicane-fast-grass').isChecked(), true,
-                'Preferences from earlier versions must keep Chicane Fast-Grass enabled');
+            assert.equal(await page.locator('#power-gear').isChecked(), false,
+                'An enabled original bug must display as an unchecked fix');
+            assert.equal(await page.locator('#legacy-collision').isChecked(), true,
+                'A disabled original bug must display as a checked fix');
+            assert.equal(await page.locator('#left-corner-bias').isChecked(), true,
+                'A disabled original bias must display as a checked fix');
+            assert.equal(await page.locator('#dual-way-switching').isChecked(), false,
+                'A missing preference must preserve original dual-way switching');
+            assert.equal(await page.locator('#chicane-fast-grass').isChecked(), false,
+                'A missing preference must keep original Chicane Fast-Grass enabled');
+            assert.equal(await page.locator('#owoot').isChecked(), true,
+                'A saved positive driving rule must still display as checked');
             await page.locator('#show-fps').check();
             const migrated = await storedOptions(page);
-            assert.equal(migrated['chicane-fast-grass'], true,
-                'Saving older preferences must persist the default for Chicane Fast-Grass');
+            assert.deepEqual(BUG_FIX_IDS.map(id => migrated[id]), [true, false, false, true, true],
+                'Saving older preferences must preserve the original rule values and defaults');
             assert.equal(migrated['video-mode'], 'vga', 'Migrated preferences must store the default video mode');
             assert.equal(migrated.hypervision, expected,
                 'Saving settings must replace the legacy boolean with the migrated preset');
@@ -1770,7 +1789,8 @@ async function main() {
             assert.deepEqual(args.filter(arg => arg.startsWith('--hv:')),
                 expected === 'off' ? [] : ['--hv:' + expected]);
             assert.equal(args.includes('--nosound'), false);
-            assert.deepEqual(args.filter(arg => arg.startsWith('--cfg:')), ['--cfg:on']);
+            assert.deepEqual(args.slice(-6), ['--pg:on', '--lc:off', '--lcb:off', '--dws:on', '--cfg:on', '--owoot'],
+                'Saved original driving rule settings must still produce the same game arguments');
         }
         for (const invalidMode of ['future-mode', true, null]) {
             await page.evaluate(mode => browserStorage(LAUNCH_OPTIONS_STORE, 'readwrite',

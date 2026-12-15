@@ -36,6 +36,19 @@ struct LauncherOptionDefinition {
 	const legacy_char *enabled_argument;
 	const legacy_char *disabled_argument;
 	legacy_bool initial;
+	legacy_bool inverted_checkbox;
+	const legacy_char *description;
+
+	// Preferences and game arguments use the original rule's enablement.
+	legacy_bool checked_for_value(legacy_bool enabled) const
+	{
+		return enabled != inverted_checkbox;
+	}
+
+	legacy_bool value_for_checked(legacy_bool checked) const
+	{
+		return checked != inverted_checkbox;
+	}
 };
 
 struct LauncherHyperVision {
@@ -123,6 +136,7 @@ extern const LauncherVideoDefinition launcher_video_definitions[LAUNCHER_VIDEO_M
 legacy_bool launcher_parse_rom_inventory(const wxString &json, std::vector<LauncherRomSet> &sets,
 										 wxString &error);
 wxString launcher_settings_path();
+wxString launcher_driving_rule_descriptions();
 void launcher_read_options(const wxString &path, LauncherOptions &options);
 wxString launcher_save_options(const wxString &path, const LauncherOptions &options);
 wxString launcher_save_controller_bindings(const wxString &path,

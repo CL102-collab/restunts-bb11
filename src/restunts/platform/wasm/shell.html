@@ -46,6 +46,9 @@
         .settings legend { padding: 0 6px; }
         .settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
         .settings-row label { max-width: 100%; white-space: normal; }
+        .driving-rules .settings-row { align-items: flex-start; }
+        .driving-rule { flex: 1 1 235px; min-width: 0; }
+        .driving-rule small { display: block; margin: 3px 0 0 24px; color: #b8c6d8; }
         select { max-width: 100%; font: inherit; border: 1px solid #63748a; border-radius: 6px; padding: 6px; background: #243246; color: inherit; }
         button, .file-label { font: inherit; border: 1px solid #63748a; border-radius: 6px; padding: 8px 14px; background: #243246; color: inherit; cursor: pointer; }
         button:disabled { opacity: .5; cursor: default; }
@@ -212,13 +215,47 @@
         <fieldset class="settings driving-rules" id="driving-rules">
             <legend>Driving rules</legend>
             <div class="settings-row">
-                <label><input id="power-gear" type="checkbox" checked disabled> Power Gear</label>
-                <label><input id="legacy-collision" type="checkbox" checked disabled> Original Collision Bugs</label>
-                <label><input id="left-corner-bias" type="checkbox" checked disabled> Left Corner Bias</label>
-                <label><input id="dual-way-switching" type="checkbox" checked disabled> Dual-Way Switching</label>
-                <label><input id="chicane-fast-grass" type="checkbox" checked disabled> Chicane Fast-Grass</label>
-                <label><input id="amiga-grass" type="checkbox" disabled> Amiga Grass</label>
-                <label><input id="owoot" type="checkbox" disabled> OWOOT</label>
+                <div class="driving-rule">
+                    <label><input id="power-gear" type="checkbox" aria-describedby="power-gear-note" disabled>
+                        Fix Power Gear Bug</label>
+                    <small id="power-gear-note">Check to remove power gear and anti-power gear, restoring
+                        aerodynamic slowdown. Unchecked keeps the original acceleration behavior.</small>
+                </div>
+                <div class="driving-rule">
+                    <label><input id="legacy-collision" type="checkbox" aria-describedby="legacy-collision-note" disabled>
+                        Fix Original Collision Bugs</label>
+                    <small id="legacy-collision-note">Check to correct obstacle collisions and stuck steering after
+                        contact. Unchecked keeps the original collision rules.</small>
+                </div>
+                <div class="driving-rule">
+                    <label><input id="left-corner-bias" type="checkbox" aria-describedby="left-corner-bias-note" disabled>
+                        Fix Left Corner Bias</label>
+                    <small id="left-corner-bias-note">Check to make left and right steering respond symmetrically.
+                        Unchecked keeps the stronger left-turn response.</small>
+                </div>
+                <div class="driving-rule">
+                    <label><input id="dual-way-switching" type="checkbox" aria-describedby="dual-way-switching-note" disabled>
+                        Fix Dual-Way Switching Bug</label>
+                    <small id="dual-way-switching-note">Check to correct penalties for cutting between branches
+                        of a split track. Unchecked keeps the original penalties.</small>
+                </div>
+                <div class="driving-rule">
+                    <label><input id="chicane-fast-grass" type="checkbox" aria-describedby="chicane-fast-grass-note" disabled>
+                        Fix Chicane Fast-Grass Bug</label>
+                    <small id="chicane-fast-grass-note">Check to use normal terrain outside the visible chicane road.
+                        Unchecked treats that area as road.</small>
+                </div>
+                <div class="driving-rule">
+                    <label><input id="amiga-grass" type="checkbox" aria-describedby="amiga-grass-note" disabled>
+                        Amiga Grass</label>
+                    <small id="amiga-grass-note">Check to use Amiga grass grip for stock cars.
+                        Unchecked uses standard grass grip.</small>
+                </div>
+                <div class="driving-rule">
+                    <label><input id="owoot" type="checkbox" aria-describedby="owoot-note" disabled> OWOOT</label>
+                    <small id="owoot-note">Check to enforce the intended stunt route and require a wheel on or
+                        above the road. Unchecked uses standard driving rules.</small>
+                </div>
             </div>
         </fieldset>
         <fieldset class="settings" id="startup-options">
@@ -382,10 +419,16 @@
         const FOLDER_STORE = 'folders';
         const ROM_FOLDER_STORE = 'mt32-rom-folders';
         const LAUNCH_OPTIONS_STORE = 'launch-options';
+        const BUG_FIX_FLAGS = new Map([
+            ['power-gear', '--pg'],
+            ['legacy-collision', '--lc'],
+            ['left-corner-bias', '--lcb'],
+            ['dual-way-switching', '--dws'],
+            ['chicane-fast-grass', '--cfg']
+        ]);
         const LAUNCH_OPTION_IDS = ['input-method', 'controller-vibration', 'show-control-layout', 'sound-mode',
             'new-midi', 'video-mode', 'widescreen', 'show-fps', 'show-mph', 'show-dashboard',
-            'multi-core', 'hypervision', 'power-gear', 'legacy-collision', 'left-corner-bias', 'dual-way-switching',
-            'chicane-fast-grass', 'amiga-grass', 'owoot', 'skip-intro'];
+            'multi-core', 'hypervision', ...BUG_FIX_FLAGS.keys(), 'amiga-grass', 'owoot', 'skip-intro'];
         // Local HTML copies can share browser storage; remember each page's own settings.
         const STORAGE_KEY = window.location.href;
         const CLASSIC_DISPLAY_ASPECT = { width: 4, height: 3 };
@@ -741,11 +784,10 @@
             args.push(vibration.checked ? '--controller-vibration:on' : '--controller-vibration:off');
             if (controllerBindings !== null) args.push('--controller-bindings:' + controllerBindings);
             args.push(showControlLayout.checked ? '--control-layout:on' : '--control-layout:off');
-            args.push(document.getElementById('power-gear').checked ? '--pg:on' : '--pg:off');
-            args.push(document.getElementById('legacy-collision').checked ? '--lc:on' : '--lc:off');
-            args.push(document.getElementById('left-corner-bias').checked ? '--lcb:on' : '--lcb:off');
-            args.push(document.getElementById('dual-way-switching').checked ? '--dws:on' : '--dws:off');
-            args.push(document.getElementById('chicane-fast-grass').checked ? '--cfg:on' : '--cfg:off');
+            for (const [id, flag] of BUG_FIX_FLAGS) {
+                const originalRuleEnabled = mapLaunchCheckboxValue(id, document.getElementById(id).checked);
+                args.push(flag + (originalRuleEnabled ? ':on' : ':off'));
+            }
             if (document.getElementById('amiga-grass').checked) args.push('--amigagrass');
             if (document.getElementById('owoot').checked) args.push('--owoot');
             try {
@@ -1267,6 +1309,11 @@
                 (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         }
 
+        function mapLaunchCheckboxValue(id, value) {
+            // Preferences and flags represent the original rules; the checkboxes represent the fixes.
+            return BUG_FIX_FLAGS.has(id) ? !value : value;
+        }
+
         async function restoreLaunchOptions() {
             showControlLayout.checked = Module['mobileDevice'];
             multiCore.checked = multiCoreAvailable();
@@ -1293,7 +1340,7 @@
                         const mode = typeof value === 'boolean' ? (value ? 'auto' : 'off') : value;
                         if (Array.from(option.options).some(preset => preset.value === mode)) option.value = mode;
                     } else if (typeof value === 'boolean') {
-                        option.checked = value;
+                        option.checked = mapLaunchCheckboxValue(option.id, value);
                     }
                 }
             } catch (error) {
@@ -1305,7 +1352,8 @@
 
         async function rememberLaunchOptions() {
             const values = Object.fromEntries(launchOptions.map(option =>
-                [option.id, option instanceof HTMLSelectElement ? option.value : option.checked]));
+                [option.id, option instanceof HTMLSelectElement ? option.value :
+                    mapLaunchCheckboxValue(option.id, option.checked)]));
             values['mt32-model'] = rememberedRomModel;
             values['controller-bindings'] = controllerBindings;
             values['control-layout'] = controlLayout;

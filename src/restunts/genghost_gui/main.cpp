@@ -170,13 +170,22 @@ class GenghostFrame : public wxFrame
 			const LauncherOptionDefinition &definition =
 				launcher_option_definitions[genghost_physics_options[index]];
 			physics_[index] = new wxCheckBox(rules->GetStaticBox(), wxID_ANY, definition.label);
-			physics_[index]->SetValue(options_.physics[index]);
+			physics_[index]->SetValue(definition.checked_for_value(options_.physics[index]));
+			if (definition.description != nullptr) {
+				physics_[index]->SetToolTip(definition.description);
+			}
 			rule_grid->Add(physics_[index], FIXED_LAYOUT);
 		}
 		rules->Add(rule_grid, FIXED_LAYOUT, wxEXPAND | wxALL, spacing);
 		rules->Add(new wxStaticText(rules->GetStaticBox(), wxID_ANY,
+									"Unchecked fixes preserve the original behavior.\n"
 									"Use the same driving rules when playing the saved replay."),
 				   FIXED_LAYOUT, wxLEFT | wxRIGHT | wxBOTTOM, spacing);
+		wxButton *details = new wxButton(rules->GetStaticBox(), wxID_ANY, "Show rule meanings...");
+		details->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+			wxMessageBox(launcher_driving_rule_descriptions(), "Driving rules", wxOK, this);
+		});
+		rules->Add(details, FIXED_LAYOUT, wxLEFT | wxRIGHT | wxBOTTOM, spacing);
 		fields->Add(rules, FIXED_LAYOUT, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, border);
 
 		wxBoxSizer *output_row = new wxBoxSizer(wxHORIZONTAL);
@@ -259,7 +268,9 @@ class GenghostFrame : public wxFrame
 		options.cores = cores_->GetValue();
 		options.strategy = strategy_->GetSelection();
 		for (legacy_int index = 0; index < GENGHOST_PHYSICS_COUNT; ++index) {
-			options.physics[index] = physics_[index]->GetValue();
+			const LauncherOptionDefinition &definition =
+				launcher_option_definitions[genghost_physics_options[index]];
+			options.physics[index] = definition.value_for_checked(physics_[index]->GetValue());
 		}
 		return options;
 	}
@@ -311,7 +322,9 @@ class GenghostFrame : public wxFrame
 		const wxString input = genghost_resolved_input(options);
 		if (input != physics_source_ && genghost_apply_replay_physics(options)) {
 			for (legacy_int index = 0; index < GENGHOST_PHYSICS_COUNT; index++) {
-				physics_[index]->SetValue(options.physics[index]);
+				const LauncherOptionDefinition &definition =
+					launcher_option_definitions[genghost_physics_options[index]];
+				physics_[index]->SetValue(definition.checked_for_value(options.physics[index]));
 			}
 			physics_source_ = input;
 		}

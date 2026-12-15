@@ -776,10 +776,11 @@ driving, menu navigation, and replay controls. Manual shift buttons appear only
 while racing with manual gears; replay swipes skip ten seconds. The launcher
 offers PC Speaker, Tandy, Ad Lib and MT-32 sound/ROM selection,
 **OGG music replacement**, **Show FPS**, **Show MPH (Shift+F11)**, **Show Control Layout**, **Tilt steering**,
-and all six **HyperVision** presets. **Driving rules** keeps **Power Gear**,
-**Original Collision Bugs**, **Left Corner Bias**, **Dual-Way Switching**,
-**Chicane Fast-Grass**, **Amiga Grass**, and **OWOOT**,
-with the same defaults as the command-line options.
+and all six **HyperVision** presets. In **Driving rules**, check
+**Fix Power Gear Bug**, **Fix Original Collision Bugs**, **Fix Left Corner Bias**,
+**Fix Dual-Way Switching Bug**, or **Fix Chicane Fast-Grass Bug** to apply that
+fix. Unchecked fixes preserve original game behavior. **Amiga Grass** and
+**OWOOT** are enabled when checked.
 The upper-right **C** circle cycles F1, F2, F3, all three F3 chase views, then F4.
 The **T** circle switches which car the camera follows.
 

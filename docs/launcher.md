@@ -106,10 +106,19 @@ for the current game session and preserves the saved checkbox.
 The launcher saves the choice with the other graphics settings and passes
 `--dashboard:on` or `--dashboard:off` to the game.
 
-The **Driving rules** group ends with **Chicane Fast-Grass**, **Amiga Grass**,
-and **OWOOT**, in that order. **Chicane Fast-Grass** starts enabled; turning it
-off passes `--cfg:off`, giving green chicane areas ordinary grass behavior.
-The setting is remembered with the other startup options.
+In **Driving rules**, check a fix to apply it. Leave it unchecked to preserve
+original game behavior.
+
+| Checkbox | Effect when checked | Game argument |
+| --- | --- | --- |
+| **Fix Power Gear Bug** | Corrects power gear and anti-power gear and restores aerodynamic slowdown. | `--pg:off` |
+| **Fix Original Collision Bugs** | Corrects obstacle collisions and steering after opponent contact. | `--lc:off` |
+| **Fix Left Corner Bias** | Makes steering and skid-angle rounding symmetrical. | `--lcb:off` |
+| **Fix Dual-Way Switching Bug** | Corrects penalties for shortcuts between split-track branches. | `--dws:off` |
+| **Fix Chicane Fast-Grass Bug** | Gives green chicane areas ordinary grass grip and drag. | `--cfg:off` |
+
+All five fixes start unchecked. Upgrades keep your saved driving choices.
+Check **Amiga Grass** or **OWOOT** to enable those rules.
 
 Use the launcher from your desktop application menu where installed. macOS
 packages include `Restunts.app`; keep it beside the package's `bin`, `lib` and
