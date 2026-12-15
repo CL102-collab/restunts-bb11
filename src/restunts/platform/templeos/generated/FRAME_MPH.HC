@@ -278,7 +278,7 @@ CRectangle *RsFrameMphDrawText(legacy_s16 screen_bottom)
   if(temple_tmp_8040) {
     return (&(empty_rect));
   }
-  temple_car_8042=(&(state.playerstate));
+  temple_car_8042=RsFrameViewedCarState();
   temple_speed_8043=
       TempleCastU16(TempleCastS32((temple_car_8042->car_actual_speed>>MPH_TEXT_SPEED_SHIFT)));
   temple_count_8044=TempleCastU16(

@@ -74,6 +74,8 @@ struct GAMESTATE;
 struct CARSTATE;
 struct GHOST_CAMERA_STATE;
 
+const struct CARSTATE *frame_viewed_car_state(void);
+
 #include "../renderer/frame_snapshot.h"
 #include "../renderer/frame_overlay.h"
 #include "frame_fps.h"

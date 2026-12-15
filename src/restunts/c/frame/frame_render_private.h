@@ -243,7 +243,6 @@ legacy_s16 frame_find_car_wheel(const struct CARSTATE *carstate, const struct SI
 								legacy_s8 *result_tile_east, legacy_s8 *result_tile_south);
 legacy_s8 frame_begin(legacy_s8 buffer_index);
 const struct CARSTATE *frame_second_car_state(void);
-const struct CARSTATE *frame_viewed_car_state(void);
 const struct GHOST_CAMERA_STATE *frame_viewed_recorded_camera(void);
 legacy_s16 frame_position_camera(struct FRAME_CAMERA *camera, const struct VECTOR *car_pos,
 								 legacy_s16 car_rot_x, legacy_s16 car_rot_y, legacy_s16 car_rot_z,

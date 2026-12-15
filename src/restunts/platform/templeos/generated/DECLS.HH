@@ -285,6 +285,7 @@ extern legacy_void RsConfigureDualWaySwitching(legacy_s16 argc,legacy_s8 **argv)
 extern legacy_void RsUpdatePenaltyDisplay();
 extern legacy_void RsUpdatePlayerRoutePenalty();
 extern legacy_void RsUpdatePlayerRouteGuidance(legacy_s8 previous_route_status);
+extern CCarState *RsFrameViewedCarState();
 extern legacy_void RsFrameSupersightReset();
 extern legacy_void RsFrameSupersightShowStatus(legacy_s8 *name);
 extern legacy_s16 RsFrameSupersightStatusOverlayActive();
@@ -438,7 +439,6 @@ extern legacy_void RsFrameSupersightOverrideCarDetail(
     CTrackObject *track_object,legacy_s8 tile_detail,legacy_s16 *low_detail);
 extern legacy_void RsFrameSupersightRacingLineFlags(legacy_u8 *flags);
 extern CCarState *RsFrameSecondCarState();
-extern CCarState *RsFrameViewedCarState();
 extern CGhostCameraState *RsFrameViewedRecordedCamera();
 extern legacy_void RsFrameSetupCamera(CFrameCamera *camera);
 extern CFrameLookaheadTile *RsFrameSetupProjection(CFrameCamera *camera,CRectangle *cliprect);

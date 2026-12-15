@@ -2,6 +2,8 @@
 #include <string.h>
 
 #include "../c/frame/frame_internal.h"
+#include "../c/ghost/ghost.h"
+#include "../c/opponent/opponent.h"
 #include "../c/externs.h"
 #include "../c/shape3d/shape3d.h"
 #include "../c/shape3d/shape3d_internal.h"
@@ -29,6 +31,13 @@ legacy_s16 legacy_render_player_headings_active;
 legacy_u8 fps_display_enabled;
 legacy_u8 mph_display_enabled;
 legacy_u8 renderer_active;
+const struct GAMESTATE *frame_state = &state;
+
+struct CARSTATE *ghost_car_state(void)
+{
+	return 0;
+}
+
 #ifdef RESTUNTS_SDL3
 #include "../c/extended/extended_checkpoint.h"
 #include "../c/hires/widescreen.h"
@@ -2045,11 +2054,13 @@ static void test_mph_overlay(void)
 		MPH_TEST_REPLAY_TEXT_TOP = 139,
 		MPH_TEST_TOP = 188,
 		MPH_TEST_WHEEL_SPEED = 7U << LEGACY_BYTE_BITS,
+		MPH_TEST_OTHER_CAR_SPEED = 72U << LEGACY_BYTE_BITS,
 		MPH_TEST_ALLOCATION_WIDTH = 62,
 		MPH_TEST_ALLOCATION_HEIGHT = 9,
 		MPH_TEST_ALLOCATION_BYTES = 576,
 		MPH_TEST_SHORT_FONT_HEIGHT = 6,
-		MPH_TEST_REPLAY_SAMPLE = 3
+		MPH_TEST_REPLAY_SAMPLE = 3,
+		MPH_TEST_OPPONENT_SAMPLE = MPH_TEST_REPLAY_SAMPLE + 1
 	};
 	static const struct {
 		legacy_u16 speed;
@@ -2060,6 +2071,8 @@ static void test_mph_overlay(void)
 				   {0, "0 MPH"},
 				   {LEGACY_U16_MAX, "255 MPH"},
 				   {1U << LEGACY_BYTE_BITS, "1 MPH"}};
+	legacy_s8 saved_opponent_type = gameconfig.game_opponenttype;
+	gameconfig.game_opponenttype = OPPONENT_FIRST;
 	for (legacy_u8 flipping = 0; flipping <= 1; flipping++) {
 		for (legacy_u8 dashboard = 0; dashboard <= 1; dashboard++) {
 			reset_status_text();
@@ -2103,6 +2116,13 @@ static void test_mph_overlay(void)
 				cameramode = camera;
 				for (legacy_u16 sample = 0; sample < sizeof(samples) / sizeof(samples[0]);
 					 sample++) {
+					followOpponentFlag = sample == MPH_TEST_OPPONENT_SAMPLE;
+					state.playerstate.car_actual_speed =
+						followOpponentFlag != 0 ? MPH_TEST_OTHER_CAR_SPEED : samples[sample].speed;
+					state.opponentstate.car_actual_speed =
+						followOpponentFlag != 0 ? samples[sample].speed : MPH_TEST_OTHER_CAR_SPEED;
+					state.playerstate.car_rev_speed = MPH_TEST_WHEEL_SPEED;
+					state.opponentstate.car_rev_speed = MPH_TEST_WHEEL_SPEED;
 					legacy_s16 bottom = sample >= MPH_TEST_REPLAY_SAMPLE ? MPH_TEST_REPLAY_TOP
 																		 : COMPOSITION_TEST_HEIGHT;
 					legacy_s16 text_y =
@@ -2126,8 +2146,6 @@ static void test_mph_overlay(void)
 						phases[page]++;
 						mph_test_fill_pattern(target, phases[page]);
 						mph_test_select_target(target);
-						state.playerstate.car_actual_speed = samples[sample].speed;
-						state.playerstate.car_rev_speed = MPH_TEST_WHEEL_SPEED;
 						text_draw_count = 0;
 						struct SPRITE saved_context[SPRITE_STATE_COUNT] = {drawing_sprite,
 																		   screen_sprite};
@@ -2199,6 +2217,7 @@ static void test_mph_overlay(void)
 			mph_variable_font = 0;
 		}
 	}
+	gameconfig.game_opponenttype = saved_opponent_type;
 	reset_status_text();
 }
 
