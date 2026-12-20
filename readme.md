@@ -97,7 +97,7 @@ It's not a secret, AI was used for the following:
 - Reviewing code
 - Manual testing
 - Writing documentation
-- Writing automatic tests
+- Writing automated tests
 - Writing the CI pipeline
 - Upscaling some pictures and backgrounds
 - Generating the two new cars (Tesla Roadster Rocket and McMurtry Spéirling PURE)
