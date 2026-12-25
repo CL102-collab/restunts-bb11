@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include "../platform/sdl3/sdl3.h"
 #include "../platform/sdl3/music.h"
+#include "../platform/sdl3/soft_keyboard.h"
 #include "../platform/sdl3/touch.h"
 #include "../platform/sdl3/controller_game.h"
 #include "../c/platform.h"
@@ -2499,6 +2500,39 @@ static void test_controller_navigation(SDL_Joystick *device)
 	controller_axis(device, SDL_GAMEPAD_AXIS_RIGHTY, 0);
 }
 
+static void test_controller_soft_keyboard_navigation(SDL_Joystick *device)
+{
+	static const legacy_s8 path[] = "tracks";
+	sdl3_soft_keyboard_enable(true);
+	controller_axis(device, SDL_GAMEPAD_AXIS_LEFTY, TEST_CONTROLLER_AXIS_MIN);
+	assert(kb_read_char() == KEY_UP);
+
+	/* Up can move from the first file row to the path editor. */
+	sdl3_input_push_overlay_modal();
+	sdl3_soft_keyboard_begin(path, 0, "Path");
+	assert(kb_read_char() == 0);
+	SDL_Delay(TEST_CONTROLLER_MENU_REPEAT_WAIT_MS);
+	assert(kb_read_char() == 0);
+	controller_axis(device, SDL_GAMEPAD_AXIS_LEFTX, TEST_CONTROLLER_AXIS_MAX);
+	assert(kb_read_char() == KEY_RIGHT);
+	controller_axis(device, SDL_GAMEPAD_AXIS_LEFTX, 0);
+	assert(kb_read_char() == 0);
+
+	/* A fresh Up can end the edit, but holding it must not reopen the editor. */
+	controller_axis(device, SDL_GAMEPAD_AXIS_LEFTY, 0);
+	assert(kb_read_char() == 0);
+	controller_axis(device, SDL_GAMEPAD_AXIS_LEFTY, TEST_CONTROLLER_AXIS_MIN);
+	assert(kb_read_char() == KEY_UP);
+	sdl3_soft_keyboard_end();
+	sdl3_input_pop_overlay_modal();
+	assert(kb_read_char() == 0);
+	controller_axis(device, SDL_GAMEPAD_AXIS_LEFTY, TEST_CONTROLLER_AXIS_MAX);
+	assert(kb_read_char() == KEY_DOWN);
+	controller_axis(device, SDL_GAMEPAD_AXIS_LEFTY, 0);
+	assert(kb_read_char() == 0);
+	sdl3_soft_keyboard_enable(false);
+}
+
 static void test_controller_driving(SDL_Joystick *device)
 {
 	sdl3_input_set_gameplay_active(true);
@@ -3093,6 +3127,7 @@ static void test_controller(void)
 	test_controller_shortcuts(device);
 	test_controller_menu_actions(device);
 	test_controller_navigation(device);
+	test_controller_soft_keyboard_navigation(device);
 	test_controller_driving(device);
 	test_controller_replay(device);
 	test_controller_dpad_context(device);

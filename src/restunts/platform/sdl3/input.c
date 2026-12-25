@@ -120,6 +120,7 @@ static legacy_u8 controller_menu_requested;
 static legacy_u8 race_start_requested;
 static legacy_s16 controller_shift_pending;
 static legacy_s16 controller_menu_direction;
+static legacy_s16 controller_menu_suppressed_directions;
 static legacy_u64 controller_menu_repeat_at;
 static legacy_s16 controller_camera_direction;
 static legacy_u64 controller_camera_repeat_at;
@@ -695,6 +696,7 @@ static void controller_reset_state(void)
 	race_start_requested = false;
 	controller_shift_pending = INPUT_NONE;
 	controller_menu_direction = INPUT_NONE;
+	controller_menu_suppressed_directions = INPUT_NONE;
 	controller_menu_repeat_at = 0;
 	controller_camera_direction = INPUT_NONE;
 	controller_camera_repeat_at = 0;
@@ -1017,6 +1019,8 @@ static void controller_update_navigation(void)
 			direction |= INPUT_STEER_RIGHT_FLAG;
 		}
 	}
+	controller_menu_suppressed_directions &= direction;
+	direction &= ~controller_menu_suppressed_directions;
 	legacy_u64 now = SDL_GetTicks();
 	if (direction != controller_menu_direction) {
 		controller_menu_direction = direction;
@@ -1751,11 +1755,14 @@ void sdl3_input_pop_modal(void)
 
 void sdl3_input_push_overlay_modal(void)
 {
+	/* Held directions must be released before they can act in the overlay. */
+	controller_menu_suppressed_directions |= controller_menu_direction;
 	input_push_modal(1);
 }
 
 void sdl3_input_pop_overlay_modal(void)
 {
+	controller_menu_suppressed_directions |= controller_menu_direction;
 	input_pop_modal(1);
 }
 
