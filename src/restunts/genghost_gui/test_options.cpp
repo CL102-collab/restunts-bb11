@@ -207,6 +207,9 @@ legacy_int main()
 	}
 	check(!contains(arguments, "--amigagrass") && !contains(arguments, "--owoot"),
 		  "Optional physics must start disabled.");
+	check(options.strategy == GENGHOST_SEARCH_ROUTE && contains(arguments, "--strategy") &&
+			  contains(arguments, "route"),
+		  "Route search must be the default generator strategy.");
 	for (legacy_int index = 0; index < GENGHOST_PHYSICS_COUNT; ++index) {
 		options.physics[index] = !options.physics[index];
 	}
@@ -221,6 +224,7 @@ legacy_int main()
 	}
 	check(contains(arguments, "state") && genghost_validate_options(options).empty(),
 		  "State search, automatic core count and unlimited time must be supported.");
+	options.strategy = GENGHOST_SEARCH_ROUTE;
 	options.mode = GENGHOST_MODE_FINE_TUNE;
 	options.input = input;
 	options.car = "DIA3";
@@ -229,6 +233,8 @@ legacy_int main()
 	check(wxFileName(genghost_default_output(options)).GetFullName() == "WINNE-FT.rpl",
 		  "Fine-tuning must choose a separate DOS 8.3 output name.");
 	arguments = genghost_arguments(executable, options);
+	check(contains(arguments, "route") && contains(arguments, "--owoot"),
+		  "Route search must preserve OWOOT when fine-tuning.");
 	check(contains(arguments, "--fine-tune") && !contains(arguments, "DIA3") &&
 			  !contains(arguments, "--fine-tune-gears-only"),
 		  "Fine-tune arguments must omit CAR and choose exactly one refinement switch.");
@@ -390,6 +396,15 @@ legacy_int main()
 		wxFileConfig config(wxEmptyString, wxEmptyString, settings, wxEmptyString,
 							wxCONFIG_USE_LOCAL_FILE);
 		config.DisableAutoSave();
+		for (const legacy_char *saved : {"legacy", "pace", "route", "state"}) {
+			config.Write("strategy", saved);
+			check(config.Flush(), "Could not save search preference.");
+			genghost_read_options(settings, restored);
+			const legacy_bool state = wxString(saved) == "state";
+			check(restored.strategy == (state ? GENGHOST_SEARCH_STATE : GENGHOST_SEARCH_ROUTE) &&
+					  contains(genghost_arguments(executable, restored), state ? "state" : "route"),
+				  "Old route preferences must select Route search and preserve State search.");
+		}
 		config.Write("seconds", GENGHOST_MAX_SECONDS + 1);
 		config.Write("cores", GENGHOST_MAX_CORES + 1);
 		config.Write("mode", "future-mode");
@@ -400,7 +415,7 @@ legacy_int main()
 	genghost_read_options(settings, restored);
 	check(restored.seconds == GENGHOST_DEFAULT_SECONDS &&
 			  restored.cores == GENGHOST_DEFAULT_CORES && restored.mode == GENGHOST_MODE_GENERATE &&
-			  restored.strategy == GENGHOST_SEARCH_LEGACY &&
+			  restored.strategy == GENGHOST_SEARCH_ROUTE &&
 			  restored.physics[LAUNCHER_CHICANE_FAST_GRASS - LAUNCHER_POWER_GEAR] &&
 			  restored.physics[PHYSICS_AMIGA_INDEX] && restored.physics[PHYSICS_OWOOT_INDEX],
 		  "Invalid stored values must use defaults while preserving valid physics settings.");

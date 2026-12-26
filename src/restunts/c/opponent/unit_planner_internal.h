@@ -24,6 +24,8 @@ struct UNIT_PROFILE {
 	/* Reserved layout fields. Always zero and ignored by planning. */
 	legacy_u8 clearance_passing;
 	legacy_f64 overtake_offset;
+	/* Transient native trial only. Never exported to the learning cache. */
+	legacy_u8 corner_pace;
 };
 
 struct UNIT_EVALUATION {
@@ -55,7 +57,8 @@ struct UNIT_LOCAL_POINT {
 legacy_u32 unit_planner_available_workers(void);
 legacy_f64 unit_planner_clamp(legacy_f64 value, legacy_f64 minimum, legacy_f64 maximum);
 void unit_planner_protected_target(const struct UNIT_ROUTE_POINT *points, legacy_u32 count,
-								   const struct UNIT_REQUEST *request, struct UNIT_PLAN *plan);
+								   const struct UNIT_REQUEST *request, legacy_int join_stunts,
+								   struct UNIT_PLAN *plan);
 void unit_planner_profile(legacy_u32 *seed, struct UNIT_PROFILE *profile);
 void unit_planner_evaluation_begin(struct UNIT_EVALUATION *evaluation, legacy_u32 count,
 								   const struct UNIT_PROFILE *profile);

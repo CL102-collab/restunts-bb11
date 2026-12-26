@@ -19,6 +19,8 @@ enum GENGHOST_STATE_TASK_KIND {
 struct GENGHOST_STATE_TASK {
 	legacy_u64 id;
 	legacy_u32 route_index, route_variant;
+	/* For policy continuations variation is a corner pace sample, zero for
+	 * the original policy. Maneuvers and input edits use their own indices. */
 	legacy_uint prefix_length, action_index, variation;
 	/* 0: maneuver; 1: replay the prefix and continue a complete driving policy;
 	 * 2: change a short input interval and replay the remainder exactly;

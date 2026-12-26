@@ -1,9 +1,10 @@
 # State planner and human maneuver study
 
-The new `--strategy state` search runs alongside the established
-`--strategy legacy` optimizer. It uses the same headless native physics and
-ordinary replay inputs. Android calls it **State search (preview)**. The
-comparison below determines whether it is ready to replace the default.
+The `--strategy state` planner uses headless native physics and ordinary
+replay inputs. Both apps call it **State search (preview)**. The study
+below compared it with `--strategy legacy`, the default at the time.
+Today's default is `--strategy route`. See [Corner pace](genghost.md#corner-pace)
+for the speed trials added to both methods after this study.
 
 ## What changed
 
@@ -147,10 +148,9 @@ alone make a competitive racing strategy.
 The state planner improved six cases, was slower on three, and did not finish
 SIOFOK within the short budget. All nine completed outputs pass both replay
 checks. ZCT166 includes 18 seconds of native penalty; the other eight have zero.
-The new engine is therefore available as **State search (preview)** while
-**legacy remains the default**. In particular, DEFAULT/PMIN is still slower
-and far from Ayrton’s 31.25-second reference. These results do not justify a
-claim of nearly perfect autonomous driving or universal improvement.
+These results kept **State search** in preview. In particular, DEFAULT/PMIN
+was slower and far from Ayrton’s 31.25-second reference. These results do
+not establish universal improvement.
 
 The first state prototype finished only four cases. After packet batching,
 guided continuation, failed-policy recovery and diversity/event refinements,
@@ -277,8 +277,8 @@ and accelerates from 111.35 to 139.25 mph through the tile. The restricted legac
 lap also improves overall, but still brakes in that section; the restricted
 state run is 0.35 seconds slower. PMIN's saved best still brakes within the
 slalom at this budget. A faster feasible local maneuver does not automatically
-produce a better whole lap with its later corners and landing. Legacy remains
-the default; no universal or near-record improvement is claimed.
+produce a better whole lap with its later corners and landing. The slalom
+comparison also left the default unchanged at the time.
 
 Frozen comparison candidate SHA256:
 `9c83f1af94f8dedd389e3b47825b72a49ea5a688fcea16763203f0dcaae9f103`.

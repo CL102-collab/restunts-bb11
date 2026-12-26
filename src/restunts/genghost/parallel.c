@@ -471,6 +471,7 @@ static void aggregate(struct GENGHOST_SEARCH_RESULT *result, const struct worker
 	result->evaluations = result->simulated_frames = 0;
 	result->policy_evaluations = result->input_evaluations = 0;
 	result->guided_evaluations = result->guided_improvements = 0;
+	result->pace_evaluations = result->pace_improvements = 0;
 	result->tile_evaluations = result->tile_improvements = 0;
 	result->tactic_evaluations = result->tactic_improvements = 0;
 	result->dualway_evaluations = result->dualway_improvements = result->dualway_pairs = 0;
@@ -486,6 +487,8 @@ static void aggregate(struct GENGHOST_SEARCH_RESULT *result, const struct worker
 		SUM_FIELD(input_evaluations);
 		SUM_FIELD(guided_evaluations);
 		SUM_FIELD(guided_improvements);
+		SUM_FIELD(pace_evaluations);
+		SUM_FIELD(pace_improvements);
 		SUM_FIELD(tile_evaluations);
 		SUM_FIELD(tile_improvements);
 		SUM_FIELD(tactic_evaluations);
@@ -638,7 +641,7 @@ legacy_int genghost_parallel_search(const legacy_char *executable, const legacy_
 		legacy_uint n = 0;
 		arguments[n++] = executable;
 		arguments[n++] = "--strategy";
-		arguments[n++] = "legacy";
+		arguments[n++] = options->strategy == GENGHOST_STRATEGY_ROUTE ? "route" : "legacy";
 		arguments[n++] = "--data-dir";
 		arguments[n++] = data_dir;
 		arguments[n++] = input_path;

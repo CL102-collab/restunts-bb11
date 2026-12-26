@@ -29,7 +29,7 @@
 #define UNIT_ROUTE_HALF_WIDTH_MINIMUM 16.0
 #define UNIT_ROUTE_GATE_MARGIN 64.0
 #define UNIT_STUNT_GATE_MARGIN 192.0
-#define UNIT_FINISH_HEIGHT_TOLERANCE 128.0
+#define UNIT_ROUTE_HEIGHT_TOLERANCE 128.0
 #define UNIT_NATIVE_GRIP_SCALE 128.0
 #define UNIT_NATIVE_TORQUE_SCALE 16.0
 #define UNIT_NATIVE_MASS_FACTOR 12.5
@@ -281,6 +281,15 @@ static legacy_int unit_route_append(struct UNIT_ROUTE *route, legacy_s16 piece,
 		point->fallback_speed_limit = fmin(point->speed_limit, UNIT_BANKED_ROAD_SPEED);
 		point->align_center |= UNIT_ALIGN_FALLBACK;
 	}
+	if (route->classic_track && !owoot_enabled && model >= PHYSICAL_MODEL_ELEVATED_ROAD &&
+		model <= PHYSICAL_MODEL_ELEVATED_CORNER) {
+		/* Native points without an explicit height carry the terrain height.
+		 * An overpass has two valid decks and is excluded from this range. */
+		legacy_f64 deck =
+			point->y +
+			(point->height_unspecified ? hillHeightConsts[TERRAIN_RAISED_HEIGHT_INDEX] : 0);
+		point->minimum_support_height = (legacy_s16)(deck - UNIT_ROUTE_HEIGHT_TOLERANCE);
+	}
 	if (model == PHYSICAL_MODEL_ELEVATED_CORNER) {
 		/* Reserve live steering and braking time before an elevated bend,
 		 * while native-validated trajectories keep their proven speeds. */
@@ -496,6 +505,155 @@ static void unit_route_barrel_speeds(struct UNIT_ROUTE *route)
 	}
 }
 
+static legacy_s16 unit_route_model(const struct UNIT_ROUTE_POINT *point)
+{
+	return trkObjectList[(legacy_u8)track_route_element_ids[point->route_index]].ss_physicalModel;
+}
+
+/* The point IDs on a classic track are shared by both lanes. Keep the
+ * original gates so playback can still verify older recordings against the
+ * line on which they were driven. If allocation fails keep that line. */
+static legacy_int unit_route_save_guide(struct UNIT_ROUTE *route)
+{
+	if (!route->original_points) {
+		size_t bytes = route->count * sizeof(*route->points);
+		route->original_points = malloc(bytes);
+		if (!route->original_points) {
+			return 0;
+		}
+		memcpy(route->original_points, route->points, bytes);
+	}
+	return 1;
+}
+
+/* UNIT starts on the negative side of the grid's right vector. A highway
+ * straight off the grid has two symmetric lanes with a solid divider.
+ * Mirror the complete split through the merge, never just one entrance. */
+static void unit_route_grid_lane(struct UNIT_ROUTE *route, legacy_u32 first)
+{
+	struct UNIT_ROUTE_POINT *start = &route->points[first - 1U];
+	legacy_f64 dx = start->x - start[-1].x, dz = start->z - start[-1].z;
+	legacy_f64 squared = dx * dx + dz * dz;
+	if (squared <= UNIT_GEOMETRY_EPSILON ||
+		(start[1].x - start->x) * dz <= (start[1].z - start->z) * dx) {
+		return;
+	}
+	legacy_u32 end = first;
+	while (end < route->count && route->points[end].route_index == start[1].route_index) {
+		end++;
+	}
+	while (end < route->count && unit_route_model(&route->points[end]) == PHYSICAL_MODEL_HIGHWAY) {
+		end++;
+	}
+	if (end == route->count ||
+		unit_route_model(&route->points[end]) != PHYSICAL_MODEL_HIGHWAY_ENTRANCE ||
+		!unit_route_save_guide(route)) {
+		return;
+	}
+	legacy_s16 merge = route->points[end].route_index;
+	while (end < route->count && route->points[end].route_index == merge) {
+		end++;
+	}
+	route->split_begin = first;
+	route->split_end = end;
+	for (legacy_u32 index = first; index < end; index++) {
+		struct UNIT_ROUTE_POINT *point = &route->points[index];
+		legacy_f64 normal = ((point->x - start->x) * dz - (point->z - start->z) * dx) / squared;
+		point->x -= 2.0 * normal * dz;
+		point->z += 2.0 * normal * dx;
+	}
+}
+
+/* Playback may branch with UNIT already on the other side of a solid
+ * divider. Select the nearer lane before constructing the live planner.
+ * Keep both sets of gates available for a later rewind. */
+void unit_route_resume_lane(struct UNIT_ROUTE *route, const struct CARSTATE *car)
+{
+	if (!route->split_end) {
+		return;
+	}
+	legacy_u32 cursor = unit_route_cursor(route, car);
+	if (cursor >= route->split_end) {
+		return;
+	}
+	legacy_u32 index = cursor < route->split_begin ? route->split_begin : cursor;
+	const struct UNIT_ROUTE_POINT *current = &route->points[index];
+	const struct UNIT_ROUTE_POINT *other = &route->original_points[index];
+	legacy_f64 x = car->car_position.lx / UNIT_POSITION_SCALE;
+	legacy_f64 z = car->car_position.lz / UNIT_POSITION_SCALE;
+	if (hypot(x - current->x, z - current->z) <= hypot(x - other->x, z - other->z)) {
+		return;
+	}
+	for (legacy_u32 i = route->split_begin; i < route->split_end; i++) {
+		struct UNIT_ROUTE_POINT *point = &route->points[i], *alternate = &route->original_points[i];
+		legacy_f64 px = point->x, pz = point->z;
+		point->x = alternate->x;
+		point->z = alternate->z;
+		alternate->x = px;
+		alternate->z = pz;
+	}
+}
+
+/* A descending spiral on raised terrain can face a disconnected ramp
+ * one entire level below its entrance. Aim outside the pillars at the
+ * lower deck and converge on the exit. Every sample still needs a physical
+ * crossing, and the complete landing has to pass the native preview. */
+static void unit_route_lower_approach(struct UNIT_ROUTE *route, legacy_u32 first, legacy_u32 last)
+{
+	struct UNIT_ROUTE_POINT *entry = &route->points[first];
+	const struct UNIT_ROUTE_POINT *exit = &route->points[last];
+	const struct UNIT_ROUTE_POINT *ramp = entry - 1;
+	legacy_f64 level = hillHeightConsts[TERRAIN_RAISED_HEIGHT_INDEX];
+	legacy_f64 dx = exit->x - entry->x, dz = exit->z - entry->z;
+	legacy_f64 length = hypot(dx, dz);
+	if (level <= 0.0 || exit->y != ramp->y + level || entry->y != exit->y + level ||
+		length <= UNIT_GEOMETRY_EPSILON || (entry->x - ramp->x) * dz != (entry->z - ramp->z) * dx ||
+		(entry->x - ramp->x) * dx + (entry->z - ramp->z) * dz <= 0.0) {
+		return;
+	}
+	dx /= length;
+	dz /= length;
+	const struct UNIT_ROUTE_POINT *arc = &route->points[first + (last - first) / 2U];
+	legacy_f64 side = (arc->x - entry->x) * dz - (arc->z - entry->z) * dx;
+	if (fabs(side) <= entry->half_width || !unit_route_save_guide(route)) {
+		return;
+	}
+	legacy_f64 offset = -copysign(2.0 * entry->half_width, side);
+	legacy_f64 x = entry->x, z = entry->z;
+	for (legacy_u32 i = first; i < last; i++) {
+		struct UNIT_ROUTE_POINT *p = &route->points[i];
+		legacy_f64 t = (legacy_f64)(i - first) / (last - first);
+		legacy_f64 clearance = offset * fmin(1.0, 2.0 * (1.0 - t));
+		p->x = x + dx * length * t + dz * clearance;
+		p->z = z + dz * length * t - dx * clearance;
+		p->y = exit->y;
+	}
+}
+
+static void unit_route_classic_lines(struct UNIT_ROUTE *route)
+{
+	if (owoot_enabled || !route->classic_track) {
+		return;
+	}
+	for (legacy_u32 first = 0; first < route->finish_begin; first++) {
+		struct UNIT_ROUTE_POINT *entry = &route->points[first];
+		legacy_u32 last = first;
+		while (last + 1U < route->count &&
+			   route->points[last + 1U].route_index == entry->route_index) {
+			last++;
+		}
+		legacy_s16 model = unit_route_model(entry);
+		if (first >= 2U && entry[-1].route_index == 0 && model == PHYSICAL_MODEL_HIGHWAY_ENTRANCE) {
+			unit_route_grid_lane(route, first);
+		} else if (first && entry[-1].stunt == UNIT_STUNT_RAMP &&
+				   (model == PHYSICAL_MODEL_CORKSCREW_UP_DOWN_A ||
+					model == PHYSICAL_MODEL_CORKSCREW_UP_DOWN_B)) {
+			unit_route_lower_approach(route, first, last);
+		}
+		first = last;
+	}
+}
+
 legacy_int unit_route_build_opening(struct UNIT_ROUTE *route)
 {
 	unit_route_free(route);
@@ -592,6 +750,7 @@ legacy_int unit_route_build(struct UNIT_ROUTE *route)
 			unit_route_barrel_speeds(route);
 			unit_route_ramp_jumps(route);
 			unit_route_certified_approaches(route);
+			unit_route_classic_lines(route);
 			unit_route_slalom_approaches(route);
 			unit_route_align_approaches(route);
 			unit_checkpoint_align_route(route);
@@ -608,6 +767,7 @@ legacy_int unit_route_build(struct UNIT_ROUTE *route)
 void unit_route_free(struct UNIT_ROUTE *route)
 {
 	free(route->points);
+	free(route->original_points);
 	free(route->verified_speeds);
 	free(route->verified_exits);
 	free(route->verified_barrel_offsets);
@@ -643,7 +803,7 @@ legacy_u32 unit_route_advance(const struct UNIT_ROUTE *route, const struct CARST
 		legacy_int ordered_height = point->stunt == UNIT_STUNT_PROTECTED &&
 									!point->clearance_only && !point->height_unspecified;
 		legacy_f64 dy = ordered_height ? y - point->y : 0.0;
-		if (hypot(dx, dz) < UNIT_REACHED_DISTANCE && fabs(dy) < UNIT_FINISH_HEIGHT_TOLERANCE) {
+		if (hypot(dx, dz) < UNIT_REACHED_DISTANCE && fabs(dy) < UNIT_ROUTE_HEIGHT_TOLERANCE) {
 			if (!unit_checkpoint_can_advance(route, cursor)) {
 				break;
 			}
@@ -712,7 +872,7 @@ legacy_int unit_route_finished(const struct UNIT_ROUTE *route, const struct CARS
 	legacy_int height_valid =
 		route->points[route->finish_begin].height_unspecified ||
 		fabs(car->car_position.ly / UNIT_POSITION_SCALE - route->points[route->finish_begin].y) <
-			UNIT_FINISH_HEIGHT_TOLERANCE;
+			UNIT_ROUTE_HEIGHT_TOLERANCE;
 	return px * sine + pz * cosine <= 0 && x * sine + z * cosine > 0 &&
 		   fabs(x * cosine - z * sine) <= width && height_valid;
 }

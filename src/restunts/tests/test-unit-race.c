@@ -199,10 +199,32 @@ static void test_stall_classification(void)
 	}
 }
 
+static void test_resume_split(struct UNIT_ROUTE *route)
+{
+	if (!route->split_end) {
+		return;
+	}
+	legacy_u32 first = route->split_begin;
+	const struct UNIT_ROUTE_POINT current = route->points[first];
+	const struct UNIT_ROUTE_POINT original = route->original_points[first];
+	struct CARSTATE car = {0};
+	unit_route_store(route, first, &car);
+	/* A branch from either side must preserve both lanes for rewinding. */
+	car.car_position.lx = (legacy_s32)(original.x * UNIT_POSITION_SCALE);
+	car.car_position.lz = (legacy_s32)(original.z * UNIT_POSITION_SCALE);
+	unit_route_resume_lane(route, &car);
+	assert(route->points[first].x == original.x && route->points[first].z == original.z);
+	car.car_position.lx = (legacy_s32)(current.x * UNIT_POSITION_SCALE);
+	car.car_position.lz = (legacy_s32)(current.z * UNIT_POSITION_SCALE);
+	unit_route_resume_lane(route, &car);
+	assert(route->points[first].x == current.x && route->points[first].z == current.z);
+}
+
 static void test_finish_crossing(void)
 {
 	struct UNIT_ROUTE route = {0};
 	assert(unit_route_build(&route));
+	test_resume_split(&route);
 	struct UNIT_ROUTE_POINT finish = route.points[route.finish_begin];
 	unit_route_free(&route);
 	route.points = &finish;

@@ -57,7 +57,7 @@ struct UNIT_PILOT {
 	struct UNIT_PILOT_STEP *steps;
 	struct UNIT_PILOT_BANK bank, approach_bank;
 	legacy_u32 step_count, step_capacity, committed_steps, approach_steps, next_step;
-	legacy_u32 learned_replay_count;
+	legacy_u32 learned_replay_count, corner_prefix;
 	/* Only fresh preparation previews can produce a portable complete lap. */
 	legacy_u8 learning_full_start;
 	legacy_u32 last_live_frame, run_start_frame, penalty_baseline;
@@ -77,9 +77,10 @@ struct UNIT_PILOT {
 	legacy_f64 failed_speed;
 	legacy_s16 failed_piece;
 	legacy_u32 frame, approach_frame, first, last, approach_cursor;
-	legacy_u32 next_search, candidate, stable_ticks, first_last, receiver_last;
+	legacy_u32 next_search, candidate, stable_ticks, stopped_ticks, first_last, receiver_last;
 	legacy_u8 exit_variant, resume_exit_variant, resume_pending;
 	legacy_u8 secondary_candidate, resume_secondary_candidate;
+	legacy_u8 reached_secondary[UNIT_PILOT_CANDIDATES];
 	legacy_u8 ramp_variant, ramp_approach, resume_ramp_variant;
 	legacy_u8 secondary_ramp_variant, secondary_ramp_approach, resume_secondary_ramp_variant;
 	legacy_u8 barrel_variant, resume_barrel_variant, barrel_reached, resume_barrel_reached;

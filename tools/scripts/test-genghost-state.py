@@ -143,6 +143,7 @@ def main():
                     assert result["state_pg_opportunities"] == 0
                 if "--owoot" in flags:
                     assert result["state_chicane_evaluations"] == 0
+                    assert result["pace_evaluations"] == 0
             return (temporary / name).read_bytes(), result, states
 
         # Ordinary generation seeds from manual recordings. Materialize this
@@ -244,6 +245,7 @@ def main():
         assert deep[1]["state_section_evaluations"] > 0, deep[1]
         assert deep[1]["state_input_evaluations"] > 0, deep[1]
         assert deep[1]["guided_evaluations"] > 0, deep[1]
+        assert deep[1]["pace_evaluations"] == parallel_deep[1]["pace_evaluations"] == 0
         assert parallel_deep[0] == deep[0] and parallel_deep[2] == deep[2]
         for field, value in deep[1].items():
             if field.startswith("state_") or field in ("evaluations", "routes_attempted",
@@ -251,6 +253,15 @@ def main():
                     "guided_evaluations", "guided_improvements"):
                 assert parallel_deep[1][field] == value, (field, parallel_deep[1][field], value)
         print("Section frontiers, continuations, and input refinement remain identical across cores", flush=True)
+
+        # A track-only search can vary corner speed in policy continuations.
+        # The coordinator selects the same trials regardless of worker count.
+        pace = generate("pace1.RPL", budget=5000)
+        parallel_pace = generate("pace2.RPL", budget=5000, cores=2)
+        assert 0 < pace[1]["pace_evaluations"] <= pace[1]["state_section_evaluations"]
+        assert parallel_pace[0] == pace[0] and parallel_pace[2] == pace[2]
+        for field in ("pace_evaluations", "pace_improvements", "state_task_hash"):
+            assert parallel_pace[1][field] == pace[1][field], field
 
         generated = generate("trackonly.RPL", budget=257, cores=2)
         assert generated[0][26:INPUT_OFFSET] == available["DEFAULT.TRK"].read_bytes()

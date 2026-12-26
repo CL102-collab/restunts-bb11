@@ -21,8 +21,11 @@ your game folder or go in its `cars/` subfolder; Refresh discovers all three loc
    by default), CPU core count, search method, and physics options.
    The core count defaults to `1`; `0` uses automatic CPU selection.
    **Route search** is the default. **State search (preview)** explores driving
-   states with a shared search across the selected cores. The app remembers
-   your selection.
+   states with a shared search across the selected cores. Both methods try
+   [corner speeds](genghost.md#corner-pace) automatically after finding a lap
+   on a new track. OWOOT, verified manual seeds and fine-tuning skip those
+   trials. The app remembers your selection. Older Route search and Corner
+   pace preferences both select Route search.
    Choose **Generate replay** and select a car to search from a track or replay.
    For a completed `.RPL` or `.CSRPL`, choose **Fine-tune replay** to refine all driving
    inputs, or **Fine-tune gears only** to optimize shift timing while preserving

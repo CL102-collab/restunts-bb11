@@ -159,6 +159,7 @@ class GenghostFrame : public wxFrame
 		wxStaticText *hint =
 			new wxStaticText(search_parent, wxID_ANY,
 							 "Fine-tuning uses the replay's car. Gears only changes shift timing. "
+							 "Both methods try faster corners on new tracks with OWOOT off. "
 							 "More CPU cores use more memory.");
 		hint->Wrap(FromDIP(CONTENT_WIDTH - BORDER - BORDER));
 		search->Add(hint, FIXED_LAYOUT, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, spacing);

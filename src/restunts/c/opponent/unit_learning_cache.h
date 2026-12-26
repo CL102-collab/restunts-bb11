@@ -4,7 +4,7 @@
 #include "unit_planner.h"
 #include "../extended/csrpl.h"
 
-#define UNIT_LEARNING_ALGORITHM_VERSION 1U
+#define UNIT_LEARNING_ALGORITHM_VERSION 2U
 #define UNIT_LEARNING_MAXIMUM_PIECES 32768U
 #define UNIT_LEARNING_MAXIMUM_COMMANDS 65536U
 

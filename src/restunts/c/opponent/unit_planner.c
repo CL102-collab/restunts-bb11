@@ -1,5 +1,6 @@
 #include "unit_planner_internal.h"
 #include "unit_shortcut.h"
+#include "../corner_pace.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -19,10 +20,13 @@
 #define UNIT_DEFAULT_PROFILE_LOOKAHEAD 1.0
 #define UNIT_WORKER_SEED 0x554E4954U
 #define UNIT_WORKER_SEED_STEP 2654435761U
+#define UNIT_PROFILE_PAIR_BIT 2U
+#define UNIT_PROFILE_HALF_BLOCK 8U
 #define UNIT_RECENT_FRAME_LIMIT 2U
 #define UNIT_RECENT_POSE_DISTANCE 384.0
 #define UNIT_SYNC_WORK_LIMIT 16U
 #define UNIT_SYNC_CANDIDATE_STRIDE 5U
+#define UNIT_CORNER_TRIAL_SPREAD 0.25
 #define UNIT_BROWSER_WORKERS 7U
 #define UNIT_SEARCH_SAMPLE_MAXIMUM ((legacy_u64) - 1)
 
@@ -562,8 +566,16 @@ struct UNIT_PLANNER *unit_planner_clone_learning(struct UNIT_PLANNER *planner,
 	return unit_planner_clone_profile(planner, &profile);
 }
 
-struct UNIT_PLANNER *unit_planner_clone_candidate(struct UNIT_PLANNER *planner, legacy_u64 sample)
+struct UNIT_PLANNER *unit_planner_clone_candidate(struct UNIT_PLANNER *planner, legacy_u64 sample,
+												  const struct UNIT_PLANNER_PROFILE *incumbent)
 {
+	/* Consecutive seeds drift slowly across the apex range. Exchange
+	 * alternate pairs between halves of each 16-sample block. The first
+	 * four broad trials now cover both apex signs on each side of the
+	 * road. XOR preserves every sample and leaves the corner sweep alone. */
+	if (planner && !planner->owoot && !incumbent && (sample & UNIT_PROFILE_PAIR_BIT)) {
+		sample ^= UNIT_PROFILE_HALF_BLOCK;
+	}
 	/* Indexed native exploration is independent of geometric-best publication
 	 * and worker scheduling. Both index halves contribute to the stable seed. */
 	legacy_u32 seed = UNIT_WORKER_SEED + (legacy_u32)sample * UNIT_WORKER_SEED_STEP;
@@ -571,7 +583,25 @@ struct UNIT_PLANNER *unit_planner_clone_candidate(struct UNIT_PLANNER *planner, 
 	struct UNIT_PROFILE selected;
 	unit_planner_profile(&seed, &selected);
 	struct UNIT_PLANNER_PROFILE profile = {selected.lane, selected.apex, selected.lookahead};
-	return unit_planner_clone_profile(planner, &profile);
+	if (!incumbent || !planner || planner->owoot) {
+		return unit_planner_clone_profile(planner, &profile);
+	}
+	/* Vary the incumbent's lane and apex within a quarter of the global
+	 * search range after the initial sweep of empirical corner speeds. */
+	profile = *incumbent;
+	if (sample >= CORNER_PACE_SAMPLES) {
+		profile.lane =
+			unit_planner_clamp(profile.lane + UNIT_CORNER_TRIAL_SPREAD * selected.lane,
+							   -UNIT_SHORTCUT_MAX_LANE_FRACTION, UNIT_SHORTCUT_MAX_LANE_FRACTION);
+		profile.apex =
+			unit_planner_clamp(profile.apex + UNIT_CORNER_TRIAL_SPREAD * selected.apex,
+							   -UNIT_SHORTCUT_MAX_LANE_FRACTION, UNIT_SHORTCUT_MAX_LANE_FRACTION);
+	}
+	struct UNIT_PLANNER *trial = unit_planner_clone_profile(planner, &profile);
+	if (trial) {
+		trial->route_profile.corner_pace = (legacy_u8)(sample % CORNER_PACE_SAMPLES + 1U);
+	}
+	return trial;
 }
 
 struct UNIT_PLANNER *unit_planner_clone_continuation(struct UNIT_PLANNER *planner)
@@ -641,6 +671,8 @@ legacy_int unit_planner_adopt_profiles(struct UNIT_PLANNER *planner, struct UNIT
 	planner_lock(validated);
 	struct UNIT_PROFILE route = validated->route_profile;
 	planner_clear_reserved_profile(&route);
+	/* Only exact-state cached commands carry the validated faster pace. */
+	route.corner_pace = CORNER_PACE_NORMAL;
 	legacy_u8 opening_ready = validated->stats.opening_ready,
 			  route_ready = validated->stats.route_ready;
 	planner_unlock(validated);

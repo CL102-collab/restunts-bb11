@@ -35,6 +35,8 @@ legacy_int unit_pilot_begin(struct UNIT_PLANNER *source);
 void unit_pilot_work(legacy_u32 maximum_ticks);
 /* Includes a retained clean incumbent; imported commands require native proof. */
 legacy_int unit_pilot_ready(void);
+/* Only the first secondary retry tests an alternate gap line. */
+legacy_int unit_pilot_gap_retry(void);
 /* Borrowed frozen seed remains valid until stop; adopt before first live plan. */
 struct UNIT_PLANNER *unit_pilot_finish(void);
 void unit_pilot_stop(void);

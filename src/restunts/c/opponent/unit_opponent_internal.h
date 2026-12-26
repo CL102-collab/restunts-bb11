@@ -22,10 +22,11 @@ struct UNIT_EXIT_PROFILE {
 };
 
 struct UNIT_ROUTE {
-	struct UNIT_ROUTE_POINT *points;
+	struct UNIT_ROUTE_POINT *points, *original_points;
 	legacy_u32 count;
 	legacy_u32 capacity;
 	legacy_u32 finish_begin;
+	legacy_u32 split_begin, split_end;
 	legacy_f64 *verified_speeds, *verified_barrel_offsets;
 	struct UNIT_EXIT_PROFILE *verified_exits;
 	legacy_u8 *verified_ramp_approaches;
@@ -37,6 +38,7 @@ struct UNIT_ROUTE {
 
 legacy_int unit_route_build(struct UNIT_ROUTE *route);
 legacy_int unit_route_build_opening(struct UNIT_ROUTE *route);
+void unit_route_resume_lane(struct UNIT_ROUTE *route, const struct CARSTATE *car);
 void unit_route_free(struct UNIT_ROUTE *route);
 legacy_u32 unit_route_cursor(const struct UNIT_ROUTE *route, const struct CARSTATE *car);
 legacy_u32 unit_route_advance(const struct UNIT_ROUTE *route, const struct CARSTATE *car,

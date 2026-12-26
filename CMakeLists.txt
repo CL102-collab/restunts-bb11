@@ -452,7 +452,7 @@ function(restunts_add_genghost)
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/genghost-bin/${ANDROID_ABI}")
     endif()
     install(TARGETS genghost RUNTIME DESTINATION bin COMPONENT Runtime)
-    install(FILES docs/genghost.md docs/genghost-state-planner.md
+    install(FILES docs/genghost.md docs/genghost-state-planner.md docs/corner-pace.md
         DESTINATION share/docs/restunts COMPONENT Runtime)
 endfunction()
 
@@ -1351,6 +1351,16 @@ if(RESTUNTS_BUILD_TESTS AND NOT CMAKE_SYSTEM_NAME STREQUAL "DOS")
         ${unit_race_preparation_args} --planner-yield-ms 2 --frames 60 --human grid --owoot:on
         --verify-replay --require-clean)
     set_tests_properties(unit-race-native-grid PROPERTIES RUN_SERIAL TRUE)
+    list(APPEND unit_race_tests unit-race-grid-launch)
+    add_test(NAME unit-race-grid-launch COMMAND test-unit-race
+        --data-dir "${CMAKE_SOURCE_DIR}/stunts" "${unit_race_fixture}" 7
+        --planner-sync --manual --frames 120 --human grid-then-park
+        --verify-replay --require-clean --require-no-contact)
+    list(APPEND unit_race_tests unit-race-launch-recovery)
+    add_test(NAME unit-race-launch-recovery COMMAND "${restunts_test_python}"
+        "${CMAKE_SOURCE_DIR}/tools/scripts/test-unit-launch-recovery.py"
+        "$<TARGET_FILE:test-unit-race-fixed-work>" "${CMAKE_SOURCE_DIR}/stunts"
+        "${unit_race_fixture}")
     add_test(NAME unit-race-glacier-worker COMMAND test-unit-race
         --data-dir "${CMAKE_SOURCE_DIR}/stunts"
         "${CMAKE_SOURCE_DIR}/src/restunts/tests/fixtures/unit/glacier.cstrk" 7
@@ -1594,6 +1604,8 @@ if(RESTUNTS_BUILD_TESTS AND NOT CMAKE_SYSTEM_NAME STREQUAL "DOS")
             set_tests_properties(repldump-time PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
             add_test(NAME genghost-analysis COMMAND "${restunts_test_python}"
                 "${CMAKE_SOURCE_DIR}/tools/scripts/tests/test_genghost_analysis.py")
+            add_test(NAME genghost-corner-pace COMMAND "${restunts_test_python}"
+                "${CMAKE_SOURCE_DIR}/tools/scripts/test-train-corner-pace.py")
             add_test(NAME genghost-android-request COMMAND "${restunts_test_python}"
                 "${CMAKE_SOURCE_DIR}/tools/scripts/test-genghost-android-request.py")
             set_tests_properties(genghost-android-request PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)

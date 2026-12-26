@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -20,7 +21,9 @@ public final class GenerationRequest {
     public static final int SECONDS_PER_MINUTE = 60;
     public static final int MAX_SECONDS = 86400;
     public static final int MAX_MINUTES = MAX_SECONDS / SECONDS_PER_MINUTE;
-    public static final String DEFAULT_STRATEGY = "legacy";
+    public static final String DEFAULT_STRATEGY = "route";
+    static final List<String> SELECTABLE_STRATEGIES = Collections.unmodifiableList(
+        Arrays.asList(DEFAULT_STRATEGY, "state"));
     public static final String MODE_GENERATE = "generate";
     public static final String MODE_FINE_TUNE = "fine-tune";
     public static final String MODE_GEARS_ONLY = "gears-only";
@@ -108,6 +111,11 @@ public final class GenerationRequest {
         this.physicsFlags = physicsFlags == null ? new String[0] : physicsFlags.clone();
     }
 
+    static int strategySelection(String saved) {
+        // Preferences from older versions (legacy or pace) now select Route search.
+        return Math.max(0, SELECTABLE_STRATEGIES.indexOf(saved));
+    }
+
     void putInto(Intent intent) {
         intent.putExtra("track", trackPath);
         intent.putExtra("car", car);
@@ -141,7 +149,9 @@ public final class GenerationRequest {
             throw new IOException("Choose between 1 and " + MAX_CORES
                 + " cores, or 0 for all available cores.");
         }
-        if (!strategy.equals("legacy") && !strategy.equals("state")) {
+        // Preserve the original strategy of jobs queued before the app was updated.
+        if (!SELECTABLE_STRATEGIES.contains(strategy)
+                && !strategy.equals("legacy") && !strategy.equals("pace")) {
             throw new IOException("Unknown search method.");
         }
         Set<String> options = new HashSet<>();

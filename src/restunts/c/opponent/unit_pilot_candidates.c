@@ -6,6 +6,7 @@
 #include "unit_opponent.h"
 #include "../math/math.h"
 #include "../externs.h"
+#include "../owoot/owoot.h"
 
 #define UNIT_PILOT_RAMP_WINDOWS 3U
 #define UNIT_PILOT_BARREL_LINES 7U
@@ -231,6 +232,31 @@ void unit_pilot_restore_overrides(void)
 		unit_pilot_state->trial ? unit_pilot_state->secondary_speed : 0.0);
 }
 
+static legacy_int unit_pilot_paired_entries(const struct UNIT_PILOT *pilot)
+{
+	const struct UNIT_ROUTE *route = pilot->route;
+	if (owoot_enabled || !route->classic_track || pilot->secondary_piece < 0 ||
+		pilot->secondary_first != pilot->first_last + 1U ||
+		pilot->candidate >= UNIT_PILOT_CANDIDATES) {
+		return 0;
+	}
+	const struct UNIT_ROUTE_POINT *first = &route->points[pilot->first];
+	const struct UNIT_ROUTE_POINT *next = &route->points[pilot->secondary_first];
+	return unit_route_weaving(first) && next->stunt == UNIT_STUNT_PROTECTED;
+}
+
+legacy_int unit_pilot_gap_retry(void)
+{
+	const struct UNIT_PILOT *pilot = unit_pilot_state;
+	if (!pilot || !pilot->trial || pilot->secondary_candidate != 1U) {
+		return 0;
+	}
+	/* Give an ordinary ramp its centered launch windows first. With
+	 * no runway before the approach, try the alternate line early. */
+	return pilot->route->points[pilot->first].stunt != UNIT_STUNT_RAMP || !pilot->approach_steps ||
+		   pilot->ramp_variant + 1U == UNIT_PILOT_RAMP_WINDOWS;
+}
+
 void unit_pilot_start_trial(void)
 {
 	unit_pilot_bank_before_step(unit_route_cursor(unit_pilot_state->route, &state.opponentstate));
@@ -255,17 +281,37 @@ void unit_pilot_start_trial(void)
 	legacy_f64 baseline = sustaining && unit_pilot_state->candidate < UNIT_PILOT_CANDIDATES
 							  ? unit_pilot_state->route->limits.max_speed
 							  : entry->speed_limit;
-	if (entry->stunt == UNIT_STUNT_PROTECTED && entry->speed_floor <= 0.0 &&
-		entry->fallback_speed_limit > 0.0 && unit_pilot_state->candidate < UNIT_PILOT_CANDIDATES) {
-		/* Search unconstrained receiving-road maneuvers from fast to slow. A
-		 * successful native trial certifies speed; the live fallback stays low. */
-		adjustment = -(legacy_f64)unit_pilot_state->candidate / UNIT_PILOT_CANDIDATES;
-	}
 	/* A stale handoff can require another actual-state check after waiting.
 	 * Revalidate the last successful speed first instead of repeating search. */
 	if (piece >= 0 && (legacy_u32)piece < unit_pilot_state->route->verified_count &&
 		unit_pilot_state->route->verified_speeds[piece] > 0.0) {
 		baseline = unit_pilot_state->route->verified_speeds[piece];
+	}
+	if (entry->stunt == UNIT_STUNT_PROTECTED && entry->speed_floor <= 0.0 &&
+		entry->fallback_speed_limit > 0.0 && unit_pilot_state->candidate < UNIT_PILOT_CANDIDATES) {
+		/* Try the highest speed first, then the speed nearest our actual
+		 * approach or the fallback limit. Retain every intervening speed. */
+		legacy_u32 index = unit_pilot_state->candidate;
+		if (index &&
+			(unit_pilot_paired_entries(unit_pilot_state) ||
+			 (entry->clearance_only && unit_pilot_state->secondary_piece >= 0 &&
+			  unit_pilot_state->route->points[unit_pilot_state->secondary_first].clearance_only &&
+			  unit_pilot_state->route->classic_track && !owoot_enabled)) &&
+			baseline > 0.0) {
+			legacy_f64 speed = fmax(entry->fallback_speed_limit,
+									state.opponentstate.car_actual_speed / UNIT_SPEED_SCALE);
+			legacy_u32 anchor =
+				(legacy_u32)unit_bounded((1.0 - speed / baseline) * UNIT_PILOT_CANDIDATES + 0.5, 1,
+										 UNIT_PILOT_CANDIDATES - 1);
+			if (entry->clearance_only) {
+				/* Test lower ceilings before spending a complete second
+				 * speed sweep on each limit above our approach speed. */
+				index = 1U + (anchor + index - 2U) % (UNIT_PILOT_CANDIDATES - 1U);
+			} else if (index <= anchor) {
+				index = index == 1U ? anchor : index - 1U;
+			}
+		}
+		adjustment = -(legacy_f64)index / UNIT_PILOT_CANDIDATES;
 	}
 	if (!sustaining && unit_pilot_state->candidate >= UNIT_PILOT_CANDIDATES) {
 		baseline = unit_pilot_state->barrel_best_speed;
@@ -330,6 +376,7 @@ void unit_pilot_start_trial(void)
 	unit_opponent_pilot_barrel_override(piece, unit_pilot_state->barrel_offset);
 	unit_pilot_state->stats.trials++;
 	unit_pilot_state->stable_ticks = 0;
+	unit_pilot_state->stopped_ticks = 0;
 	unit_pilot_state->barrel_trial_progress = 0;
 	unit_pilot_state->has_entry = 0;
 	unit_pilot_state->has_secondary_entry = 0;
@@ -341,6 +388,31 @@ void unit_pilot_start_trial(void)
 											   unit_pilot_state->secondary_speed,
 											   unit_pilot_state->secondary_ramp_approach};
 	unit_pilot_pulses_start_trial(unit_pilot_state->pulses, unit_pilot_state->frame, &profile);
+}
+
+/* Search all primary entries before spending time on a secondary target.
+ * Only repeat entries that actually reached the secondary in the first
+ * pass. Keep the table in the pilot so a stopped recheck can resume it. */
+static void unit_pilot_sweep_entries(struct UNIT_PILOT *pilot, legacy_int reached)
+{
+	if (!pilot->secondary_candidate) {
+		pilot->reached_secondary[pilot->candidate] = reached != 0;
+	}
+	++pilot->candidate;
+	for (;;) {
+		if (pilot->secondary_candidate) {
+			while (pilot->candidate < UNIT_PILOT_CANDIDATES &&
+				   !pilot->reached_secondary[pilot->candidate]) {
+				++pilot->candidate;
+			}
+		}
+		if (pilot->candidate < UNIT_PILOT_CANDIDATES ||
+			pilot->secondary_candidate + 1U >= UNIT_PILOT_CANDIDATES) {
+			break;
+		}
+		++pilot->secondary_candidate;
+		pilot->candidate = 0;
+	}
 }
 
 void unit_pilot_fail_trial(legacy_s16 failure)
@@ -388,7 +460,9 @@ void unit_pilot_fail_trial(legacy_s16 failure)
 		legacy_int window_retry =
 			secondary_reached && !prefer_exit && unit_pilot_state->secondary_ramp_approach &&
 			unit_pilot_state->secondary_ramp_variant + 1U < UNIT_PILOT_RAMP_WINDOWS;
-		if (secondary_retry) {
+		if (unit_pilot_state->trial && unit_pilot_paired_entries(unit_pilot_state)) {
+			unit_pilot_sweep_entries(unit_pilot_state, secondary_reached);
+		} else if (secondary_retry) {
 			unit_pilot_state->secondary_candidate++;
 		} else if (window_retry) {
 			unit_pilot_state->secondary_ramp_variant++;

@@ -259,7 +259,8 @@ static void route_speed_limits(struct GENGHOST_ROUTE *route)
 				point_curvature(&route->points[i - 1U], point, &route->points[i + 1U]);
 			legacy_f64 angle = 4.0 * atan(axle_length * curvature) * GENGHOST_ANGLE_SCALE;
 			if (angle > 2.0) {
-				point->speed = bounded(sqrt(512.0 * grip / (angle + 8.0)) * 0.88, 30.0, 250.0);
+				point->speed = bounded(sqrt(512.0 * grip / (angle + 8.0)) * GENGHOST_CORNER_RESERVE,
+									   30.0, 250.0);
 			}
 		}
 		if (point->physical_model == PHYSICAL_MODEL_ELEVATED_CORNER) {
@@ -1267,7 +1268,8 @@ static legacy_int shortcut_target(const struct GENGHOST_ROUTE *route,
 	if (grip < 1.0) {
 		grip = 1200.0;
 	}
-	target->speed = bounded(sqrt(512.0 * grip / (angle + 8.0)) * 0.88, 30.0, 250.0);
+	target->speed =
+		bounded(sqrt(512.0 * grip / (angle + 8.0)) * GENGHOST_CORNER_RESERVE, 30.0, 250.0);
 	return 1;
 }
 
@@ -1497,7 +1499,7 @@ static legacy_f64 catalog_corner_speed(const struct GENGHOST_WAYPOINT *target,
 	if (grip < 1.0) {
 		grip = 1200.0;
 	}
-	return bounded(sqrt(512.0 * grip / (angle + 8.0)) * 0.88, 35.0, 250.0);
+	return bounded(sqrt(512.0 * grip / (angle + 8.0)) * GENGHOST_CORNER_RESERVE, 35.0, 250.0);
 }
 
 /* A chord removes unnecessary steering, including the alternating chicane
@@ -2119,7 +2121,8 @@ static legacy_int protected_target(const struct GENGHOST_ROUTE *route,
 	if (grip < 1.0) {
 		grip = 1200.0;
 	}
-	target->speed = bounded(sqrt(512.0 * grip / (angle + 8.0)) * 0.88, 30.0, 250.0);
+	target->speed =
+		bounded(sqrt(512.0 * grip / (angle + 8.0)) * GENGHOST_CORNER_RESERVE, 30.0, 250.0);
 	return 1;
 }
 
