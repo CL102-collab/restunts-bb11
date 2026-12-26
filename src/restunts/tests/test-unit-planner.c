@@ -5,6 +5,7 @@
 #include <string.h>
 #include "../c/opponent/unit_planner.h"
 #include "../c/opponent/unit_planner_internal.h"
+#include "../c/corner_pace.h"
 
 #ifndef RESTUNTS_UNIT_SYNC_ONLY
 #include <SDL3/SDL_timer.h>
@@ -46,6 +47,8 @@
 #define TEST_FIXED_SECOND_WORKERS 4
 #define TEST_FIXED_WORK_CALLS 8U
 #define TEST_FIXED_DELAY_MS 1U
+#define TEST_PROFILE_SIGNS 2U
+#define TEST_PROFILE_QUADRANTS (TEST_PROFILE_SIGNS * TEST_PROFILE_SIGNS)
 
 static struct UNIT_CAR_LIMITS car_limits(void)
 {
@@ -183,9 +186,9 @@ static void test_learning_resume_and_native_profiles(void)
 	assert(continued.score <= saved.score);
 	struct UNIT_PLANNER_PROFILE active, same, sampled, other;
 	assert(unit_planner_export_profile(first, &active));
-	struct UNIT_PLANNER *candidate = unit_planner_clone_candidate(first, 41U);
-	struct UNIT_PLANNER *repeat = unit_planner_clone_candidate(first, 41U);
-	struct UNIT_PLANNER *next = unit_planner_clone_candidate(first, 42U);
+	struct UNIT_PLANNER *candidate = unit_planner_clone_candidate(first, 41U, NULL);
+	struct UNIT_PLANNER *repeat = unit_planner_clone_candidate(first, 41U, NULL);
+	struct UNIT_PLANNER *next = unit_planner_clone_candidate(first, 42U, NULL);
 	assert(candidate && repeat && next);
 	assert(unit_planner_export_profile(candidate, &sampled));
 	assert(unit_planner_export_profile(repeat, &same));
@@ -295,6 +298,87 @@ static void test_curvature_and_ice(void)
 	assert(icy < paved * 0.8);
 }
 
+/* An early deadline should still let the driver explore both directions
+ * of apex adjustment on either side of the road. */
+static void test_native_profile_coverage(void)
+{
+	struct UNIT_ROUTE_POINT points[TEST_POINT_COUNT];
+	corner(points, 1U);
+	struct UNIT_CAR_LIMITS limits = car_limits();
+	struct UNIT_PLANNER *source = unit_planner_create(points, TEST_POINT_COUNT, &limits, 0U, -1);
+	legacy_u8 seen[TEST_PROFILE_SIGNS][TEST_PROFILE_SIGNS] = {{0}};
+	for (legacy_u32 sample = 0U; sample < TEST_PROFILE_QUADRANTS; sample++) {
+		struct UNIT_PLANNER *trial = unit_planner_clone_candidate(source, sample, NULL);
+		struct UNIT_PLANNER_PROFILE profile;
+		assert(trial && unit_planner_export_profile(trial, &profile));
+		assert(profile.lane != 0.0 && profile.apex != 0.0);
+		assert(!seen[profile.lane > 0.0][profile.apex > 0.0]);
+		seen[profile.lane > 0.0][profile.apex > 0.0] = 1U;
+		unit_planner_destroy(trial);
+	}
+	unit_planner_destroy(source);
+}
+
+static void test_native_corner_trials(void)
+{
+	struct UNIT_ROUTE_POINT points[TEST_POINT_COUNT];
+	corner(points, 1U);
+	struct UNIT_CAR_LIMITS limits = car_limits();
+	struct UNIT_VEHICLE unit = vehicle();
+	struct UNIT_PLANNER *source = unit_planner_create(points, TEST_POINT_COUNT, &limits, 0U, -1);
+	struct UNIT_PLANNER *baseline = unit_planner_clone_sync(source);
+	struct UNIT_PLAN reference, plan;
+	assert(baseline && unit_planner_plan(baseline, &unit, NULL, 0U, 1U, &reference));
+	assert(reference.corner_pace == CORNER_PACE_NORMAL);
+	struct UNIT_PLANNER_PROFILE incumbent;
+	assert(unit_planner_export_profile(baseline, &incumbent));
+	for (legacy_u8 sample = 0U; sample < CORNER_PACE_SAMPLES; sample++) {
+		struct UNIT_PLANNER *trial = unit_planner_clone_candidate(source, sample, &incumbent);
+		struct UNIT_PLANNER *preview = unit_planner_clone_sync(trial);
+		assert(preview && unit_planner_plan(preview, &unit, NULL, 0U, 1U, &plan));
+		assert(plan.corner_pace == sample + 1U && plan.target_speed > reference.target_speed);
+		unit.recovering = 1U;
+		assert(unit_planner_plan(preview, &unit, NULL, 0U, 2U, &plan));
+		assert(plan.corner_pace == CORNER_PACE_NORMAL);
+		unit.recovering = 0U;
+		/* A missed cached command falls back to the original speed policy,
+		 * including on a later clone of the adopted live planner. */
+		assert(unit_planner_adopt_profiles(source, trial));
+		struct UNIT_PLANNER *fallback = unit_planner_clone_sync(source);
+		assert(fallback && unit_planner_plan(fallback, &unit, NULL, 0U, 1U, &plan));
+		assert(plan.corner_pace == CORNER_PACE_NORMAL &&
+			   plan.target_speed == reference.target_speed);
+		unit_planner_destroy(fallback);
+		unit_planner_destroy(preview);
+		unit_planner_destroy(trial);
+	}
+	struct UNIT_PLANNER *global = unit_planner_clone_candidate(source, 0U, NULL);
+	assert(global && unit_planner_plan(global, &unit, NULL, 0U, 1U, &plan));
+	assert(plan.corner_pace == CORNER_PACE_NORMAL);
+	unit_planner_destroy(global);
+	unit_planner_destroy(baseline);
+	unit_planner_destroy(source);
+
+	/* Even the highest proposal cannot raise a separate speed limit, alter
+	 * a banked maneuver, or apply to a strict driving policy. */
+	struct UNIT_PROFILE fast = {.lookahead = 1.0, .corner_pace = CORNER_PACE_SAMPLES};
+	struct UNIT_REQUEST request = {.unit = unit, .native_preview = 1U};
+	struct UNIT_ROLLOUT rollout;
+	assert(
+		unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 1U, &fast, &request, 0U, &rollout));
+	assert(rollout.plan.corner_pace == CORNER_PACE_NORMAL);
+	for (legacy_u32 index = 0U; index < TEST_POINT_COUNT; index++) {
+		points[index].speed_limit = reference.target_speed;
+	}
+	assert(
+		unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &fast, &request, 0U, &rollout));
+	assert(rollout.plan.target_speed <= reference.target_speed);
+	points[request.cursor].banked_corner = 1U;
+	assert(
+		unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &fast, &request, 0U, &rollout));
+	assert(rollout.plan.corner_pace == CORNER_PACE_NORMAL);
+}
+
 static void test_banked_corner_speed(void)
 {
 	struct UNIT_ROUTE_POINT points[TEST_POINT_COUNT];
@@ -388,6 +472,7 @@ static void assert_plan_equal(const struct UNIT_PLAN *a, const struct UNIT_PLAN 
 	assert(a->route_cursor == b->route_cursor && a->generation == b->generation);
 	assert(a->brake == b->brake && a->valid == b->valid && a->from_worker == b->from_worker);
 	assert(!a->overtaking && !b->overtaking);
+	assert(a->corner_pace == b->corner_pace);
 }
 
 static void test_human_independent_plans(void)
@@ -711,6 +796,17 @@ static void test_stunt_approach(void)
 	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 1U, &centered, &request, 20U,
 								&stopped));
 	assert(stopped.plan.brake == UNIT_PLAN_BRAKE_STOP && stopped.plan.target_speed == 0.0);
+
+	/* After braking to rest, even a stop candidate must evaluate a
+	 * steering recovery instead of permanently winning by standing still. */
+	request.unit.speed = 0.0;
+	const legacy_u32 stop_candidate = UNIT_PLANNER_CRAWL_CANDIDATE - 1U;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &centered, &request,
+								stop_candidate, &stopped));
+	assert(!stopped.plan.brake && stopped.plan.target_speed > 0.0);
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 1U, &centered, &request,
+								stop_candidate, &stopped));
+	assert(stopped.plan.brake == UNIT_PLAN_BRAKE_STOP && stopped.plan.target_speed == 0.0);
 }
 
 static void test_gate_alignment_preserves_open_neighbors(void)
@@ -915,6 +1011,70 @@ static void test_ordered_stunt_guidance(void)
 	unit_planner_destroy(planner);
 }
 
+static void test_protected_exit_braking(void)
+{
+	/* A loop ends on a level segment immediately before a tight ice bend. */
+	struct UNIT_ROUTE_POINT points[TEST_POINT_COUNT];
+	const legacy_u32 exit = 2U;
+	corner(points, 3U);
+	for (legacy_u32 index = 0; index <= exit; ++index) {
+		points[index].route_index = 0;
+		points[index].route_point = (legacy_u16)index;
+		points[index].stunt = UNIT_STUNT_PROTECTED;
+		points[index].surface = 1U;
+		points[index].speed_floor = 90.0;
+		points[index].speed_limit = 105.0;
+	}
+	points[0].y = TEST_HUMAN_HEIGHT;
+	for (legacy_u32 index = exit + 1U; index <= 8U; ++index) {
+		points[index].route_index = 1;
+	}
+	const struct UNIT_PROFILE profile = {.lookahead = 1.0};
+	struct UNIT_CAR_LIMITS limits = car_limits();
+	limits.braking = 40.0;
+	struct UNIT_REQUEST request = {.cursor = exit, .unit = vehicle()};
+	request.unit.x = points[exit - 1U].x;
+	request.unit.z = points[exit - 1U].z;
+	request.unit.speed = points[exit].speed_limit;
+	struct UNIT_ROLLOUT live, native, other;
+	assert(
+		unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U, &live));
+	assert(live.plan.target_speed == request.unit.speed && live.plan.exit_speed_limit == 0.0);
+	request.native_preview = 1;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U,
+								&native));
+	assert(native.plan.target_speed < points[exit].speed_floor);
+	assert(native.plan.target_speed == native.plan.exit_speed_limit);
+	assert(native.plan.target_x == live.plan.target_x &&
+		   native.plan.target_y == live.plan.target_y &&
+		   native.plan.target_z == live.plan.target_z);
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 1U, &profile, &request, 0U,
+								&other));
+	assert(other.plan.target_speed == request.unit.speed && other.plan.exit_speed_limit == 0.0);
+	request.unit.airborne = 1U;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U,
+								&other));
+	assert(other.plan.target_speed == request.unit.speed && other.plan.exit_speed_limit == 0.0);
+	request.unit.airborne = 0U;
+	/* The next target can be on the level while the car is still reaching
+	 * the last rotating sample. */
+	request.unit.z = points[exit - 1U].z - 1.0;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U,
+								&other));
+	assert(other.plan.target_speed == request.unit.speed && other.plan.exit_speed_limit == 0.0);
+	request.unit.z = points[exit - 1U].z;
+	/* Keep sustaining speed during rotation and between consecutive loops. */
+	request.cursor--;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U,
+								&other));
+	assert(other.plan.target_speed == request.unit.speed && other.plan.exit_speed_limit == 0.0);
+	request.cursor++;
+	points[exit + 1U].stunt = UNIT_STUNT_PROTECTED;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U,
+								&other));
+	assert(other.plan.target_speed == request.unit.speed && other.plan.exit_speed_limit == 0.0);
+}
+
 static void test_stunt_exit_continuation(void)
 {
 	struct UNIT_ROUTE_POINT points[TEST_POINT_COUNT];
@@ -947,6 +1107,35 @@ static void test_stunt_exit_continuation(void)
 	assert(result.plan.target_y == request.unit.y);
 	points[2].stunt = UNIT_STUNT_PROTECTED;
 	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 1U, &profile, &request, 0U,
+								&result));
+	assert(result.plan.target_z == points[1].z);
+
+	/* Steering can see into the next rotation without advancing the gate.
+	 * OWOOT and disconnected guides keep the previous endpoint. */
+	request.native_preview = 1U;
+	points[1].speed_floor = points[2].speed_floor = TEST_WORKER_UNIT_SPEED;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U,
+								&result));
+	assert(result.plan.route_cursor == request.cursor && result.plan.target_z > points[1].z);
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 1U, &profile, &request, 0U,
+								&result));
+	assert(result.plan.target_z == points[1].z);
+	/* A pole immediately beyond a rotation needs the same early aim. */
+	points[2].speed_floor = 0.0;
+	points[2].fallback_speed_limit = TEST_WORKER_UNIT_SPEED;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U,
+								&result));
+	assert(result.plan.route_cursor == request.cursor && result.plan.target_z > points[1].z);
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 1U, &profile, &request, 0U,
+								&result));
+	assert(result.plan.target_z == points[1].z);
+	points[1].speed_floor = points[2].speed_floor = 0.0;
+	points[1].fallback_speed_limit = points[2].fallback_speed_limit = TEST_WORKER_UNIT_SPEED;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U,
+								&result));
+	assert(result.plan.route_cursor == request.cursor && result.plan.target_z > points[1].z);
+	points[2].clearance_only = 1U;
+	assert(unit_planner_rollout(points, TEST_POINT_COUNT, &limits, 0U, &profile, &request, 0U,
 								&result));
 	assert(result.plan.target_z == points[1].z);
 }
@@ -1238,6 +1427,8 @@ legacy_int main(void)
 	test_learning_resume_and_native_profiles();
 	test_interrupted_preparation();
 	test_curvature_and_ice();
+	test_native_profile_coverage();
+	test_native_corner_trials();
 	test_banked_corner_speed();
 	test_clearance_preserves_ordinary_planning();
 	test_clearance_alignment();
@@ -1253,6 +1444,7 @@ legacy_int main(void)
 	test_fallback_alignment_policy();
 	test_recovery_before_stunt();
 	test_ordered_stunt_guidance();
+	test_protected_exit_braking();
 	test_stunt_exit_continuation();
 	test_ramp_exit_lookahead();
 	assert(crest_speed(0U) < crest_speed(1U) * 0.8);

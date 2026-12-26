@@ -8,6 +8,7 @@
 #include "extended_search.h"
 #include "guide.h"
 #include "../c/externs.h"
+#include "../c/corner_pace.h"
 #include "../c/crash_state.h"
 #include "../c/track/trackdata_layout.h"
 #include "../c/game_input.h"
@@ -163,7 +164,7 @@ struct search_context {
 	legacy_u64 next_progress;
 	genghost_save_function save;
 	void *save_context;
-	legacy_int guided_candidate;
+	legacy_int guided_candidate, pace_candidate;
 	legacy_int portal_family;
 	legacy_int tactic_candidate;
 	legacy_int corkscrew_cut_available;
@@ -433,6 +434,9 @@ static legacy_int save_candidate(struct search_context *context, legacy_u8 *inpu
 		return -1;
 	}
 	context->result->simulated_frames += verified.frames;
+	if (context->pace_candidate) {
+		++context->result->pace_improvements;
+	}
 	if (context->tactic_candidate) {
 		++context->result->tactic_improvements;
 	}
@@ -620,7 +624,60 @@ static legacy_int choose_catalog_policy(struct search_context *context,
 	return found;
 }
 
-static legacy_uint run_catalog_policy(struct search_context *context, size_t route_index,
+/* Start at the finish so the first trials have short continuations. Test
+ * each learned speed on one section at a time, keeping the parent's exact
+ * inputs up to the approach. Later passes vary the line as well, so a car
+ * that runs wide on the original line can turn in earlier on the next try. */
+#define PACE_TRIAL_INTERVAL 8U
+#define PACE_PRODUCTIVE_INTERVAL 2U
+#define PACE_WINDOW_SEGMENTS 4U
+#define PACE_WINDOW_COUNT (GENGHOST_POLICY_SEGMENTS / PACE_WINDOW_SEGMENTS)
+#define PACE_SWEEP_TRIALS (PACE_WINDOW_COUNT * CORNER_PACE_SAMPLES)
+#define PACE_APPROACH_SEGMENTS 2U
+#define PACE_LOOKAHEAD_SPREAD 0.3
+#define PACE_LANE_SPREAD 0.5
+
+void genghost_policy_corner_pace(struct GENGHOST_POLICY *policy, legacy_uint first,
+								 legacy_uint sample)
+{
+	if (!sample || sample > CORNER_PACE_SAMPLES) {
+		return;
+	}
+	const legacy_f64 pace = corner_pace_scale(sample) / GENGHOST_CORNER_RESERVE;
+	for (legacy_uint i = first; i < GENGHOST_POLICY_SEGMENTS && i - first < PACE_WINDOW_SEGMENTS;
+		 ++i) {
+		struct GENGHOST_GENE *gene = &policy->segment[i];
+		gene->speed_scale = pace;
+		gene->corner_scale = pace;
+		gene->slide_brake = 0.0;
+	}
+}
+
+static legacy_uint pace_policy(struct search_context *context, struct route_search *search,
+							   struct GENGHOST_POLICY *policy)
+{
+	const legacy_u64 trial = search->trials++;
+	const legacy_uint block = (legacy_uint)(trial / CORNER_PACE_SAMPLES % PACE_WINDOW_COUNT);
+	const legacy_uint sample = CORNER_PACE_SAMPLES - (legacy_uint)(trial % CORNER_PACE_SAMPLES);
+	const legacy_uint end = GENGHOST_POLICY_SEGMENTS - block * PACE_WINDOW_SEGMENTS;
+	const legacy_uint first = end - PACE_WINDOW_SEGMENTS;
+	const legacy_int vary_line = trial >= PACE_SWEEP_TRIALS;
+	const legacy_f64 lookahead =
+		vary_line ? 1.0 + random_signed(context) * PACE_LOOKAHEAD_SPREAD : 1.0;
+	const legacy_f64 lane = vary_line ? random_signed(context) * PACE_LANE_SPREAD : 0.0;
+	*policy = search->best_policy;
+	genghost_policy_corner_pace(policy, first, sample);
+	if (vary_line) {
+		for (legacy_uint i = first; i < end; ++i) {
+			struct GENGHOST_GENE *gene = &policy->segment[i];
+			gene->lookahead_scale = lookahead;
+			gene->lateral_offset = lane;
+		}
+	}
+	return first > PACE_APPROACH_SEGMENTS ? first - PACE_APPROACH_SEGMENTS : 0U;
+}
+
+static legacy_uint run_section_policy(struct search_context *context, size_t route_index,
 									  const struct GENGHOST_ROUTE *route,
 									  const struct route_search *search,
 									  const struct GENGHOST_POLICY *policy,
@@ -672,6 +729,81 @@ static legacy_uint run_catalog_policy(struct search_context *context, size_t rou
 	}
 	genghost_sim_result(race);
 	return length;
+}
+
+/* The route optimizer must still explore alternative branches. Its parents,
+ * checkpoints and random stream are independent of these section trials.
+ * Both searches publish to the same fully verified replay. */
+struct pace_search {
+	struct route_search parent;
+	struct checkpoint_cache cache;
+	size_t route_index;
+	legacy_uint family;
+	legacy_u32 random;
+	legacy_u64 last_gain;
+};
+
+/* Leave room for branch discovery through the first sweep. After that,
+ * alternate route and section attempts while the latter keep winning.
+ * Revert to sparse probes after one dry sweep or a faster route discovery.
+ * Only a fully replayed improvement can renew this extra search effort. */
+static legacy_int pace_trial_due(const struct pace_search *pace, legacy_u64 evaluations)
+{
+	const legacy_u64 tried = pace->parent.trials;
+	const legacy_int productive = tried >= PACE_SWEEP_TRIALS && pace->last_gain &&
+								  tried - pace->last_gain < PACE_SWEEP_TRIALS;
+	return evaluations % (productive ? PACE_PRODUCTIVE_INTERVAL : PACE_TRIAL_INTERVAL) == 0U;
+}
+
+static legacy_int run_pace_trial(const struct search_context *context,
+								 const struct GENGHOST_ROUTES *routes, struct pace_search *pace,
+								 legacy_u8 *inputs, legacy_char *error, size_t error_size)
+{
+	struct search_context trial = *context;
+	struct GENGHOST_SEARCH_RESULT *result = trial.result;
+	struct route_search *parent = &pace->parent;
+	struct GENGHOST_POLICY policy;
+	struct GENGHOST_DRIVER driver;
+	struct GENGHOST_RESULT race;
+	trial.cache = &pace->cache;
+	trial.random = pace->random;
+	trial.pace_candidate = 1;
+	trial.guided_candidate = 0;
+	trial.portal_family = (legacy_int)pace->family;
+	const legacy_uint first = pace_policy(&trial, parent, &policy);
+	pace->random = trial.random;
+	struct GENGHOST_ROUTE effective;
+	const legacy_int changed =
+		genghost_route_policy(routes, pace->route_index, &policy, &effective, error, error_size);
+	if (changed < 0) {
+		fprintf(stderr, "genghost: %s\n", error);
+		return -1;
+	}
+	const struct GENGHOST_ROUTE *route = changed ? &effective : &routes->routes[pace->route_index];
+	legacy_uint length = run_section_policy(&trial, pace->route_index, route, parent, &policy,
+											first, inputs, &driver, &race);
+	if (changed) {
+		genghost_route_release(&effective);
+	}
+	trial.dualway_candidate = changed;
+	trial.tactic_candidate = driver.tactic_ticks != 0U;
+	++result->evaluations;
+	++result->policy_evaluations;
+	++result->pace_evaluations;
+	result->tile_evaluations += trial.portal_family == 1;
+	result->dualway_evaluations += changed != 0;
+	result->tactic_evaluations += trial.tactic_candidate;
+	if (save_candidate(&trial, inputs, length, &race)) {
+		return -1;
+	}
+	if (result->race.total_frames < parent->race.total_frames) {
+		pace->last_gain = parent->trials;
+		parent->race = result->race;
+		parent->length = result->length;
+		parent->best_policy = policy;
+		++parent->revision;
+	}
+	return 0;
 }
 
 /* Human laps encode useful control boundaries: brake entry/release, steering
@@ -1129,6 +1261,7 @@ legacy_int genghost_search(const struct GENGHOST_OPTIONS *options, const legacy_
 	legacy_u32 family_random[MAX_SEARCH_FAMILIES];
 	legacy_u8 *inputs = malloc(genghost_sim_frame_limit());
 	struct route_search *searches = NULL;
+	struct pace_search *pace = NULL;
 	memset(result, 0, sizeof(*result));
 	context.cache = &context.caches[0];
 	context.options = options;
@@ -1239,6 +1372,15 @@ legacy_int genghost_search(const struct GENGHOST_OPTIONS *options, const legacy_
 			goto done;
 		}
 		family_count = 2U;
+	}
+	if (options->strategy == GENGHOST_STRATEGY_ROUTE && !options->owoot && !result->seed_finished) {
+		pace = calloc(1, sizeof(*pace));
+		if (!pace || allocate_cache(&pace->cache)) {
+			status = -1;
+			goto done;
+		}
+		pace->random = context.random;
+		pace->parent.best_inputs = result->inputs;
 	}
 	/* Visit every route each round. Give completed parents a short batch of
 	 * refinements to reuse their checkpoints and human control boundaries,
@@ -1396,7 +1538,7 @@ legacy_int genghost_search(const struct GENGHOST_OPTIONS *options, const legacy_
 					}
 				} else {
 					length =
-						catalog ? run_catalog_policy(&context, search_index, route, search, &policy,
+						catalog ? run_section_policy(&context, search_index, route, search, &policy,
 													 catalog_first_segment, inputs, &driver, &race)
 						: mutation ? run_mutation(&context, search_index, route, search, inputs,
 												  &driver, &race)
@@ -1495,6 +1637,24 @@ legacy_int genghost_search(const struct GENGHOST_OPTIONS *options, const legacy_
 					status = -1;
 					goto done;
 				}
+				if (pace && result->race.finished) {
+					struct route_search *parent = &pace->parent;
+					if (!parent->race.finished ||
+						result->race.total_frames < parent->race.total_frames) {
+						pace->last_gain = 0U;
+						pace->route_index = index;
+						pace->family = family;
+						parent->best_policy = search->best_policy;
+						parent->length = result->length;
+						parent->race = result->race;
+						++parent->revision;
+					}
+					if (pace_trial_due(pace, result->evaluations) && !expired(&context) &&
+						run_pace_trial(&context, &routes, pace, inputs, error, sizeof(error))) {
+						status = -1;
+						goto done;
+					}
+				}
 				legacy_u64 now = SDL_GetTicksNS();
 				if (now >= context.next_progress) {
 					fprintf(stderr,
@@ -1516,6 +1676,10 @@ done:
 			free(searches[i].best_inputs);
 			extended_genghost_search_barrel_free(searches[i].barrel_repair);
 		}
+	}
+	if (pace) {
+		free_cache(&pace->cache);
+		free(pace);
 	}
 	free(searches);
 	free(inputs);

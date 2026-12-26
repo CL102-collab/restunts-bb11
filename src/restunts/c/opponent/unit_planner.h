@@ -41,10 +41,25 @@ struct UNIT_ROUTE_POINT {
 	legacy_u8 bank_support;
 	/* Certify support and obstacles while retaining ordinary planning. */
 	legacy_u8 clearance_only;
-	legacy_u8 align_center; /* UNIT_ROUTE_ALIGNMENT flags. */
+	legacy_u8 align_center;			   /* UNIT_ROUTE_ALIGNMENT flags. */
+	legacy_s16 minimum_support_height; /* Lower bound for a single elevated deck. */
 	/* Optional unrestricted-live limit; native previews and OWOOT ignore it. */
 	legacy_f64 fallback_speed_limit;
 };
+
+/* Classic slaloms have an ordered guide and a conservative live limit,
+ * without a minimum sustaining speed or a clearance-only ceiling. */
+static inline legacy_int unit_route_weaving(const struct UNIT_ROUTE_POINT *point)
+{
+	return point->stunt == UNIT_STUNT_PROTECTED && !point->clearance_only &&
+		   point->speed_floor <= 0.0 && point->fallback_speed_limit > 0.0;
+}
+
+static inline legacy_int unit_corner_pace_allowed(const struct UNIT_ROUTE_POINT *point)
+{
+	return point->stunt == UNIT_STUNT_NONE && !point->align_center && !point->banked_corner &&
+		   !point->bank_support && !point->clearance_only && !point->fallback_speed_limit;
+}
 
 struct UNIT_VEHICLE {
 	legacy_f64 x, y, z, yaw, speed, vx, vz, half_width, half_length;
@@ -71,7 +86,10 @@ struct UNIT_PLAN {
 	legacy_f64 target_x, target_y, target_z, target_speed;
 	legacy_u32 route_cursor, generation;
 	legacy_u8 brake, valid, from_worker;
-	legacy_u8 overtaking; /* Reserved layout field, always zero. */
+	legacy_u8 overtaking;  /* Reserved layout field, always zero. */
+	legacy_u8 corner_pace; /* Only set by newly simulated native corner trials. */
+	/* Braking ceiling for native trials on a level stunt exit, zero elsewhere. */
+	legacy_f64 exit_speed_limit;
 };
 
 struct UNIT_PLANNER_STATS {
@@ -116,7 +134,9 @@ struct UNIT_PLANNER *unit_planner_clone_profile(struct UNIT_PLANNER *planner,
 												const struct UNIT_PLANNER_PROFILE *profile);
 struct UNIT_PLANNER *unit_planner_clone_learning(struct UNIT_PLANNER *planner,
 												 const struct UNIT_PLANNER_LEARNING *state);
-struct UNIT_PLANNER *unit_planner_clone_candidate(struct UNIT_PLANNER *planner, legacy_u64 sample);
+/* An incumbent authorizes corner-speed trials only after a complete native lap. */
+struct UNIT_PLANNER *unit_planner_clone_candidate(struct UNIT_PLANNER *planner, legacy_u64 sample,
+												  const struct UNIT_PLANNER_PROFILE *incumbent);
 
 /* Creation establishes an immediately usable conservative guide. Every startup
  * candidate evaluates the complete route before its profile can be published.

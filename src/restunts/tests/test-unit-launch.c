@@ -44,6 +44,7 @@
 #define TEST_ORIGIN_Z 70000.0
 #define TEST_ROAD_HEIGHT 900.0
 #define TEST_ROAD_HALF_WIDTH 120.0
+#define TEST_GAP_CAR_HALF_LENGTH 56.0
 #define TEST_LAUNCH_SPEED 100.0
 #define TEST_VALIDATED_SPEED 93.0
 #define TEST_PLANNER_SPEED 43.0
@@ -605,6 +606,79 @@ static void reset_staged_fixture(void)
 	}
 }
 
+static void assert_gap_line_inactive(legacy_u32 cursor, const struct UNIT_LAUNCH_POLICY *policy)
+{
+	struct UNIT_PLAN original = planner_target(UNIT_PLAN_BRAKE_NONE), plan = original;
+	assert(unit_launch_guidance_policy(&route, cursor, &plan, policy) == UNIT_LAUNCH_NONE);
+	assert_target_unchanged(&plan, &original);
+}
+
+static void check_clearance_gap_line(legacy_u8 heading, legacy_f64 side)
+{
+	reset_staged_fixture();
+	direction = heading;
+	route.classic_track = 1U;
+	route.limits.half_length = TEST_GAP_CAR_HALF_LENGTH;
+	legacy_u32 receiver = TEST_PREFIX_SAMPLES + TEST_PROTECTED_SAMPLES;
+	legacy_u32 lip = receiver - 1U;
+	legacy_u32 bend = receiver + TEST_RAMP_SAMPLES;
+	for (legacy_u32 i = 0; i < route.count; i++) {
+		legacy_f64 along = i * TEST_STAGED_SAMPLE_SPACING + (i >= receiver ? TEST_WORLD_TILE : 0.0);
+		world_position(along, i >= bend ? side * TEST_TARGET_LATERAL : 0.0, &points[i].x,
+					   &points[i].z);
+		if (i >= TEST_PREFIX_SAMPLES && i < bend) {
+			points[i].stunt = UNIT_STUNT_PROTECTED;
+			points[i].clearance_only = points[i].height_unspecified = 1U;
+		} else if (i >= bend) {
+			points[i].route_index = 0;
+		}
+	}
+	struct UNIT_LAUNCH_POLICY policy = {.primary_piece = TEST_PROTECTED_PIECE,
+										.primary_speed = TEST_ENTRY_SPEED,
+										.secondary_piece = points[receiver].route_index};
+	legacy_f64 approach = lip * TEST_STAGED_SAMPLE_SPACING;
+	place_car(approach, 1, 0);
+	/* The original trial stays centered. A native retry clears the ramp on
+	 * the side of the next bend and releases steering at the bend itself. */
+	assert_gap_line_inactive(lip, &policy);
+	policy.secondary_speed = TEST_EXIT_SPEED;
+	assert_gap_line_inactive(lip, &policy);
+	policy.gap_line = 1U;
+	legacy_f64 nx, nz;
+	world_position(0.0, side, &nx, &nz);
+	nx -= TEST_ORIGIN_X;
+	nz -= TEST_ORIGIN_Z;
+	for (legacy_u32 cursor = lip; cursor < bend; cursor++) {
+		struct UNIT_PLAN plan = planner_target(UNIT_PLAN_BRAKE_NONE);
+		assert(unit_launch_guidance_policy(&route, cursor, &plan, &policy) == UNIT_LAUNCH_AXIS);
+		legacy_f64 lateral =
+			(plan.target_x - TEST_ORIGIN_X) * nx + (plan.target_z - TEST_ORIGIN_Z) * nz;
+		assert(lateral >= TEST_ROAD_HALF_WIDTH + TEST_GAP_CAR_HALF_LENGTH);
+		assert(plan.target_y == TEST_ROAD_HEIGHT && plan.route_cursor == route.count - 1U);
+	}
+	assert_gap_line_inactive(bend, &policy);
+
+	owoot_enabled = 1;
+	assert_gap_line_inactive(lip, &policy);
+	owoot_enabled = 0;
+	route.classic_track = 0U;
+	assert_gap_line_inactive(lip, &policy);
+	route.classic_track = 1U;
+	points[receiver].clearance_only = 0U;
+	assert_gap_line_inactive(lip, &policy);
+	points[receiver].clearance_only = 1U;
+	points[receiver].height_unspecified = 0U;
+	assert_gap_line_inactive(lip, &policy);
+	points[receiver].height_unspecified = 1U;
+
+	/* Exclude off-axis landings and ordinary connected road spans. */
+	world_position(approach + TEST_RECEIVER_DISTANCE, TEST_TARGET_LATERAL, &points[receiver].x,
+				   &points[receiver].z);
+	assert_gap_line_inactive(lip, &policy);
+	world_position(approach + TEST_WORLD_TILE, 0.0, &points[receiver].x, &points[receiver].z);
+	assert_gap_line_inactive(lip, &policy);
+}
+
 static void check_staged_exit_boundaries(void)
 {
 	static const legacy_f64 fractions[] = {0.25, 0.50, 0.75};
@@ -687,6 +761,34 @@ static void check_staged_override_isolation(void)
 	assert(plan.target_speed == TEST_EXIT_SPEED);
 }
 
+static void check_protected_exit_braking(void)
+{
+	reset_staged_fixture();
+	legacy_u32 last = TEST_PREFIX_SAMPLES + TEST_PROTECTED_SAMPLES - 1U;
+	place_car(last * TEST_STAGED_SAMPLE_SPACING, 1, 0);
+	struct UNIT_LAUNCH_POLICY policy = {TEST_PROTECTED_PIECE, ROUTE_INDEX_NONE, TEST_LAUNCH_SPEED};
+	struct UNIT_PLAN plan = planner_target(UNIT_PLAN_BRAKE_COLLISION), original = plan;
+	plan.exit_speed_limit = TEST_PLANNER_SPEED;
+	(void)unit_launch_guidance_policy(&route, last, &plan, &policy);
+	assert(plan.target_speed == TEST_PLANNER_SPEED && plan.brake == UNIT_PLAN_BRAKE_COLLISION);
+	assert_target_unchanged(&plan, &original);
+
+	/* The same limit survives a staged exit and a secondary speed override,
+	 * but must never increase a slower candidate's speed. */
+	const struct UNIT_EXIT_PROFILE candidate = {0.75, TEST_OVERRIDE_EXIT_SPEED};
+	policy.exit = &candidate;
+	(void)unit_launch_guidance_policy(&route, last, &plan, &policy);
+	assert(plan.target_speed == TEST_PLANNER_SPEED);
+	policy.primary_piece = 0;
+	policy.secondary_piece = TEST_PROTECTED_PIECE;
+	policy.secondary_speed = TEST_LAUNCH_SPEED;
+	(void)unit_launch_guidance_policy(&route, last, &plan, &policy);
+	assert(plan.target_speed == TEST_PLANNER_SPEED);
+	policy.secondary_speed = TEST_ENTRY_SPEED;
+	(void)unit_launch_guidance_policy(&route, last, &plan, &policy);
+	assert(plan.target_speed == TEST_ENTRY_SPEED);
+}
+
 static void check_secondary_override_isolation(void)
 {
 	reset_staged_fixture();
@@ -727,10 +829,13 @@ static void check_secondary_override_isolation(void)
 legacy_int main(void)
 {
 	check_clearance_speed_ceiling();
+	check_protected_exit_braking();
 	check_secondary_override_isolation();
 	check_staged_exit_boundaries();
 	check_staged_override_isolation();
 	for (legacy_u8 heading = 0; heading < TEST_DIRECTION_COUNT; heading++) {
+		check_clearance_gap_line(heading, 1.0);
+		check_clearance_gap_line(heading, -1.0);
 		check_dense_receiver(UNIT_STUNT_RAMP, heading);
 		check_dense_receiver(UNIT_STUNT_BARREL, heading);
 		check_receiver_contact(UNIT_STUNT_RAMP, heading);

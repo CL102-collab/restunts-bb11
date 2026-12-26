@@ -14,6 +14,7 @@
 #include "unit_learning_key.h"
 #include "opponent.h"
 #include "../externs.h"
+#include "../corner_pace.h"
 #include "../game_input.h"
 #include "../state_internal.h"
 #include "../physics/physics_internal.h"
@@ -25,6 +26,8 @@
 #include "../extended/extended_geometry.h"
 #include "../extended/extended_unit_penalty.h"
 #include "../extended/extended_unit_checkpoint.h"
+#include "../track/track_objects.h"
+#include "../track/trackdata_layout.h"
 #include "../fatal.h"
 #include "../residue.h"
 
@@ -43,10 +46,12 @@
 #define UNIT_RECHECK_BRAKING_RESERVE 0.5
 #define UNIT_RECHECK_STOP_MARGIN_TILES 0.5
 #define UNIT_RECHECK_MAXIMUM_LEAD_TILES 16.0
-#define UNIT_RECHECK_RETRY_TICKS 20U
 #define UNIT_RECHECK_CHUNKS 8U
 #define UNIT_RECHECK_TIME_NS (30000000ULL * RESTUNTS_UNIT_WORK_TIME_MULTIPLIER)
 #define UNIT_FIRST_GEAR 1
+#define UNIT_GRID_START_SAMPLES 2U
+#define UNIT_GRID_APPROACH_SAMPLES 3U
+#define UNIT_JUNCTION_LANE_FRACTION 0.5
 
 enum UNIT_PREPARATION_PHASE {
 	UNIT_PREPARATION_NONE,
@@ -57,13 +62,14 @@ enum UNIT_PREPARATION_PHASE {
 
 static struct UNIT_ROUTE unit_route;
 static struct UNIT_PLANNER *unit_planner;
-static legacy_u32 unit_last_frame;
+static legacy_u32 unit_next_frame;
 static legacy_u8 unit_preparation;
 static struct CSRPL_OPPONENT_COMMAND unit_last_preview_command;
 static legacy_s16 unit_recheck_piece = ROUTE_INDEX_NONE;
 static legacy_u8 unit_recheck_settled, unit_recheck_pending;
-static legacy_u32 unit_recheck_retry;
-static legacy_f64 unit_recheck_lead;
+static legacy_s16 unit_released_piece = ROUTE_INDEX_NONE;
+static legacy_u32 unit_recheck_slow_ticks;
+static legacy_f64 unit_recheck_lead, unit_recheck_distance;
 static legacy_u64 unit_applied_worker_commands;
 static legacy_u8 unit_current_from_worker;
 static struct UNIT_PLANNING_HOLD unit_planning_hold = {.piece = ROUTE_INDEX_NONE};
@@ -145,11 +151,12 @@ void unit_opponent_stop(void)
 	unit_planner_destroy(unit_planner);
 	unit_planner = NULL;
 	unit_route_free(&unit_route);
-	unit_last_frame = 0;
+	unit_next_frame = 0;
 	unit_preparation = UNIT_PREPARATION_NONE;
 	unit_recheck_piece = ROUTE_INDEX_NONE;
 	unit_recheck_settled = unit_recheck_pending = 0;
-	unit_recheck_retry = 0;
+	unit_released_piece = ROUTE_INDEX_NONE;
+	unit_recheck_slow_ticks = 0;
 	unit_recheck_lead = 0.0;
 	unit_applied_worker_commands = 0;
 	unit_current_from_worker = 0;
@@ -164,6 +171,7 @@ legacy_int unit_opponent_prepare_begin_with_workers(legacy_s32 requested_workers
 		return 0;
 	}
 	owoot_load_opponent_wheels();
+	unit_route_resume_lane(&unit_route, &state.opponentstate);
 	unit_planner = unit_planner_create(unit_route.points, unit_route.count, &unit_route.limits,
 									   owoot_enabled != 0, requested_workers);
 	if (unit_planner) {
@@ -332,6 +340,113 @@ static legacy_s16 unit_steering(const struct UNIT_PLAN *plan, legacy_int axis_gu
 									fmin(maximum, UNIT_STEERING_MAXIMUM));
 }
 
+/* Stay parallel off the grid while the first road accommodates this
+ * line. A broad bend can take a late turn-in. Enter a slalom straight
+ * only when its first opening is on our side. */
+static legacy_int unit_grid_straight(const struct UNIT_VEHICLE *unit, legacy_u32 cursor)
+{
+	const legacy_u32 first = UNIT_GRID_START_SAMPLES;
+	if (cursor >= first + UNIT_GRID_APPROACH_SAMPLES || unit_route.count <= first + 1U ||
+		unit->recovering || unit->steering != 0.0) {
+		return 0;
+	}
+	const struct UNIT_ROUTE_POINT *start = unit_route.points;
+	legacy_f64 dx = start[1].x - start->x, dz = start[1].z - start->z;
+	legacy_f64 length = hypot(dx, dz);
+	if (!length || unit->yaw != atan2(dx, dz) || start[first].route_index <= 0 ||
+		start[first].route_index >= track_pieces_counter) {
+		return 0;
+	}
+	legacy_f64 offset = ((unit->x - start->x) * dz - (unit->z - start->z) * dx) / length;
+	legacy_u8 id = (legacy_u8)track_route_element_ids[start[first].route_index];
+	legacy_s16 model = trkObjectList[id].ss_physicalModel;
+	/* Steering in midair over a downhill grid exit leaves the wheels
+	 * turned at touchdown. Keep the line through the entire descent. */
+	legacy_int descent =
+		model == PHYSICAL_MODEL_ROAD && start[first].clearance_only && start[first].y < start->y;
+	if (unit->airborne && !descent) {
+		return 0;
+	}
+	legacy_int bend = model == PHYSICAL_MODEL_LARGE_CORNER;
+	legacy_int weave = model == PHYSICAL_MODEL_SLALOM;
+	if ((weave && cursor >= first) || (!bend && !descent && cursor > first) ||
+		(descent && cursor > first + 1U)) {
+		return 0;
+	}
+	legacy_u32 last = bend && cursor > first ? cursor : first;
+	if (!bend && !weave) {
+		last++;
+	}
+	for (legacy_u32 index = 0; index <= last; index++) {
+		const struct UNIT_ROUTE_POINT *point = &start[index];
+		legacy_f64 shift = ((point->x - start->x) * dz - (point->z - start->z) * dx) / length;
+		if (fabs(offset - shift) + unit->half_width > point->half_width ||
+			(point->align_center & UNIT_ALIGN_GATE)) {
+			return 0;
+		}
+		if (weave && index == first) {
+			return shift * offset > 0.0;
+		}
+		if ((!bend && shift != 0.0) ||
+			(point->stunt != UNIT_STUNT_NONE && !point->clearance_only)) {
+			return 0;
+		}
+	}
+	return 1;
+}
+
+/* Allow a wide exit when a bend feeds into a level junction. Use
+ * half the spare road width for a consistent lane through the crossing.
+ * Keep straight approaches aligned, especially after landing a jump. */
+static void unit_junction_target(const struct UNIT_VEHICLE *unit, legacy_u32 cursor,
+								 struct UNIT_PLAN *plan)
+{
+	const struct UNIT_ROUTE_POINT *point = &unit_route.points[cursor];
+	if (point->route_index < 0 || point->route_index >= track_pieces_counter || point->stunt ||
+		unit->recovering || unit->airborne || (point->align_center & UNIT_ALIGN_GATE)) {
+		return;
+	}
+	legacy_u8 id = (legacy_u8)track_route_element_ids[point->route_index];
+	if (trkObjectList[id].ss_physicalModel != PHYSICAL_MODEL_CROSSROAD ||
+		cursor <= point->route_point) {
+		return;
+	}
+	legacy_u32 first = cursor - point->route_point;
+	if (unit_route.points[first - 1U].route_index == 0 || first + 1U >= unit_route.count ||
+		unit_route.points[first + 1U].route_index != point->route_index) {
+		return;
+	}
+	legacy_s16 incoming = unit_route.points[first - 1U].route_index;
+	if (incoming < 0 || incoming >= track_pieces_counter) {
+		return;
+	}
+	legacy_u8 previous = (legacy_u8)track_route_element_ids[incoming];
+	switch (trkObjectList[previous].ss_physicalModel) {
+		case PHYSICAL_MODEL_LARGE_CORNER:
+		case PHYSICAL_MODEL_CHICANE_LEFT_RIGHT:
+		case PHYSICAL_MODEL_CHICANE_RIGHT_LEFT:
+		case PHYSICAL_MODEL_BANKED_ENTRANCE_A:
+		case PHYSICAL_MODEL_BANKED_ENTRANCE_B:
+		case PHYSICAL_MODEL_BANKED_CORNER:
+			break;
+		default:
+			return;
+	}
+	const struct UNIT_ROUTE_POINT *a = &unit_route.points[first], *b = a + 1;
+	legacy_f64 dx = b->x - a->x, dz = b->z - a->z;
+	legacy_f64 length = hypot(dx, dz);
+	legacy_f64 room = fmin(a->half_width, b->half_width) - unit->half_width;
+	if (!length || room <= 0.0) {
+		return;
+	}
+	dx /= length;
+	dz /= length;
+	legacy_f64 lateral = (plan->target_x - a->x) * dz - (plan->target_z - a->z) * dx;
+	legacy_f64 bias = room * UNIT_JUNCTION_LANE_FRACTION - lateral;
+	plan->target_x += dz * bias;
+	plan->target_z -= dx * bias;
+}
+
 static void unit_make_command(struct UNIT_PLANNER *planner, legacy_u32 frame,
 							  legacy_s16 override_piece, legacy_f64 override_speed,
 							  struct CSRPL_OPPONENT_COMMAND *command)
@@ -363,9 +478,15 @@ static void unit_make_command(struct UNIT_PLANNER *planner, legacy_u32 frame,
 	}
 	struct UNIT_LAUNCH_POLICY policy;
 	unit_profiles_policy(planner != unit_planner, override_piece, override_speed, &policy);
+	policy.gap_line = planner != unit_planner && unit_pilot_gap_retry();
 	legacy_int launch = unit_launch_guidance_policy(&unit_route, cursor, &plan, &policy);
+	legacy_int classic_line =
+		launch == UNIT_LAUNCH_NONE && unit_route.classic_track && !owoot_enabled;
+	if (classic_line && planner != unit_planner) {
+		unit_junction_target(&unit, cursor, &plan);
+	}
 	command->steering =
-		launch == UNIT_LAUNCH_NEUTRAL
+		launch == UNIT_LAUNCH_NEUTRAL || (classic_line && unit_grid_straight(&unit, cursor))
 			? player_steering_next_angle(car, INPUT_NONE, car_steering_rate[OPPONENT_CAR_INDEX])
 			: unit_steering(&plan, launch == UNIT_LAUNCH_AXIS);
 	legacy_f64 target_speed = plan.target_speed;
@@ -379,7 +500,7 @@ static void unit_make_command(struct UNIT_PLANNER *planner, legacy_u32 frame,
 		 * from the protected/native-validated maneuver instead. */
 		legacy_f64 corner_speed =
 			sqrt(grip * UNIT_PLAYER_STYLE_GRIP_SCALE / demanded_angle) * UNIT_STEERING_GRIP_RESERVE;
-		target_speed = fmin(target_speed, corner_speed);
+		target_speed = fmin(target_speed, corner_speed * corner_pace_scale(plan.corner_pace));
 	}
 	command->input = INPUT_NONE;
 	if (plan.brake || unit.speed > target_speed + UNIT_SPEED_HYSTERESIS) {
@@ -399,7 +520,19 @@ static legacy_int unit_apply_provenance(const struct CSRPL_OPPONENT_COMMAND *com
 	/* Recorded controls are choices, not authority to teleport route progress.
 	 * Recompute physical gate crossing before accepting the recorded provenance. */
 	if (point->route_index != command->route_index || point->route_point != command->route_point) {
-		return 0;
+		if (game_replay_mode == REPLAY_MODE_LIVE || !unit_route.original_points) {
+			return 0;
+		}
+		/* Older replays used the original lane. Require an exact physical
+		 * crossing on that guide as well before accepting its provenance. */
+		struct UNIT_ROUTE original = unit_route;
+		original.points = unit_route.original_points;
+		cursor = unit_route_advance(&original, car, unit_route_cursor(&original, car));
+		point = &original.points[cursor];
+		if (point->route_index != command->route_index ||
+			point->route_point != command->route_point) {
+			return 0;
+		}
 	}
 	unit_route_store(&unit_route, cursor, car);
 	return 1;
@@ -550,10 +683,20 @@ static void unit_cancel_recheck(void)
 		unit_pilot_recheck_cancel();
 		unit_recheck_pending = unit_recheck_settled = 0;
 		unit_recheck_piece = ROUTE_INDEX_NONE;
-		unit_recheck_retry = 0;
+		unit_recheck_slow_ticks = 0;
 		unit_recheck_lead = 0.0;
 		(void)unit_planner_resume_live(unit_planner);
 	}
+}
+
+/* Repeating a failed native forecast from the same stopped approach can
+ * spend the rest of the race holding the brake. Discard its speculative
+ * commands and let the ordinary live planner drive to the next maneuver. */
+static legacy_int unit_release_approach(legacy_s16 piece)
+{
+	unit_cancel_recheck();
+	unit_released_piece = piece;
+	return 0;
 }
 
 /* Verified commands remain a plan, not replay authority: route progress and
@@ -620,11 +763,16 @@ static legacy_int unit_verified_controls(legacy_u32 frame, struct CSRPL_OPPONENT
 		unit_cancel_recheck();
 		return 0;
 	}
+	if (piece == unit_released_piece) {
+		return 0;
+	}
 	if (unit_recheck_piece != piece) {
+		unit_released_piece = ROUTE_INDEX_NONE;
 		unit_recheck_piece = piece;
 		unit_recheck_pending = unit_recheck_settled = 0;
-		unit_recheck_retry = 0;
+		unit_recheck_slow_ticks = 0;
 		unit_recheck_lead = stopping;
+		unit_recheck_distance = distance;
 		/* Rebuild from this exact rolling state while ordinary road remains
 		 * ahead. Its verified prefix gives native search time to check the
 		 * stunt without stopping before an unrelated corner or checkpoint. */
@@ -677,8 +825,7 @@ static legacy_int unit_verified_controls(legacy_u32 frame, struct CSRPL_OPPONENT
 			return 1;
 		}
 		if (result != 0) {
-			unit_recheck_pending = unit_recheck_settled = 0;
-			unit_recheck_retry = frame + UNIT_RECHECK_RETRY_TICKS;
+			return unit_release_approach(piece);
 		}
 	} else {
 		/* The exact future hold forecast includes native suspension/rounding
@@ -687,13 +834,22 @@ static legacy_int unit_verified_controls(legacy_u32 frame, struct CSRPL_OPPONENT
 							car->car_rev_speed == CAR_SPEED_STOPPED && !car->car_changing_gear &&
 							car->car_current_gear <= UNIT_FIRST_GEAR;
 		unit_recheck_settled = stable ? unit_recheck_settled + 1U : 0;
-		if (unit_recheck_settled >= UNIT_OPPONENT_RECHECK_SETTLED_TICKS &&
-			frame >= unit_recheck_retry) {
+		/* A car creeping on a grade may never settle into first gear. Only
+		 * actual progress towards this stunt can extend the braking window.
+		 * Oscillating speed or rolling backwards cannot renew the wait. */
+		if (unit_recheck_distance - distance >= unit.half_length) {
+			unit_recheck_distance = distance;
+			unit_recheck_slow_ticks = 0;
+		}
+		if (++unit_recheck_slow_ticks > UNIT_PILOT_WAIT_TICKS) {
+			return unit_release_approach(piece);
+		}
+		if (unit_recheck_settled >= UNIT_OPPONENT_RECHECK_SETTLED_TICKS) {
 			(void)unit_planner_pause_live(unit_planner);
 			unit_recheck_pending = unit_pilot_recheck_begin(unit_planner, frame, piece) != 0;
 			unit_recheck_settled = 0;
 			if (!unit_recheck_pending) {
-				unit_recheck_retry = frame + UNIT_RECHECK_RETRY_TICKS;
+				return unit_release_approach(piece);
 			}
 		}
 	}
@@ -717,17 +873,18 @@ void unit_opponent_tick(void)
 	}
 	/* Rewind retains the immutable geometry, while each command restores route
 	 * provenance in CARSTATE. Plans from the abandoned future are discarded. */
-	if (frame < unit_last_frame && unit_planner) {
+	if (frame < unit_next_frame && unit_planner) {
 		unit_learning_end_session();
 		unit_pilot_stop();
 		unit_learning_cache_release(&unit_learning_data);
+		unit_released_piece = ROUTE_INDEX_NONE;
 		unit_recheck_pending = unit_recheck_settled = 0;
 		unit_recheck_piece = ROUTE_INDEX_NONE;
 		unit_recheck_lead = 0.0;
 		unit_planner_destroy(unit_planner);
 		unit_planner = NULL;
 	}
-	unit_last_frame = frame;
+	unit_next_frame = frame + 1U;
 	if (!unit_route.count) {
 		if (!unit_route_build(&unit_route)) {
 			fatal_error("UNIT: could not construct a complete route");
@@ -741,6 +898,7 @@ void unit_opponent_tick(void)
 		if (!unit_planner) {
 			/* Headless runs and a replay branch have no preparation UI. Start a
 			 * bounded guide immediately; never perform ten seconds in a tick. */
+			unit_route_resume_lane(&unit_route, &state.opponentstate);
 			unit_planner = unit_planner_create(unit_route.points, unit_route.count,
 											   &unit_route.limits, owoot_enabled != 0, -1);
 			unit_planner_finish_startup(unit_planner);

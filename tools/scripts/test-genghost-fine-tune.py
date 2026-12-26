@@ -130,7 +130,8 @@ def main():
             # Local state macros share the historical policy counter. Only
             # whole-route pilots are forbidden; native task-level checks below
             # also verify that section continuations rejoin the retained lap.
-            if strategy == "legacy":
+            assert report["pace_evaluations"] == report["pace_improvements"] == 0
+            if strategy != "state":
                 assert report["policy_evaluations"] == 0
                 assert report["tile_evaluations"] == report["dualway_evaluations"] == 0
             else:
@@ -235,13 +236,14 @@ def main():
         default = temporary / "HUMAN-FT.rpl"
         assert default.is_file() and len(default.stem) == 8
         default_report, _ = verify(default.name, "PMIN")
+        assert default_report["strategy"] == "route"
         assert default_report["baseline_total_frames"] == default_report["total_frames"] == 625
         assert default_report["improved"] is False and default_report["saved_frames"] == 0
         assert default.read_bytes()[INPUT_OFFSET:INPUT_OFFSET + baseline["finish_frame"]] == (
             human[INPUT_OFFSET:INPUT_OFFSET + baseline["finish_frame"]])
         assert default.read_bytes()[13:22] == human[13:22]
         assert (temporary / "human.RPL").read_bytes() == human
-        for strategy in ("legacy", "state"):
+        for strategy in ("route", "legacy", "state"):
             for gears_only in (False, True):
                 _, minimum, _ = refine(f"min{strategy[0]}{int(gears_only)}.RPL",
                                         strategy=strategy, budget=1, cores=2,
@@ -258,6 +260,9 @@ def main():
             first = refine(strategy + "1.RPL", strategy=strategy, cores=1)
             parallel = refine(strategy + "2.RPL", strategy=strategy, cores=2)
             improvements.extend((first[1]["saved_frames"], parallel[1]["saved_frames"]))
+            if strategy == "legacy":
+                route = refine("route.RPL", strategy="route", cores=1)
+                assert first[0] == route[0] and first[2] == route[2]
             if strategy == "state":
                 assert first[0] == parallel[0], "State fine-tuning changed inputs with worker count"
                 assert first[2] == parallel[2], "State fine-tuning changed native states with worker count"

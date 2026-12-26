@@ -9,7 +9,11 @@
 struct GENGHOST_SEARCH_RESULT;
 typedef legacy_int (*genghost_progress_function)(const struct GENGHOST_SEARCH_RESULT *, void *);
 
-enum GENGHOST_STRATEGY { GENGHOST_STRATEGY_LEGACY = 0, GENGHOST_STRATEGY_STATE = 1 };
+enum GENGHOST_STRATEGY {
+	GENGHOST_STRATEGY_LEGACY = 0,
+	GENGHOST_STRATEGY_STATE = 1,
+	GENGHOST_STRATEGY_ROUTE = 2
+};
 
 struct GENGHOST_OPTIONS {
 	legacy_f64 seconds;
@@ -33,6 +37,7 @@ struct GENGHOST_SEARCH_RESULT {
 	struct GENGHOST_RESULT race;
 	legacy_u64 evaluations, simulated_frames;
 	legacy_u64 policy_evaluations, input_evaluations, guided_evaluations, guided_improvements;
+	legacy_u64 pace_evaluations, pace_improvements;
 	legacy_u64 tile_evaluations, tile_improvements;
 	legacy_u64 tactic_evaluations, tactic_improvements;
 	legacy_u64 dualway_pairs, dualway_evaluations, dualway_improvements;
@@ -53,6 +58,10 @@ extern volatile sig_atomic_t genghost_interrupted;
 void genghost_set_stop_file(const legacy_char *path);
 legacy_int genghost_stop_requested(void);
 typedef legacy_int (*genghost_save_function)(const struct GENGHOST_SEARCH_RESULT *, void *);
+
+/* Test a calibrated target over the next short stretch of route. */
+void genghost_policy_corner_pace(struct GENGHOST_POLICY *policy, legacy_uint first,
+								 legacy_uint sample);
 
 /* Move one existing up/down shift pulse earlier or later, preserving its
  * duration and every other input channel. Proposals cycle through all pulses

@@ -6,6 +6,7 @@
 #include "extended_state_search.h"
 #include "guide.h"
 #include "../c/externs.h"
+#include "../c/corner_pace.h"
 #include "../c/game_input.h"
 
 #undef memcpy
@@ -16,6 +17,7 @@
 #define STATE_SECTION_WIDTH 10U
 #define STATE_SECTION_COUNT 256U
 #define STATE_RESCUE_COUNT 8U
+#define STATE_PACE_INTERVAL 2U
 
 struct state_checkpoint {
 	struct GENGHOST_SNAPSHOT snapshot;
@@ -334,6 +336,10 @@ legacy_int genghost_state_execute(const void *request, void *response, void *opa
 		if (reply->length != task->prefix_length || reply->race.finished || reply->race.crashed) {
 			goto done;
 		}
+		/* The restored driver knows its actual position on this branch. */
+		if (task->kind == GENGHOST_STATE_TASK_POLICY && task->variation) {
+			genghost_policy_corner_pace(&policy, reply->driver.segment, task->variation);
+		}
 		struct GENGHOST_MANEUVER actions[GENGHOST_MANEUVER_CAPACITY];
 		struct GENGHOST_MANEUVER action;
 		memset(&action, 0, sizeof(action));
@@ -564,7 +570,8 @@ static void insert_node(struct state_search *search, struct state_node *nodes, l
 	}
 }
 
-static legacy_int state_save(struct state_search *search, const struct GENGHOST_STATE_REPLY *reply)
+static legacy_int state_save(struct state_search *search, const struct GENGHOST_STATE_TASK *task,
+							 const struct GENGHOST_STATE_REPLY *reply)
 {
 	if (!reply->race.finished || (search->result->race.finished &&
 								  reply->race.total_frames >= search->result->race.total_frames)) {
@@ -594,6 +601,25 @@ static legacy_int state_save(struct state_search *search, const struct GENGHOST_
 		fputs("genghost state planner: full replay validation failed\n", stderr);
 		free(inputs);
 		return -1;
+	}
+	/* Credit only independently verified gains. The initial replay has no task. */
+	if (task) {
+		if (task->kind == GENGHOST_STATE_TASK_REFERENCE) {
+			++search->result->guided_improvements;
+		} else if (task->kind == GENGHOST_STATE_TASK_POLICY && task->variation) {
+			++search->result->pace_improvements;
+		}
+		if (reply->switch_count) {
+			++search->result->dualway_improvements;
+		}
+		if (reply->tile_active) {
+			++search->result->tile_improvements;
+		}
+		if (reply->driver.tactic_ticks) {
+			++search->result->tactic_improvements;
+		}
+		search->incumbent_route = task->route_index;
+		search->incumbent_variant = task->route_variant;
 	}
 	search->result->simulated_frames += verified.frames;
 	++search->incumbent_revision;
@@ -745,6 +771,9 @@ static legacy_int state_dispatch(struct state_search *search, size_t count,
 			++search->result->state_macro_evaluations;
 		} else {
 			++search->result->policy_evaluations;
+			if (task->variation) {
+				++search->result->pace_evaluations;
+			}
 		}
 		if (reply->action_kind == GENGHOST_MANEUVER_POWERGEAR) {
 			++search->result->state_pg_evaluations;
@@ -773,25 +802,7 @@ static legacy_int state_dispatch(struct state_search *search, size_t count,
 			search->route_finished[task->route_index] = 1U;
 			++search->result->routes_finished;
 		}
-		if (reply->race.finished &&
-			(!search->result->race.finished ||
-			 reply->race.total_frames < search->result->race.total_frames)) {
-			if (task->kind == GENGHOST_STATE_TASK_REFERENCE) {
-				++search->result->guided_improvements;
-			}
-			if (reply->switch_count) {
-				++search->result->dualway_improvements;
-			}
-			if (reply->tile_active) {
-				++search->result->tile_improvements;
-			}
-			if (reply->driver.tactic_ticks) {
-				++search->result->tactic_improvements;
-			}
-			search->incumbent_route = task->route_index;
-			search->incumbent_variant = task->route_variant;
-		}
-		if (state_save(search, reply)) {
+		if (state_save(search, task, reply)) {
 			return -1;
 		}
 		remember_rescue(search, task, reply);
@@ -1277,6 +1288,16 @@ static legacy_int refine_section(struct state_search *search)
 			} else {
 				task->kind = GENGHOST_STATE_TASK_POLICY;
 				task->action_index = reference_length ? 0U : kind;
+				/* Keep both reference followers and the best ordinary exit.
+				 * Vary alternate policy continuations only after a verified lap.
+				 * Never replace a barrel launch profile with a corner target. */
+				if (reference_length && !search->options->owoot && !search->result->seed_finished &&
+					parent % STATE_PACE_INTERVAL &&
+					!genghost_barrel_seed_count(
+						&search->executor->routes.routes[task->route_index])) {
+					task->variation =
+						1U + (cursor + parent / STATE_PACE_INTERVAL) % CORNER_PACE_SAMPLES;
+				}
 			}
 		}
 		if (state_dispatch(search, batch_count, NULL, NULL)) {
@@ -1375,7 +1396,7 @@ legacy_int genghost_state_search(const struct GENGHOST_OPTIONS *options,
 			fputs("genghost: fine-tune replay does not finish under the selected rules\n", stderr);
 			goto done;
 		}
-		if (state_save(&search, reply)) {
+		if (state_save(&search, NULL, reply)) {
 			goto done;
 		}
 	}

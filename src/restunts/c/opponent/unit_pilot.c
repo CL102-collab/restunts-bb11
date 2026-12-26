@@ -28,6 +28,7 @@
 #define UNIT_PILOT_CONTINUATION_NS (8000000ULL * RESTUNTS_UNIT_WORK_TIME_MULTIPLIER)
 #define UNIT_PILOT_STABLE_TICKS 4U
 #define UNIT_PILOT_TRIAL_SECONDS 120U
+#define UNIT_PILOT_STOP_SECONDS 1U
 #define UNIT_PILOT_LAP_SECONDS 1800U
 #define UNIT_PILOT_PARK_HEIGHT (-30000L)
 #define UNIT_PILOT_PARK_OFFSET (-4L * TRACK_TILE_SIZE)
@@ -194,8 +195,24 @@ static legacy_u32 unit_pilot_group_end(legacy_u32 last)
 		if (gap > UNIT_NATIVE_RAMP_APPROACH_TILES * TRACK_TILE_SIZE) {
 			break;
 		}
-		if (b->stunt == UNIT_STUNT_NONE || gap > unit_pilot_approach_distance(b->stunt)) {
+		/* Do not leave an ordered stunt as the required landing road.
+		 * Adjacent gates with no free road need a single native trial. */
+		legacy_int adjacent = route->classic_track && !owoot_enabled && next == last + 1U &&
+							  a->clearance_only && b->stunt == UNIT_STUNT_PROTECTED &&
+							  b->speed_floor > 0;
+		if (b->stunt == UNIT_STUNT_NONE ||
+			(!adjacent && gap > unit_pilot_approach_distance(b->stunt))) {
 			continue;
+		}
+		/* Use intervening road as a checked landing after a rotation,
+		 * a pipe or a weave with both speed targets assigned. A ramp
+		 * still needs its whole run-up. Keep adjacent guides together. */
+		const struct UNIT_ROUTE_POINT *exit = &route->points[last];
+		if (route->classic_track && !owoot_enabled && next > last + 1U &&
+			exit->stunt == UNIT_STUNT_PROTECTED && b->stunt != UNIT_STUNT_RAMP &&
+			(!exit->clearance_only &&
+			 (!unit_route_weaving(exit) || last != unit_pilot_state->first_last))) {
+			break;
 		}
 		while (next + 1U < route->count && route->points[next + 1U].route_index == b->route_index) {
 			if (b->clearance_only) {
@@ -244,7 +261,28 @@ static void unit_pilot_find_stunt(void)
 	unit_pilot_state->exit_speed = 0.0;
 	unit_pilot_state->secondary_piece = ROUTE_INDEX_NONE;
 	unit_pilot_state->secondary_first = route->count;
-	for (legacy_u32 next = last + 1U; next <= unit_pilot_state->last; next++) {
+	/* When the second maneuver is a ramp into a rotation, let normal
+	 * ramp guidance plan takeoff and vary the speed needed on landing. */
+	legacy_u32 secondary = last + 1U;
+	while (secondary <= unit_pilot_state->last &&
+		   route->points[secondary].stunt == UNIT_STUNT_NONE) {
+		secondary++;
+	}
+	if (route->classic_track && !owoot_enabled &&
+		(unit_route_weaving(&route->points[first]) || route->points[first].clearance_only) &&
+		secondary < unit_pilot_state->last && route->points[secondary].stunt == UNIT_STUNT_RAMP) {
+		legacy_u32 receiver = secondary + 1U;
+		while (receiver <= unit_pilot_state->last &&
+			   route->points[receiver].route_index == route->points[secondary].route_index) {
+			receiver++;
+		}
+		if (receiver <= unit_pilot_state->last &&
+			route->points[receiver].stunt == UNIT_STUNT_PROTECTED &&
+			route->points[receiver].speed_floor > 0.0) {
+			secondary = receiver;
+		}
+	}
+	for (legacy_u32 next = secondary; next <= unit_pilot_state->last; next++) {
 		if (route->points[next].stunt == UNIT_STUNT_PROTECTED ||
 			route->points[next].stunt == UNIT_STUNT_RAMP) {
 			unit_pilot_state->secondary_piece = route->points[next].route_index;
@@ -296,32 +334,57 @@ void unit_pilot_exhaust(legacy_s16 failure)
 	unit_pilot_state->recheck_status = -1;
 }
 
-/* Guide cursors advance before a ramp lip. Prove passage onto the receiving
- * road with actual position and the independent native footprint observer. */
-static legacy_int unit_pilot_reached_receiver(legacy_u32 cursor)
+static legacy_int unit_pilot_ordered(const struct UNIT_ROUTE_POINT *point)
+{
+	return point->stunt != UNIT_STUNT_NONE && !point->clearance_only;
+}
+
+/* A guide can advance to the next maneuver while the car is still on the
+ * receiving road. Count physical support separately from passing its exit. */
+static legacy_int unit_pilot_receiver_support(legacy_u32 cursor, legacy_int *passed)
 {
 	const struct UNIT_ROUTE *route = unit_pilot_state->route;
-	if (unit_pilot_state->last + 1U >= route->count || cursor < unit_pilot_state->receiver_last) {
+	legacy_u32 end = unit_pilot_state->receiver_last;
+	if (end >= route->count || cursor <= unit_pilot_state->last || cursor >= route->count) {
 		return 0;
 	}
-	const struct UNIT_ROUTE_POINT *receiver = &route->points[unit_pilot_state->receiver_last];
-	const struct UNIT_ROUTE_POINT *lip = &route->points[unit_pilot_state->receiver_last - 1U];
+	const struct UNIT_ROUTE_POINT *receiver = &route->points[end];
+	/* A lower road can have both valid tire contacts and the same horizontal
+	 * footprint as the deck above it. Require the intended landing level. */
+	if (receiver->minimum_support_height > 0 &&
+		state.opponentstate.car_position.ly / UNIT_POSITION_SCALE <
+			receiver->minimum_support_height) {
+		return 0;
+	}
+	const struct UNIT_ROUTE_POINT *lip = &route->points[end - 1U];
 	legacy_f64 dx = receiver->x - lip->x, dz = receiver->z - lip->z;
 	legacy_f64 x = state.opponentstate.car_position.lx / UNIT_POSITION_SCALE;
 	legacy_f64 z = state.opponentstate.car_position.lz / UNIT_POSITION_SCALE;
-	if ((x - receiver->x) * dx + (z - receiver->z) * dz < 0.0) {
+	*passed = cursor >= end && (x - receiver->x) * dx + (z - receiver->z) * dz >= 0.0;
+	const struct EXTENDED_UNIT_PENALTY *observed = &extended_replay_clocks.unit_penalty;
+	if (observed->initialized && extended_unit_penalty_recovery_required()) {
 		return 0;
 	}
-	const struct EXTENDED_UNIT_PENALTY *observed = &extended_replay_clocks.unit_penalty;
+	/* A short exit can have fewer than four ticks between the last guide
+	 * and the next launch. Require the exact receiving footprint and stop
+	 * counting at the next entry plane, even if the observer still lags. */
+	if (end + 1U < route->count && cursor <= end + 1U &&
+		(unit_pilot_ordered(&route->points[end + 1U]) ||
+		 (route->classic_track && !owoot_enabled && receiver->fallback_speed_limit > 0.0)) &&
+		!unit_pilot_ordered(receiver) && observed->initialized &&
+		observed->route.previous_route == receiver->route_index) {
+		const struct UNIT_ROUTE_POINT *next = &route->points[end + 1U];
+		return (x - next->x) * (next->x - receiver->x) + (z - next->z) * (next->z - receiver->z) <
+			   0.0;
+	}
+	if (!*passed || unit_pilot_ordered(&route->points[cursor])) {
+		return 0;
+	}
 	if (!observed->initialized) {
 		return 1;
 	}
-	if (extended_unit_penalty_recovery_required()) {
-		return 0;
-	}
-	for (legacy_u32 point = unit_pilot_state->last + 1U; point <= cursor && point < route->count;
-		 point++) {
-		if (route->points[point].stunt != UNIT_STUNT_NONE && !route->points[point].clearance_only) {
+	for (legacy_u32 point = unit_pilot_state->last + 1U; point <= cursor; point++) {
+		if (unit_pilot_ordered(&route->points[point])) {
 			return 0;
 		}
 		if (route->points[point].route_index == observed->route.previous_route) {
@@ -410,7 +473,8 @@ static void unit_pilot_wait_tick(void)
 
 static void unit_pilot_learned_replay_tick(void)
 {
-	if (unit_pilot_state->step_count >= unit_pilot_state->learned_replay_count) {
+	if (unit_pilot_state->step_count >= unit_pilot_state->learned_replay_count &&
+		unit_pilot_state->step_count >= unit_pilot_state->corner_prefix) {
 		unit_pilot_exhaust(UNIT_PILOT_FAILURE_TIMEOUT);
 		return;
 	}
@@ -444,8 +508,17 @@ static void unit_pilot_learned_replay_tick(void)
 
 static void unit_pilot_tick(void)
 {
-	if (unit_pilot_state->learned_replay_count) {
+	if (unit_pilot_state->learned_replay_count || unit_pilot_state->corner_prefix) {
 		unit_pilot_learned_replay_tick();
+		/* The prefix comes from a clean incumbent. Rebuild the physical
+		 * route position from its commands before steering the new suffix. */
+		if (unit_pilot_state->corner_prefix && unit_pilot_state->stats.active &&
+			unit_pilot_state->step_count == unit_pilot_state->corner_prefix) {
+			legacy_u32 cursor = unit_route_cursor(unit_pilot_state->route, &state.opponentstate);
+			unit_pilot_state->corner_prefix = 0;
+			unit_pilot_state->next_search = cursor;
+			unit_pilot_bank_reset(cursor);
+		}
 		return;
 	}
 	if (unit_pilot_state->wait_remaining) {
@@ -603,16 +676,29 @@ static void unit_pilot_tick(void)
 		}
 	}
 	cursor = unit_route_cursor(unit_pilot_state->route, &state.opponentstate);
-	if (unit_pilot_state->trial && cursor > unit_pilot_state->last &&
-		cursor < unit_pilot_state->route->count &&
-		(unit_pilot_state->route->points[cursor].stunt == UNIT_STUNT_NONE ||
-		 unit_pilot_state->route->points[cursor].clearance_only) &&
-		unit_pilot_grounded() && unit_pilot_reached_receiver(cursor)) {
-		if (++unit_pilot_state->stable_ticks >= UNIT_PILOT_STABLE_TICKS) {
+	legacy_int passed = 0;
+	if (unit_pilot_state->trial && unit_pilot_receiver_support(cursor, &passed) &&
+		unit_pilot_grounded()) {
+		if (++unit_pilot_state->stable_ticks >= UNIT_PILOT_STABLE_TICKS && passed) {
 			unit_pilot_accept_trial();
 		}
 	} else {
 		unit_pilot_state->stable_ticks = 0;
+	}
+	/* A driving trial has no traffic to wait for. Allow suspension drift
+	 * within one world unit and keep the handoff wait separate above. */
+	if (unit_pilot_state->trial && unit_pilot_state->route->classic_track && !owoot_enabled &&
+		state.opponentstate.car_actual_speed == CAR_SPEED_STOPPED &&
+		hypot((legacy_f64)record->car.car_position.lx - state.opponentstate.car_position.lx,
+			  (legacy_f64)record->car.car_position.lz - state.opponentstate.car_position.lz) <
+			UNIT_POSITION_SCALE) {
+		if (++unit_pilot_state->stopped_ticks >=
+			UNIT_PILOT_STOP_SECONDS * (legacy_u16)framespersec) {
+			unit_pilot_fail_trial(UNIT_PILOT_FAILURE_TIMEOUT);
+			return;
+		}
+	} else {
+		unit_pilot_state->stopped_ticks = 0;
 	}
 	legacy_u32 trial_ticks = UNIT_PILOT_TRIAL_SECONDS * (legacy_u16)framespersec;
 	legacy_u32 lap_ticks = UNIT_PILOT_LAP_SECONDS * (legacy_u16)framespersec;
@@ -753,7 +839,7 @@ static legacy_int unit_pilot_recheck_start(struct UNIT_PLANNER *source, legacy_u
 	unit_pilot_state->stats.active = 1;
 	unit_pilot_state->stats.exhausted = 0;
 	unit_pilot_state->stats.completed_lap = 0;
-	unit_pilot_state->learned_replay_count = 0;
+	unit_pilot_state->learned_replay_count = unit_pilot_state->corner_prefix = 0;
 	unit_pilot_state->trial = 0;
 	unit_pilot_state->next_search = first;
 	unit_pilot_find_stunt();

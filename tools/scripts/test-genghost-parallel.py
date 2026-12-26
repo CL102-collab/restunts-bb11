@@ -18,6 +18,8 @@ from regression_timeouts import scaled_timeout
 
 GAMESTATE_SIZE = 1120
 RESTRICTED = ("--owoot", "--pg:off", "--lc:off", "--lcb:off")
+PACE_BUDGET = 1201
+PACE_EXPLORATION_INTERVAL = 8
 
 
 def deterministic(value):
@@ -182,10 +184,11 @@ def main():
             return (temporary / output).read_bytes(), report
 
         default, default_report = generate("default.RPL")
-        explicit, explicit_report = generate("one core.RPL", cores=1)
-        assert default == explicit, "Explicit one-core search changed legacy replay inputs"
+        explicit, explicit_report = generate("one core.RPL", cores=1, flags=("--strategy", "route"))
+        assert default == explicit, "Explicit Route search changed default replay inputs"
         assert deterministic(default_report) == deterministic(explicit_report)
         assert default_report["cores_used"] == 1
+        assert default_report["strategy"] == "route" and default_report["pace_evaluations"] > 0
         print("Default and --cores 1 preserve identical replays and deterministic metrics", flush=True)
 
         first, first_report = generate("two first.RPL", cores=2)
@@ -206,6 +209,38 @@ def main():
             singles.append(recording)
         assert first == singles[first_report["winner_worker"]]
         print("Two workers split an odd total budget, reproduce their islands, and publish the best", flush=True)
+
+        pace_flags = ("--strategy", "pace")
+        # Run both islands beyond the first sweep. Verified gains on this track
+        # should earn additional section trials without taking the entire budget.
+        pace, report = generate("pace.RPL", cores=2, evaluations=PACE_BUDGET, flags=pace_flags)
+        assert report["strategy"] == "pace" and not report["seed_replay_finished"]
+        assert PACE_BUDGET // PACE_EXPLORATION_INTERVAL < report["pace_evaluations"] <= PACE_BUDGET // 2
+        assert report["pace_evaluations"] <= report["policy_evaluations"]
+        assert 0 < report["pace_improvements"] <= report["pace_evaluations"]
+        singles = [generate(f"pace{worker['index']}.RPL", cores=1,
+                            evaluations=worker["budget_evaluations"], seed=worker["seed"])
+                   for worker in report["worker_results"]]
+        for field in ("pace_evaluations", "pace_improvements"):
+            assert sum(single[field] for _, single in singles) == report[field]
+        for worker, (_, single) in zip(report["worker_results"], singles):
+            ordinary_count = single["evaluations"] - single["pace_evaluations"]
+            _, ordinary = generate(f"ordinary{worker['index']}.RPL", cores=1,
+                                   evaluations=ordinary_count, seed=worker["seed"],
+                                   flags=("--strategy", "legacy"))
+            assert ordinary["strategy"] == "legacy"
+            assert ordinary["pace_evaluations"] == ordinary["pace_improvements"] == 0
+            assert single["total_frames"] <= ordinary["total_frames"]
+        assert pace == singles[report["winner_worker"]][0]
+        print("The pace alias reproduces default Route search on both workers", flush=True)
+
+        _, legacy = generate("legacy.RPL", cores=2, flags=("--strategy", "legacy"))
+        assert legacy["strategy"] == "legacy" and legacy["cores_used"] == 2
+        _, strict = generate("strict pace.RPL", flags=RESTRICTED)
+        _, manual = generate("seed pace.RPL", source="human seed.RPL", evaluations=33)
+        assert manual["seed_replay_finished"]
+        for skipped in (legacy, strict, manual):
+            assert skipped["pace_evaluations"] == skipped["pace_improvements"] == 0
 
         _, auto = generate("automatic cores.RPL", evaluations=2, cores=0)
         available_cpus = (len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity")

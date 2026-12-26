@@ -17,6 +17,7 @@ struct UNIT_LAUNCH_POLICY {
 	const struct UNIT_EXIT_PROFILE *exit;
 	const legacy_f64 *barrel_offset;
 	struct UNIT_RAMP_APPROACH ramps[UNIT_RAMP_APPROACH_OVERRIDES];
+	legacy_u8 gap_line;
 };
 
 legacy_int unit_launch_guidance_policy(const struct UNIT_ROUTE *route, legacy_u32 cursor,

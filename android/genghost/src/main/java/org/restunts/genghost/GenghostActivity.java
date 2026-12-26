@@ -69,7 +69,6 @@ public final class GenghostActivity extends Activity {
         GenerationRequest.MODE_FINE_TUNE, GenerationRequest.MODE_GEARS_ONLY};
     private static final String[] MODE_LABELS = {"Generate replay", "Fine-tune replay",
         "Fine-tune gears only"};
-    private static final String[] STRATEGIES = {"legacy", "state"};
     private static final String[] STRATEGY_LABELS = {"Route search", "State search (preview)"};
     private static final ExecutorService FILE_WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN_THREAD = new Handler(Looper.getMainLooper());
@@ -182,8 +181,10 @@ public final class GenghostActivity extends Activity {
             + "and battery.", HINT_TEXT_SP);
         label(page, "Search method");
         strategy = spinner(page, Arrays.asList(STRATEGY_LABELS));
-        strategy.setSelection(Math.max(0, Arrays.asList(STRATEGIES).indexOf(
-            preferences.getString("strategy", GenerationRequest.DEFAULT_STRATEGY))));
+        strategy.setSelection(GenerationRequest.strategySelection(
+            preferences.getString("strategy", GenerationRequest.DEFAULT_STRATEGY)));
+        text(page, "Both methods try faster corners on new tracks with OWOOT off.",
+            HINT_TEXT_SP);
 
         label(page, "Driving rules");
         LinearLayout drivingRules = new LinearLayout(this);
@@ -395,7 +396,8 @@ public final class GenghostActivity extends Activity {
         SharedPreferences.Editor changes = preferences.edit()
             .putString("minutes", minutes.getText().toString())
             .putString("cores", cores.getText().toString())
-            .putString("strategy", STRATEGIES[strategy.getSelectedItemPosition()])
+            .putString("strategy", GenerationRequest.SELECTABLE_STRATEGIES.get(
+                strategy.getSelectedItemPosition()))
             .putString("mode", MODES[mode.getSelectedItemPosition()])
             .remove("fine_tune")
             .remove("transmission")
@@ -467,7 +469,7 @@ public final class GenghostActivity extends Activity {
                 elapsed % GenerationRequest.SECONDS_PER_MINUTE);
             message += "\nCPU cores: " + (generation.cores == 0
                 ? "all available" : Integer.toString(generation.cores));
-            message += "\n" + STRATEGY_LABELS["state".equals(generation.strategy) ? 1 : 0];
+            message += "\n" + STRATEGY_LABELS[GenerationRequest.strategySelection(generation.strategy)];
             if (generation.fineTune) {
                 message += generation.fineTuneGearsOnly
                     ? "\nFine-tune gears only" : "\nFine-tune replay";
@@ -654,7 +656,7 @@ public final class GenghostActivity extends Activity {
             GeneratorService.start(this, new GenerationRequest(selected(track),
                 fineTuningSelected() ? "" : selected(car),
                 budget * GenerationRequest.SECONDS_PER_MINUTE, searchCores,
-                STRATEGIES[strategy.getSelectedItemPosition()],
+                GenerationRequest.SELECTABLE_STRATEGIES.get(strategy.getSelectedItemPosition()),
                 MODES[mode.getSelectedItemPosition()], flags.toArray(new String[0])));
             refreshState();
         } catch (RuntimeException error) {

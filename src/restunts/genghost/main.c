@@ -32,7 +32,7 @@
 #define GENGHOST_DEFAULT_CHICANE_FAST_GRASS 1
 
 struct output_context {
-	const legacy_char *path, *track_name, *car;
+	const legacy_char *path, *track_name, *car, *strategy_name;
 	const struct GENGHOST_OPTIONS *options;
 	legacy_int transmission;
 	legacy_u16 frame_rate;
@@ -52,7 +52,8 @@ static const legacy_char help[] =
 	"  --seconds N            Search budget; default 1800 seconds, 0 until stopped.\n"
 	"  --evaluations N        Deterministic candidate budget (disables default timer).\n"
 	"  --seed N               Search random seed; default 1.\n"
-	"  --strategy MODE        legacy (default) or state (cooperative state planner).\n"
+	"  --strategy MODE        route (default, includes corner pace), state or legacy.\n"
+	"                         pace is accepted as an alias for route.\n"
 	"  --cores N              Parallel search workers (1 default, 0 available cores).\n"
 	"  --stop-file FILE       Stop gracefully when FILE is a nonempty regular file.\n"
 	"  --pg:on|off            Original power gear bug (default on).\n"
@@ -84,11 +85,6 @@ static const legacy_char help[] =
 	"CSRPL recordings supply driving rules unless explicitly overridden.\n"
 	"CSTRK ghosts embed the complete track and rule flags in CSRPL.\n"
 	"A bounded heuristic search cannot guarantee a finish or global optimum.\n";
-
-static const legacy_char *strategy_name(const struct GENGHOST_OPTIONS *options)
-{
-	return options->strategy == GENGHOST_STRATEGY_STATE ? "state" : "legacy";
-}
 
 struct cooperative_context {
 	struct GENGHOST_COOPERATIVE_POOL *pool;
@@ -270,7 +266,7 @@ static legacy_int write_report(const legacy_char *path, const struct GENGHOST_SE
 	fputs(",\n  \"car\": ", file);
 	json_string(file, context->car);
 	fputs(",\n  \"strategy\": ", file);
-	json_string(file, strategy_name(context->options));
+	json_string(file, context->strategy_name);
 	fprintf(file, ",\n  \"fine_tune\": %s", context->options->fine_tune ? "true" : "false");
 	fprintf(file, ",\n  \"fine_tune_gears_only\": %s",
 			context->options->fine_tune_gears_only ? "true" : "false");
@@ -350,6 +346,10 @@ static legacy_int write_report(const legacy_char *path, const struct GENGHOST_SE
 			",\n  \"tactic_evaluations\": %" LEGACY_PRIu64
 			",\n  \"tactic_improvements\": %" LEGACY_PRIu64,
 			(legacy_u64)result->tactic_evaluations, (legacy_u64)result->tactic_improvements);
+	fprintf(file,
+			",\n  \"pace_evaluations\": %" LEGACY_PRIu64
+			",\n  \"pace_improvements\": %" LEGACY_PRIu64,
+			(legacy_u64)result->pace_evaluations, (legacy_u64)result->pace_improvements);
 	fprintf(file,
 			",\n  \"dualway_pairs\": %" LEGACY_PRIu64
 			",\n  \"dualway_evaluations\": %" LEGACY_PRIu64 ",\n  "
@@ -459,6 +459,8 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 		(const legacy_s8 *)(asset_directory != NULL ? asset_directory : SDL_GetBasePath()));
 	struct GENGHOST_OPTIONS options = {GENGHOST_DEFAULT_SECONDS,		   0, 1U, 1, 1, 1, 1, 0, 0,
 									   GENGHOST_DEFAULT_CHICANE_FAST_GRASS};
+	options.strategy = GENGHOST_STRATEGY_ROUTE;
+	const legacy_char *strategy_name = "route";
 	const legacy_char *source = NULL, *car_argument = NULL, *data_argument = ".",
 					  *output_argument = NULL;
 	const legacy_char *stop_argument = NULL;
@@ -576,12 +578,16 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 			} else if (!strcmp(argument, "--strategy")) {
 				if (!strcmp(argv[i], "legacy")) {
 					options.strategy = GENGHOST_STRATEGY_LEGACY;
+				} else if (!strcmp(argv[i], "route") || !strcmp(argv[i], "pace")) {
+					options.strategy = GENGHOST_STRATEGY_ROUTE;
 				} else if (!strcmp(argv[i], "state")) {
 					options.strategy = GENGHOST_STRATEGY_STATE;
 				} else {
-					fputs("Strategy must be legacy or state\n", stderr);
+					fputs("Strategy must be route, state or legacy (pace aliases route)\n", stderr);
 					goto done;
 				}
+				/* Keep the spelling used by scripts that check their JSON reports. */
+				strategy_name = argv[i];
 			} else {
 				legacy_u64 value;
 				legacy_u64 maximum = !strcmp(argument, "--seed")	? UINT32_MAX
@@ -675,7 +681,7 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 		worker_control.parent_pid) {
 		if (cores != 1U || verify ||
 			(cooperative_request && options.strategy != GENGHOST_STRATEGY_STATE) ||
-			(!cooperative_request && options.strategy != GENGHOST_STRATEGY_LEGACY) ||
+			(!cooperative_request && options.strategy == GENGHOST_STRATEGY_STATE) ||
 			genghost_worker_attach(&worker_control)) {
 			fputs("Invalid or orphaned internal search worker\n", stderr);
 			goto done;
@@ -838,8 +844,9 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 		goto done;
 	}
 	struct GENGHOST_SEARCH_RESULT result = {0};
-	struct output_context context = {output,	   track_name,		car,  &options,
-									 transmission, simulation_rate, NULL, baseline.total_frames};
+	struct output_context context = {output,		  track_name, car,
+									 strategy_name,	  &options,	  transmission,
+									 simulation_rate, NULL,		  baseline.total_frames};
 	struct GENGHOST_PARALLEL_REPORT parallel = {0};
 	fprintf(stderr, "genghost %s / %s, %s, --pg:%s --lc:%s --lcb:%s --dws:%s --cfg:%s%s%s\n",
 			track_name, car, transmission ? "automatic" : "manual",
@@ -847,7 +854,7 @@ legacy_int main(legacy_int argc, legacy_char **argv)
 			options.left_bias ? "on" : "off", options.dual_way_switching ? "on" : "off",
 			options.chicane_fast_grass ? "on" : "off", options.amiga_grass ? " --amigagrass" : "",
 			options.owoot ? " --owoot" : "");
-	fprintf(stderr, "search strategy: %s\n", strategy_name(&options));
+	fprintf(stderr, "search strategy: %s\n", strategy_name);
 	legacy_int search_status;
 	if (options.strategy == GENGHOST_STRATEGY_STATE && cores != 1U) {
 		struct GENGHOST_STATE_EXECUTOR *executor = genghost_state_executor_create(&options);

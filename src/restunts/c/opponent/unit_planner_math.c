@@ -1,5 +1,6 @@
 #include "unit_planner_internal.h"
 #include "unit_shortcut.h"
+#include "../corner_pace.h"
 
 #include <math.h>
 #include <string.h>
@@ -74,6 +75,7 @@ void unit_planner_profile(legacy_u32 *seed, struct UNIT_PROFILE *profile)
 	 * is evaluated only by live rollouts, so it must not randomize an unscored
 	 * actuator horizon and inadvertently change a validated approach. */
 	profile->lookahead = UNIT_PROFILE_LOOKAHEAD;
+	profile->corner_pace = CORNER_PACE_NORMAL;
 	profile->clearance_passing = 0;
 	profile->overtake_offset = 0.0;
 }
@@ -228,8 +230,14 @@ static legacy_f64 route_limit(const struct UNIT_ROUTE_POINT *points, legacy_u32 
 																 UNIT_NATIVE_FRONT_STEERING_SCALE));
 				curvature = tan(demand) / wheelbase;
 			}
-			result = fmin(
-				result, sqrt(grip * UNIT_GRIP_RESERVE / (curvature * UNIT_PLANNER_WORLD_PER_MPH)));
+			legacy_f64 bend_speed =
+				sqrt(grip * UNIT_GRIP_RESERVE / (curvature * UNIT_PLANNER_WORLD_PER_MPH));
+			if (profile->corner_pace && unit_corner_pace_allowed(&points[index]) &&
+				unit_corner_pace_allowed(&points[before]) &&
+				unit_corner_pace_allowed(&points[after])) {
+				bend_speed *= corner_pace_scale(profile->corner_pace);
+			}
+			result = fmin(result, bend_speed);
 		}
 	}
 	if (before < index && after > index && !ordered_stunt(&points[before]) &&
@@ -256,6 +264,56 @@ static legacy_f64 route_limit(const struct UNIT_ROUTE_POINT *points, legacy_u32 
 	}
 	return fmin(limits->max_speed,
 				fmax(fmax(UNIT_PLANNER_MIN_SPEED, points[index].speed_floor), result));
+}
+
+/* An ordered loop needs its sustaining speed through the rotation. Once
+ * back on the level exit, use the same braking envelope as an ordinary
+ * road for a bend on the receiving piece. Keep the 3-D steering guide. */
+static legacy_f64 protected_exit_limit(const struct UNIT_ROUTE_POINT *points, legacy_u32 count,
+									   const struct UNIT_CAR_LIMITS *limits,
+									   const struct UNIT_REQUEST *request)
+{
+	legacy_u32 cursor = request->cursor;
+	const struct UNIT_ROUTE_POINT *current = &points[cursor];
+	if (!cursor || current->stunt != UNIT_STUNT_PROTECTED || current->speed_floor <= 0.0 ||
+		current->height_unspecified || request->unit.airborne ||
+		points[cursor - 1U].route_index != current->route_index ||
+		points[cursor - 1U].height_unspecified || points[cursor - 1U].y != current->y) {
+		return 0.0;
+	}
+	/* The cursor can advance within a guide's reach radius. Wait until
+	 * the car physically crosses the start of the level exit. */
+	const struct UNIT_ROUTE_POINT *start = &points[cursor - 1U];
+	if ((cursor < 2U || points[cursor - 2U].route_index != current->route_index ||
+		 points[cursor - 2U].height_unspecified || points[cursor - 2U].y != current->y) &&
+		(request->unit.x - start->x) * (current->x - start->x) +
+				(request->unit.z - start->z) * (current->z - start->z) <
+			0.0) {
+		return 0.0;
+	}
+	legacy_f64 speed = limits->max_speed;
+	legacy_f64 span = distance(current->x - request->unit.x, current->z - request->unit.z);
+	const struct UNIT_PROFILE centered = {0};
+	for (legacy_u32 i = cursor + 1U; i < count && i - cursor <= UNIT_CURVATURE_WINDOW_SAMPLES;
+		 i++) {
+		const struct UNIT_ROUTE_POINT *point = &points[i];
+		const struct UNIT_ROUTE_POINT *previous = &points[i - 1U];
+		span += distance(point->x - previous->x, point->z - previous->z);
+		if (point->route_index == current->route_index) {
+			if (point->height_unspecified || point->y != current->y) {
+				break;
+			}
+			continue;
+		}
+		if (point->stunt != UNIT_STUNT_NONE || (previous->route_index != current->route_index &&
+												previous->route_index != point->route_index)) {
+			break;
+		}
+		legacy_f64 bend = route_limit(points, count, i, limits, 1U, &centered, 1U);
+		speed = fmin(speed, sqrt(bend * bend + 2.0 * limits->braking * UNIT_BRAKING_RESERVE * span /
+												   UNIT_PLANNER_WORLD_PER_MPH));
+	}
+	return speed < limits->max_speed ? speed : 0.0;
 }
 
 static legacy_f64 route_distance(const struct UNIT_ROUTE_POINT *points, legacy_u32 count,
@@ -533,7 +591,8 @@ legacy_int unit_planner_rollout(const struct UNIT_ROUTE_POINT *points, legacy_u3
 		result->plan.target_y = current->y;
 		result->plan.target_z = current->z;
 		if (current->stunt == UNIT_STUNT_PROTECTED || current->stunt == UNIT_STUNT_RAMP) {
-			unit_planner_protected_target(points, count, request, &result->plan);
+			unit_planner_protected_target(points, count, request, request->native_preview && !owoot,
+										  &result->plan);
 		}
 		result->plan.target_speed =
 			fmin(limits->max_speed,
@@ -543,6 +602,13 @@ legacy_int unit_planner_rollout(const struct UNIT_ROUTE_POINT *points, legacy_u3
 			result->plan.target_speed =
 				fmax(current->speed_floor,
 					 fmin(result->plan.target_speed, current->fallback_speed_limit));
+		}
+		if (request->native_preview && !owoot) {
+			result->plan.exit_speed_limit = protected_exit_limit(points, count, limits, request);
+			if (result->plan.exit_speed_limit > 0.0) {
+				result->plan.target_speed =
+					fmin(result->plan.target_speed, result->plan.exit_speed_limit);
+			}
 		}
 		result->plan.route_cursor = request->cursor;
 		result->plan.generation = request->generation;
@@ -564,8 +630,19 @@ legacy_int unit_planner_rollout(const struct UNIT_ROUTE_POINT *points, legacy_u3
 		selected.apex *= 0.5;
 		speed_scale = variant == 0U ? 1.0 : variant == 1U ? 0.8 : variant == 2U ? 0.5 : 0.0;
 	}
+	/* A stationary rollout can win forever on the outside of a corner.
+	 * Once slow enough to turn, simulate forward motion on that same
+	 * line. Settled rechecks still have their own explicit brake command. */
+	if (!owoot && speed_scale == 0.0 && request->unit.speed <= UNIT_RECOVERY_CRAWL_SPEED) {
+		crawl = 1U;
+		speed_scale = 1.0;
+	}
 	struct UNIT_LOCAL_POINT local[UNIT_PLANNER_LOCAL_POINTS];
 	legacy_u8 alignment = route_alignment(current, original_policy);
+	if (!request->native_preview || owoot || request->unit.recovering || crawl ||
+		!unit_corner_pace_allowed(current)) {
+		selected.corner_pace = CORNER_PACE_NORMAL;
+	}
 	if (request->unit.recovering ||
 		(alignment & (UNIT_ALIGN_MANEUVER | UNIT_ALIGN_FALLBACK | UNIT_ALIGN_CLEARANCE))) {
 		selected.lane = 0.0;
@@ -624,6 +701,7 @@ legacy_int unit_planner_rollout(const struct UNIT_ROUTE_POINT *points, legacy_u3
 		}
 		if (!step) {
 			result->plan = target;
+			result->plan.corner_pace = selected.corner_pace;
 			result->plan.generation = request->generation;
 			result->plan.valid = 1U;
 		}

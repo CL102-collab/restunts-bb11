@@ -111,6 +111,38 @@ public final class GenerationRequestTest {
             rejected(() -> request(track.getName(), "COUN", mode).validate(game));
         }
 
+        assert GenerationRequest.DEFAULT_STRATEGY.equals("route");
+        assert GenerationRequest.SELECTABLE_STRATEGIES.size() == 2;
+        for (String saved : new String[] {null, "route", "legacy", "pace", "state"}) {
+            String selected = GenerationRequest.SELECTABLE_STRATEGIES.get(
+                GenerationRequest.strategySelection(saved));
+            String expected = "state".equals(saved) ? "state" : "route";
+            assert selected.equals(expected);
+            for (String mode : new String[] {GenerationRequest.MODE_GENERATE,
+                    GenerationRequest.MODE_FINE_TUNE, GenerationRequest.MODE_GEARS_ONLY}) {
+                File input = mode.equals(GenerationRequest.MODE_GENERATE) ? track : source;
+                GenerationRequest value = new GenerationRequest(input.getName(), "PMIN", 60, 2,
+                    selected, mode, new String[] {"--owoot"});
+                assert value.validate(game).equals(input);
+                List<String> command = value.arguments(executable, game, input, output);
+                assert command.get(command.indexOf("--strategy") + 1).equals(expected);
+                assert command.contains("--owoot");
+            }
+        }
+
+        // Already queued requests retain the exact strategy passed by the older app.
+        for (String saved : new String[] {"legacy", "pace"}) {
+            Intent transport = new Intent();
+            new GenerationRequest(track.getName(), "PMIN", 60, 2, saved,
+                GenerationRequest.MODE_GENERATE, new String[0]).putInto(transport);
+            GenerationRequest queued = GenerationRequest.from(transport);
+            assert queued.validate(game).equals(track);
+            List<String> command = queued.arguments(executable, game, track, output);
+            assert command.get(command.indexOf("--strategy") + 1).equals(saved);
+        }
+        rejected(() -> new GenerationRequest(track.getName(), "PMIN", 60, 2, "future",
+            GenerationRequest.MODE_GENERATE, new String[0]).validate(game));
+
         for (String flag : new String[] {"--cfg:on", "--cfg:off"}) {
             GenerationRequest chicane = new GenerationRequest(track.getName(), "COUN", 60, 2,
                 "state", GenerationRequest.MODE_GENERATE, new String[] {flag, "--amigagrass", "--owoot"});

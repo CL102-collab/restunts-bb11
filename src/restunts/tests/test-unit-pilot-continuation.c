@@ -1,5 +1,6 @@
 #include "test-unit-pilot-fixture.h"
 #include "../c/opponent/unit_pilot_internal.h"
+#include "../c/game_input.h"
 
 static struct UNIT_PLANNER source;
 
@@ -9,8 +10,12 @@ static struct UNIT_PLANNER source;
 #define TEST_GROUP_NEXT_FIRST 80U
 #define TEST_GROUP_PIECE_SAMPLES 2U
 #define TEST_RECEIVER_CLEARANCE_FIRST 48U
+#define TEST_SWEEP_APPROACH_MPH 60.0
+#define TEST_SWEEP_FALLBACK_MPH 40.0
+#define TEST_SWEEP_SECONDARY_FAILURE 50U
 #define TEST_RECEIVER_PENDING_TICKS 55U
 #define TEST_RECEIVER_OWNER 3
+#define TEST_RECEIVER_DECK_HEIGHT 450
 #define TEST_RECEIVER_STABLE_TICKS 4U
 #define TEST_BANK_ENTRY 40U
 #define TEST_BANK_SAMPLES 2U
@@ -286,6 +291,68 @@ static void test_clearance_receiving_road(void)
 		assert(unit_pilot_state->stats.accepted == clearance);
 	}
 	unit_pilot_stop();
+}
+
+enum TEST_RECEIVER_CASE {
+	TEST_RECEIVER_SUPPORTED,
+	TEST_RECEIVER_CLASSIC_GRADE,
+	TEST_RECEIVER_WRONG_OWNER,
+	TEST_RECEIVER_BELOW_DECK,
+	TEST_RECEIVER_MISSING_OWNER,
+	TEST_RECEIVER_INTERRUPTED,
+	TEST_RECEIVER_PAST_ENTRY,
+	TEST_RECEIVER_CASE_COUNT
+};
+
+static void test_receiver_before_ordered_stunt(void)
+{
+	const legacy_u32 next = TEST_GROUP_NEXT_FIRST, end = next - 1U;
+	for (legacy_u8 mode = 0; mode < TEST_RECEIVER_CASE_COUNT; mode++) {
+		reset_fixture(1);
+		route.finish_begin = route.count - 1U;
+		/* A long receiving road separates the stunts into distinct trials.
+		 * Advance the steering cursor one tick before physically clearing the
+		 * exit, while the independent footprint still identifies that road. */
+		for (legacy_u32 point = TEST_RECEIVER_CLEARANCE_FIRST; point <= end; point++) {
+			points[point].route_index = points[TEST_RECEIVER_CLEARANCE_FIRST - 1U].route_index;
+		}
+		if (mode == TEST_RECEIVER_BELOW_DECK) {
+			points[end].minimum_support_height = TEST_RECEIVER_DECK_HEIGHT;
+		}
+		if (mode == TEST_RECEIVER_CLASSIC_GRADE) {
+			route.classic_track = 1U;
+			owoot_enabled = 0;
+			points[end].fallback_speed_limit = TEST_SWEEP_FALLBACK_MPH;
+			points[next].y = points[next].z - points[end].z;
+		} else {
+			points[next].stunt = points[next + 1U].stunt = UNIT_STUNT_PROTECTED;
+		}
+		legacy_f64 half_step = (points[next].z - points[end].z) / 2.0;
+		points[end].z += half_step;
+		if (mode != TEST_RECEIVER_PAST_ENTRY) {
+			points[next].z += half_step;
+		}
+		assert(unit_pilot_begin(&source));
+		unit_pilot_work(TEST_WORK_NATIVE_CHUNK_TICKS);
+		assert(unit_pilot_state->trial && unit_pilot_state->receiver_last == end);
+		if (mode != TEST_RECEIVER_MISSING_OWNER) {
+			observed_owner = points[end].route_index;
+		}
+		unit_pilot_work(end - TEST_WORK_NATIVE_CHUNK_TICKS - 1U);
+		if (mode == TEST_RECEIVER_INTERRUPTED) {
+			native_road_support = 0;
+		}
+		unit_pilot_work(1U);
+		assert(!unit_pilot_state->stats.accepted && unit_pilot_state->trial);
+		native_road_support = 1;
+		if (mode == TEST_RECEIVER_WRONG_OWNER) {
+			observed_owner = points[next].route_index;
+		}
+		unit_pilot_work(1U);
+		assert(unit_pilot_state->stats.accepted ==
+			   (mode == TEST_RECEIVER_SUPPORTED || mode == TEST_RECEIVER_CLASSIC_GRADE));
+		unit_pilot_stop();
+	}
 }
 
 static void set_ordinary_bank(void)
@@ -630,6 +697,181 @@ static void test_clearance_group_boundaries(void)
 	unit_pilot_stop();
 }
 
+static void test_classic_group_boundaries(void)
+{
+	const legacy_u32 end = TEST_GROUP_PRIMARY_FIRST + TEST_GROUP_PIECE_SAMPLES;
+	static const struct {
+		legacy_u8 strict, weave, next_stunt, split;
+	} cases[] = {
+		{0U, 0U, UNIT_STUNT_PROTECTED, 1U},
+		{1U, 0U, UNIT_STUNT_PROTECTED, 0U},
+		{0U, 0U, UNIT_STUNT_RAMP, 0U},
+		{0U, 1U, UNIT_STUNT_PROTECTED, 0U},
+	};
+	for (legacy_u32 n = 0; n < sizeof(cases) / sizeof(cases[0]); n++) {
+		configure_runup(TEST_GROUP_CONNECTOR_FIRST, cases[n].next_stunt);
+		route.classic_track = 1U;
+		owoot_enabled = cases[n].strict;
+		for (legacy_u32 i = TEST_GROUP_PRIMARY_FIRST; i < end; i++) {
+			points[i].stunt = UNIT_STUNT_PROTECTED;
+			if (cases[n].weave) {
+				points[i].fallback_speed_limit = TEST_SWEEP_FALLBACK_MPH;
+			} else {
+				points[i].speed_floor = TEST_SWEEP_APPROACH_MPH;
+			}
+		}
+		assert(unit_pilot_begin(&source));
+		unit_pilot_work(1U);
+		legacy_u32 last = cases[n].split ? TEST_GROUP_PRIMARY_FIRST : TEST_GROUP_CONNECTOR_FIRST;
+		assert(unit_pilot_state->last == last + TEST_GROUP_PIECE_SAMPLES - 1U);
+		unit_pilot_stop();
+	}
+}
+
+static void test_adjacent_rotation(void)
+{
+	const legacy_u32 clearance = TEST_GROUP_PRIMARY_FIRST + TEST_GROUP_PIECE_SAMPLES;
+	const legacy_u32 rotation = clearance + TEST_GROUP_PIECE_SAMPLES;
+	for (legacy_u8 strict = 0; strict <= 1U; strict++) {
+		configure_runup(rotation, UNIT_STUNT_PROTECTED);
+		route.classic_track = 1U;
+		owoot_enabled = strict;
+		/* The clearance ends exactly at the usual search horizon. The
+		 * loop starts just beyond it, leaving no ordinary landing road. */
+		legacy_f64 shift = points[clearance - 1U].z +
+						   unit_pilot_approach_distance(UNIT_STUNT_PROTECTED) -
+						   points[rotation - 1U].z;
+		for (legacy_u32 i = clearance; i < route.count; i++) {
+			points[i].z += shift;
+			if (i < rotation) {
+				points[i].stunt = UNIT_STUNT_PROTECTED;
+				points[i].clearance_only = 1U;
+			}
+		}
+		points[rotation].speed_floor = TEST_SWEEP_APPROACH_MPH;
+		assert(unit_pilot_begin(&source));
+		unit_pilot_work(1U);
+		legacy_u32 last = strict ? clearance : rotation;
+		assert(unit_pilot_state->last == last + TEST_GROUP_PIECE_SAMPLES - 1U);
+		unit_pilot_stop();
+	}
+}
+
+static void test_stopped_preview(void)
+{
+	reset_fixture(1);
+	route.classic_track = 1U;
+	owoot_enabled = 0;
+	hold_launch = 1;
+	assert(unit_pilot_begin(&source));
+	unit_pilot_work(TEST_WORK_NATIVE_CHUNK_TICKS);
+	/* A motionless preview should already be trying another entry. */
+	assert(unit_pilot_state->stats.failed_trials && !unit_pilot_state->stats.accepted);
+	hold_launch = 0;
+	unit_pilot_stop();
+}
+
+static void test_weave_jump_receiver(void)
+{
+	const legacy_u32 ramp = TEST_GROUP_PRIMARY_FIRST + TEST_GROUP_PIECE_SAMPLES;
+	const legacy_u32 receiver = ramp + TEST_GROUP_PIECE_SAMPLES;
+	static const struct {
+		legacy_u8 classic, strict, sustain, select_receiver;
+	} cases[] = {
+		{1U, 0U, 1U, 1U},
+		{1U, 1U, 1U, 0U},
+		{0U, 0U, 1U, 0U},
+		{1U, 0U, 0U, 0U},
+	};
+	for (legacy_u32 n = 0; n < sizeof(cases) / sizeof(cases[0]); n++) {
+		configure_runup(receiver, UNIT_STUNT_PROTECTED);
+		route.classic_track = cases[n].classic;
+		owoot_enabled = cases[n].strict;
+		for (legacy_u32 i = 0; i < TEST_GROUP_PIECE_SAMPLES; i++) {
+			points[TEST_GROUP_PRIMARY_FIRST + i].stunt = UNIT_STUNT_PROTECTED;
+			points[TEST_GROUP_PRIMARY_FIRST + i].fallback_speed_limit = TEST_SWEEP_FALLBACK_MPH;
+			points[ramp + i].stunt = UNIT_STUNT_RAMP;
+			points[receiver + i].speed_floor = cases[n].sustain ? TEST_SWEEP_APPROACH_MPH : 0.0;
+		}
+		assert(unit_pilot_begin(&source));
+		unit_pilot_work(1U);
+		/* The complete jump stays in one trial regardless of which speed we vary. */
+		assert(unit_pilot_state->last == receiver + TEST_GROUP_PIECE_SAMPLES - 1U);
+		assert(unit_pilot_state->secondary_first == (cases[n].select_receiver ? receiver : ramp));
+		unit_pilot_stop();
+	}
+}
+
+static void test_pipe_landing(void)
+{
+	const legacy_u32 second = TEST_GROUP_PRIMARY_FIRST + TEST_GROUP_PIECE_SAMPLES;
+	const legacy_u32 receiver = second + TEST_GROUP_PIECE_SAMPLES;
+	for (legacy_u8 strict = 0; strict <= 1U; strict++) {
+		configure_runup(TEST_GROUP_CONNECTOR_FIRST, UNIT_STUNT_PROTECTED);
+		route.classic_track = 1U;
+		owoot_enabled = strict;
+		for (legacy_u32 i = TEST_GROUP_PRIMARY_FIRST; i < receiver; i++) {
+			points[i].stunt = UNIT_STUNT_PROTECTED;
+			points[i].speed_floor = points[i].fallback_speed_limit = 0.0;
+		}
+		for (legacy_u32 i = receiver; i < TEST_GROUP_CONNECTOR_FIRST; i++) {
+			points[i].route_index = 0;
+		}
+		points[TEST_GROUP_CONNECTOR_FIRST].clearance_only = 1U;
+		assert(unit_pilot_begin(&source));
+		unit_pilot_work(1U);
+		/* Keep adjacent pipes together. Ordinary road after the pipe
+		 * lets a disconnected crest have its own launch search. */
+		assert(unit_pilot_state->secondary_first == second);
+		assert(unit_pilot_state->last ==
+			   (strict ? TEST_GROUP_CONNECTOR_FIRST + TEST_GROUP_PIECE_SAMPLES : receiver) - 1U);
+		unit_pilot_stop();
+	}
+}
+
+static void test_classic_entry_sweep(void)
+{
+	for (legacy_u8 early = 0; early <= 1U; early++) {
+		reset_fixture(1);
+		route.classic_track = 1U;
+		owoot_enabled = 0;
+		state.opponentstate.car_actual_speed =
+			(legacy_u16)(TEST_SWEEP_APPROACH_MPH * UNIT_SPEED_SCALE);
+		for (legacy_u32 i = TEST_GROUP_PRIMARY_FIRST; i < TEST_RECEIVER_CLEARANCE_FIRST; i++) {
+			points[i].stunt = UNIT_STUNT_PROTECTED;
+			points[i].fallback_speed_limit = TEST_SWEEP_FALLBACK_MPH;
+		}
+		/* Rechecks must place the approach speed on the verified scale,
+		 * even when the guide speed is much higher. */
+		speeds[points[TEST_GROUP_PRIMARY_FIRST].route_index] =
+			points[TEST_GROUP_PRIMARY_FIRST].speed_limit;
+		points[TEST_GROUP_PRIMARY_FIRST].speed_limit = route.limits.max_speed;
+		reject_secondary = !early;
+		reject_everything = early;
+		assert(unit_pilot_begin(&source));
+		if (early) {
+			/* Nothing reached the second piece. No second pass is useful. */
+			unit_pilot_work(TEST_WORK_NATIVE_CHUNK_TICKS);
+			assert(unit_pilot_state->stats.trials == UNIT_PILOT_CANDIDATES);
+			assert(unit_pilot_state->stats.exhausted);
+		} else {
+			unit_pilot_work(TEST_SWEEP_SECONDARY_FAILURE);
+			assert(unit_pilot_state->last == TEST_RECEIVER_CLEARANCE_FIRST - 1U);
+			assert(unit_pilot_state->candidate == 1U && !unit_pilot_state->secondary_candidate);
+			assert(unit_pilot_state->speed == TEST_SWEEP_APPROACH_MPH);
+			for (legacy_u32 i = 0; !unit_pilot_state->secondary_candidate &&
+								   i < UNIT_PILOT_CANDIDATES * TEST_SWEEP_SECONDARY_FAILURE;
+				 i++) {
+				unit_pilot_work(1U);
+			}
+			assert(unit_pilot_state->stats.failed_trials == UNIT_PILOT_CANDIDATES);
+			assert(!unit_pilot_state->candidate && unit_pilot_state->secondary_candidate == 1U);
+			assert(unit_pilot_state->secondary_speed > 0.0);
+		}
+		unit_pilot_stop();
+	}
+}
+
 static void test_ramp_window_search(void)
 {
 	static const legacy_u8 cases[][3] = {{0, 3, 27}, {3, 2, 27}, {4, 2, 52}, {0, 2, 2}};
@@ -840,6 +1082,83 @@ static void test_learning_incumbent_and_revalidation(void)
 		   !unit_pilot_ready());
 	assert(!unit_pilot_command(&state.opponentstate, 0, &command));
 	unit_pilot_learning_finish();
+	unit_pilot_stop();
+	release_learning(&data);
+}
+
+static void test_corner_trials_require_verified_incumbent(void)
+{
+	struct UNIT_LEARNING_DATA data = {0};
+	reset_fixture(0);
+	owoot_enabled = 0;
+	finish_event = 1;
+	assert(unit_pilot_learning_begin(&source, &data));
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	assert(!unit_pilot_ready() && !incumbent_trials);
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	assert(unit_pilot_ready() && incumbent_trials == 1U);
+	assert(unit_pilot_learning_finish());
+	/* A warm start must revalidate before attempting anything new, then
+	 * immediately resume the broad search so even short sessions progress. */
+	reset_fixture(0);
+	owoot_enabled = 0;
+	finish_event = 1;
+	assert(unit_pilot_learning_begin(&source, &data));
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	assert(replayed_commands && !unit_pilot_ready() && !incumbent_trials);
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	assert(unit_pilot_ready() && !incumbent_trials && data.native_samples == 2U);
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	assert(incumbent_trials == 1U && data.native_samples == 2U);
+	/* A stalled trial must yield the remaining budget without ever
+	 * displacing the verified lap or skipping the next ordinary profile. */
+	finish_event = 0;
+	legacy_u32 best = data.best_frames;
+	for (legacy_u32 tick = 0; tick < best * 2U; tick += TEST_LEARNING_CHUNK_TICKS) {
+		unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	}
+	assert(unit_pilot_ready() && data.native_samples == 3U && data.best_frames == best);
+	/* Retrying a blocked ordinary profile must also leave time to
+	 * refine the clean incumbent. No further broad sample was spent. */
+	for (legacy_u32 tick = 0; tick < best * 2U; tick += TEST_LEARNING_CHUNK_TICKS) {
+		unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	}
+	assert(incumbent_trials == 2U && data.native_samples == 3U && data.best_frames == best);
+	assert(unit_pilot_learning_finish() && unit_pilot_state->stats.completed_lap);
+	unit_pilot_stop();
+	release_learning(&data);
+}
+
+static void test_corner_trial_replays_approach(void)
+{
+	struct UNIT_LEARNING_DATA data = {0};
+	reset_fixture(0);
+	owoot_enabled = 0;
+	finish_event = 1;
+	assert(unit_pilot_learning_begin(&source, &data));
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	/* A protected section later in the same window cannot be a new start. */
+	legacy_u32 brake = route.finish_begin - TEST_LEARNING_CHUNK_TICKS / 8U;
+	legacy_u32 bank = brake + 2U;
+	points[bank].bank_support = 1;
+	unit_pilot_learning_work(&source, brake - TEST_LEARNING_CHUNK_TICKS + 1U);
+	unit_pilot_state->steps[brake].command.input = INPUT_BRAKE_FLAG;
+	unit_pilot_learning_work(&source, bank - brake);
+	unit_pilot_state->steps[bank].command.input = INPUT_BRAKE_FLAG;
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	assert(unit_pilot_ready() && unit_pilot_state->corner_prefix == brake);
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	unit_pilot_learning_work(&source, brake - TEST_LEARNING_CHUNK_TICKS);
+	assert(replayed_commands == brake && unit_pilot_state->next_search == brake);
+	assert(!unit_pilot_state->corner_prefix);
+	assert(unit_pilot_state->bank.search == brake && !unit_pilot_state->stats.completed_lap);
+	/* Keep the fixture's planner call counter synchronized with the clock
+	 * after replaying the prefix without making any new steering calls. */
+	unit_pilot_state->planner->calls = brake;
+	unit_pilot_learning_work(&source, TEST_LEARNING_CHUNK_TICKS);
+	assert(replayed_commands == brake && data.native_samples == 2U);
+	assert(unit_pilot_learning_finish() && unit_pilot_state->stats.completed_lap);
 	unit_pilot_stop();
 	release_learning(&data);
 }
@@ -1081,6 +1400,7 @@ legacy_int main(void)
 	test_rolling_recheck();
 	test_receiving_road_geometry();
 	test_clearance_receiving_road();
+	test_receiver_before_ordered_stunt();
 	test_bank_controls_wait_for_supported_receiver();
 	test_bank_admission_survives_failed_hard_trial();
 	test_recheck_waits_for_receiving_bank_exit();
@@ -1088,11 +1408,19 @@ legacy_int main(void)
 	test_pulse_retry_and_expired_handoff();
 	test_ramp_runup_and_group_boundaries();
 	test_clearance_group_boundaries();
+	test_classic_group_boundaries();
+	test_adjacent_rotation();
+	test_stopped_preview();
+	test_weave_jump_receiver();
+	test_pipe_landing();
+	test_classic_entry_sweep();
 	test_ramp_window_search();
 	test_ramp_window_deadline_resume();
 	test_secondary_ramp_window_search();
 	test_recheck_handoff_continuation();
 	test_learning_incumbent_and_revalidation();
+	test_corner_trials_require_verified_incumbent();
+	test_corner_trial_replays_approach();
 	test_transient_preparation_retains_verified_prefix();
 	test_transient_preparation_keeps_better_active_prefix();
 	test_transient_preparation_excludes_withheld_bank_commands();

@@ -1,7 +1,9 @@
 # Parallel ghost search
 
-`genghost --cores N` runs independent search populations concurrently in separate
-processes. `--cores 1` is the default and preserves the previous algorithm.
+In Route search, `genghost --cores N` runs independent search populations in
+separate processes. The default is one worker. The measurements below used
+the original route optimizer, available today with `--strategy legacy`.
+[State search](genghost.md#state-planner) shares a single search across workers.
 `--cores 0` selects available CPUs automatically, respecting affinity and common
 Linux container quotas. The Android 1.0.4 app exposes this as **CPU cores**.
 See [usage and budget semantics](genghost.md#parallel-search).

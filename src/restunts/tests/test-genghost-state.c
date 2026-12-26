@@ -8,6 +8,7 @@
 #include "../genghost/parallel.h"
 #include "../c/externs.h"
 #include "../c/car/car_speed.h"
+#include "../c/corner_pace.h"
 #include "../c/game_input.h"
 #include "../c/owoot/owoot_road.h"
 #include "../c/track/track_objects.h"
@@ -453,6 +454,19 @@ static void test_executor(const struct GENGHOST_OPTIONS *options, const legacy_u
 		execute_and_compare(options, cached, &task, &actual);
 		transitions += actual.transition_stop != 0U;
 	}
+	/* Keep the same prefix while varying only the corner speed. A cached
+	 * driver must apply the selected target after restoring its checkpoint. */
+	if (!options->owoot) {
+		task.kind = GENGHOST_STATE_TASK_POLICY;
+		task.action_index = 0U;
+		memcpy(task.prefix, inputs, prefix);
+		for (task.variation = CORNER_PACE_NORMAL; task.variation <= CORNER_PACE_SAMPLES;
+			 ++task.variation) {
+			++task.id;
+			struct GENGHOST_STATE_REPLY actual = {0};
+			execute_and_compare(options, cached, &task, &actual);
+		}
+	}
 	genghost_state_executor_destroy(cached);
 	printf("Cached/fresh workers and full replay agree in every state byte for six branches (%u "
 		   "event stops).\n",
@@ -785,7 +799,7 @@ static void test_fine_tune(const struct GENGHOST_OPTIONS *options, const legacy_
 	struct GENGHOST_RESULT original, unfinished;
 	assert(genghost_sim_evaluate(inputs, count, &original) == 0 && original.finished);
 	assert(genghost_sim_evaluate(inputs, 1U, &unfinished) == 0 && !unfinished.finished);
-	for (legacy_int strategy = GENGHOST_STRATEGY_LEGACY; strategy <= GENGHOST_STRATEGY_STATE;
+	for (legacy_int strategy = GENGHOST_STRATEGY_LEGACY; strategy <= GENGHOST_STRATEGY_ROUTE;
 		 ++strategy) {
 		struct GENGHOST_OPTIONS bounded = *options;
 		bounded.fine_tune = 1;
@@ -848,7 +862,7 @@ static void test_gears_only_search(const struct GENGHOST_OPTIONS *options, const
 	memcpy(manual, inputs, count);
 	struct GENGHOST_RESULT baseline;
 	assert(genghost_sim_manual_inputs(manual, count, &baseline) == 0 && baseline.finished);
-	for (legacy_int strategy = GENGHOST_STRATEGY_LEGACY; strategy <= GENGHOST_STRATEGY_STATE;
+	for (legacy_int strategy = GENGHOST_STRATEGY_LEGACY; strategy <= GENGHOST_STRATEGY_ROUTE;
 		 ++strategy) {
 		struct GENGHOST_OPTIONS bounded = *options;
 		bounded.fine_tune = bounded.fine_tune_gears_only = 1;

@@ -7,13 +7,20 @@
 #include "unit_opponent.h"
 #include "unit_learning_cache.h"
 #include "../externs.h"
+#include "../game_input.h"
+#include "../corner_pace.h"
+#include "../owoot/owoot.h"
 #include "../replay/replay.h"
+
+/* Allow a second lap's worth of native steps to retry difficult stunts. */
+#define UNIT_REFINEMENT_LAP_BUDGET 2U
+#define UNIT_CORNER_SECTIONS 8U
 
 static struct {
 	struct UNIT_LEARNING_DATA *data;
 	struct UNIT_PILOT *best;
 	struct UNIT_LEARNING_PIECE *best_pieces;
-	legacy_u8 active, full_start;
+	legacy_u8 active, full_start, corner_trial;
 } unit_pilot_learning;
 
 static void unit_pilot_learning_recipes(const struct UNIT_LEARNING_DATA *data)
@@ -79,16 +86,63 @@ static legacy_int unit_pilot_learning_capture(legacy_int completed)
 	return 1;
 }
 
-static legacy_int unit_pilot_learning_candidate(struct UNIT_PLANNER *source)
+/* Move back from the finish through the lap. Retry an ordinary braking
+ * point at each sampled pace, preserving the verified approach. If there
+ * is no such point, use a whole-lap trial. */
+static void unit_pilot_corner_prefix(const struct UNIT_PILOT *best, legacy_u64 sample)
+{
+	const struct UNIT_ROUTE *route = best->route;
+	legacy_u32 section = (legacy_u32)(sample / CORNER_PACE_SAMPLES % UNIT_CORNER_SECTIONS);
+	legacy_u32 end = best->step_count * (UNIT_CORNER_SECTIONS - section) / UNIT_CORNER_SECTIONS;
+	legacy_u32 begin =
+		best->step_count * (UNIT_CORNER_SECTIONS - section - 1U) / UNIT_CORNER_SECTIONS;
+	while (end > begin) {
+		legacy_u32 frame = --end;
+		if (!frame || !(best->steps[frame].command.input & INPUT_BRAKE_FLAG) ||
+			(best->steps[frame - 1U].command.input & INPUT_BRAKE_FLAG)) {
+			continue;
+		}
+		legacy_u32 cursor = unit_route_cursor(route, &best->steps[frame].car);
+		if (cursor >= route->finish_begin) {
+			continue;
+		}
+		if (!unit_corner_pace_allowed(&route->points[cursor])) {
+			continue;
+		}
+		unit_pilot_state->corner_prefix = frame;
+		for (legacy_u32 i = 0; i < frame; i++) {
+			unit_pilot_state->steps[i].command = best->steps[i].command;
+		}
+		return;
+	}
+}
+
+static legacy_int unit_pilot_learning_can_refine(void)
+{
+	return unit_pilot_learning.full_start && !owoot_enabled && unit_pilot_learning.best &&
+		   unit_pilot_learning.best->stats.completed_lap;
+}
+
+static legacy_int unit_pilot_learning_candidate(struct UNIT_PLANNER *source, legacy_int after_broad)
 {
 	struct UNIT_LEARNING_DATA *data = unit_pilot_learning.data;
+	const struct UNIT_PLANNER_PROFILE *incumbent = NULL;
+	if (after_broad && unit_pilot_learning_can_refine()) {
+		incumbent = &data->best_profile;
+	}
 	struct UNIT_PLANNER *candidate =
-		data->native_samples ? unit_planner_clone_candidate(source, data->native_samples - 1U)
-							 : unit_planner_clone_sync(source);
+		data->native_samples
+			? unit_planner_clone_candidate(source, data->native_samples - 1U, incumbent)
+			: unit_planner_clone_sync(source);
 	if (!candidate) {
 		return 0;
 	}
-	data->native_samples++;
+	/* Interleave refinements without skipping the next ordinary profile.
+	 * The persistent counter remains the index of the broad search. */
+	unit_pilot_learning.corner_trial = incumbent != NULL;
+	if (!incumbent) {
+		data->native_samples++;
+	}
 	unit_pilot_learning_recipes(data);
 	unit_opponent_pilot_input_override(0, 0);
 	unit_opponent_pilot_exit_override(ROUTE_INDEX_NONE, 0.0, 0.0);
@@ -99,6 +153,9 @@ static legacy_int unit_pilot_learning_candidate(struct UNIT_PLANNER *source)
 	unit_planner_destroy(candidate);
 	if (started) {
 		unit_pilot_state->learning_full_start = unit_pilot_learning.full_start;
+		if (incumbent) {
+			unit_pilot_corner_prefix(unit_pilot_learning.best, data->native_samples - 1U);
+		}
 	}
 	return started;
 }
@@ -197,7 +254,7 @@ legacy_int unit_pilot_learning_begin(struct UNIT_PLANNER *source, struct UNIT_LE
 	}
 	/* Portable recipes remain search hints until this candidate's actual
 	 * native approach proves them. Disk persistence is the caller's choice. */
-	return unit_pilot_learning_candidate(source);
+	return unit_pilot_learning_candidate(source, 0);
 }
 
 void unit_pilot_learning_work(struct UNIT_PLANNER *source, legacy_u32 maximum_ticks)
@@ -206,10 +263,20 @@ void unit_pilot_learning_work(struct UNIT_PLANNER *source, legacy_u32 maximum_ti
 		return;
 	}
 	unit_pilot_work(maximum_ticks);
-	if (unit_pilot_state && unit_pilot_state->stats.active) {
-		return;
-	}
 	struct UNIT_LEARNING_DATA *data = unit_pilot_learning.data;
+	if (unit_pilot_state && unit_pilot_state->stats.active) {
+		/* After securing a clean lap, bound stunt retries for both broad
+		 * profiles and corner trials. Never interrupt the initial search
+		 * for a finish or the revalidation of imported commands. */
+		if (!unit_pilot_learning_can_refine() ||
+			unit_pilot_state->stats.native_ticks < UNIT_REFINEMENT_LAP_BUDGET * data->best_frames) {
+			return;
+		}
+	}
+	/* Always advance the broad search immediately after revalidation, even
+	 * when the next race only has time for one new candidate. */
+	legacy_int after_broad = unit_pilot_state && !unit_pilot_state->learned_replay_count &&
+							 !unit_pilot_learning.corner_trial;
 	if (unit_pilot_state) {
 		if (unit_pilot_state->learned_replay_count) {
 			if (unit_pilot_state->stats.completed_lap) {
@@ -239,7 +306,7 @@ void unit_pilot_learning_work(struct UNIT_PLANNER *source, legacy_u32 maximum_ti
 		unit_pilot_release(unit_pilot_state);
 		unit_pilot_state = NULL;
 	}
-	if (!unit_pilot_learning_candidate(source)) {
+	if (!unit_pilot_learning_candidate(source, after_broad)) {
 		unit_pilot_learning.active = 0;
 	}
 }

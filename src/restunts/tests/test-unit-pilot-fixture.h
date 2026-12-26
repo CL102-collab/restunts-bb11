@@ -59,6 +59,7 @@ static legacy_s16 observed_owner;
 static legacy_int native_road_support;
 static struct CSRPL_OPPONENT_COMMAND last_command;
 static legacy_int learning_motion;
+static legacy_u32 incumbent_trials;
 static legacy_u32 replayed_commands, rejected_replay_frame, native_first_frame;
 
 Uint64 SDLCALL SDL_GetTicksNS(void)
@@ -165,8 +166,13 @@ struct UNIT_PLANNER *unit_planner_clone_profile(struct UNIT_PLANNER *source,
 	}
 	return clone;
 }
-struct UNIT_PLANNER *unit_planner_clone_candidate(struct UNIT_PLANNER *source, legacy_u64 sample)
+struct UNIT_PLANNER *unit_planner_clone_candidate(struct UNIT_PLANNER *source, legacy_u64 sample,
+												  const struct UNIT_PLANNER_PROFILE *incumbent)
 {
+	if (incumbent) {
+		assert(!owoot_enabled);
+		incumbent_trials++;
+	}
 	struct UNIT_PLANNER *clone = unit_planner_clone_sync(source);
 	if (clone) {
 		clone->profile.lane = sample == 0 ? 1.0 : (sample == 1 ? -1.0 : 0.0);
@@ -406,6 +412,7 @@ static void reset_fixture(legacy_int stunt)
 	observed_owner = -1;
 	native_road_support = (1U << CARSTATE_WHEEL_COUNT) - 1U;
 	learning_motion = 0;
+	incumbent_trials = 0;
 	replayed_commands = rejected_replay_frame = native_first_frame = 0;
 }
 static void assert_live_unchanged(const struct GAMESTATE *before)

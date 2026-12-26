@@ -26,8 +26,11 @@ The original replay is preserved; choose a separate output filename.
 
 Set the search budget in seconds (1800 initially; 0 searches until stopped),
 CPU cores (1 initially; 0 selects all available cores), search method, and driving
-rules. The default output uses the generator's DOS-compatible filename in the
-game folder. An explicit output path can save elsewhere. Existing replay or
+rules. **Route search** is the default. Both methods automatically try corner
+speeds learned from verified laps when generating from a new track. Older
+Route search and Corner pace preferences both select Route search.
+The default output uses the generator's DOS-compatible filename in the game
+folder. An explicit output path can save elsewhere. Existing replay or
 report files require confirmation before replacement.
 
 **Generate ghost** starts the sibling `genghost` executable in a separate process.
@@ -75,6 +78,7 @@ genghost --data-dir /path/to/game BARREL.CSTRK P962 --owoot --pg:off --output ro
 genghost --data-dir /path/to/game winner.CSRPL --fine-tune --cores 4 --output better.csrpl
 genghost --data-dir /path/to/game DEFAULT.TRK PMIN --cores 4 --output parallel.rpl
 genghost --data-dir /path/to/game DEFAULT.TRK PMIN --cores 0 --output allcores.rpl
+genghost --data-dir /path/to/game TRACK.TRK PMIN --strategy route --seconds 1800 --cores 4 --output FAST.rpl
 genghost --data-dir /path/to/game DEFAULT.TRK PMIN --strategy state --cores 4 --output state.rpl
 genghost --data-dir /path/to/game race.RPL DIA3 --seconds 1800 --output ghost.rpl
 genghost --data-dir /path/to/game winner.RPL --fine-tune --cores 0 --output WINNERFT.rpl
@@ -111,7 +115,7 @@ All generated replays use manual transmission; there is no transmission option.
 | `--data-dir DIR` | Game resource directory; defaults to the working directory. |
 | `--output FILE` | Destination replay; defaults to `TRK-CAR.rpl` or `TRK-CAR.csrpl` using the shortened track prefix above. |
 | `--seconds N` | Search budget in whole seconds; defaults to 1800 (30 minutes). `0` disables the timer. |
-| `--strategy MODE` | `legacy` (default route optimizer) or `state` (new cooperative state planner). |
+| `--strategy MODE` | `route` (default), `state` (cooperative planner) or `legacy` (original route optimizer). `pace` is an alias for `route`. |
 | `--fine-tune` | Refine a compatible completed input replay, keeping its validated score as the baseline. |
 | `--fine-tune-gears-only` | Refine only upshift and downshift timing in a completed replay, preserving all other controls. Mutually exclusive with `--fine-tune`. |
 | `--seed N` | Pseudorandom search seed; defaults to `1`. |
@@ -224,8 +228,8 @@ A source that does not finish under those settings is rejected.
 Physics flags are not stored in RPL: supply the source lap's required settings.
 CSRPL supplies its stored rules unless an option explicitly overrides them.
 
-Fine-tuning spends the budget on variations of the validated lap. The legacy
-strategy changes intervals of driving inputs. The state strategy also refines
+Fine-tuning spends the budget on variations of the validated lap. Route search
+and its legacy version change intervals of driving inputs. State search also refines
 short sections and tries to rejoin the lap's demonstrated continuation. Neither
 starts an unrelated route search in this mode. Both honor `--cores`, the search
 budget, penalties, and the selected restrictions. A full native replay check
@@ -274,9 +278,10 @@ quotas, up to the 256-worker limit. A candidate budget smaller than the requeste
 worker count reduces the number started. An explicit count can exceed the
 available CPU count, but does not create additional physical processing capacity.
 
-With the default `--strategy legacy`, each worker runs the optimizer in its own process, with independent simulator
-state and a distinct, reproducible random seed. This isolation is necessary
-because the original game physics uses global state. Workers explore and refine
+In Route search, including `--strategy legacy`, each worker runs the optimizer
+in its own process with independent simulator state and a distinct, reproducible
+random seed. The original game physics uses global state, so each worker
+needs its own process. Workers explore and refine
 their own populations concurrently. A coordinator checks their completed laps
 with fresh native playback and saves the best overall score, including penalties,
 as the search continues. All workers use the selected car, manual transmission, physics
@@ -309,13 +314,48 @@ temporary `.work-...` directory behind.
 See the [parallel validation report](genghost-parallel.md) for measured throughput,
 replay comparisons, and lifecycle checks.
 
+## Corner pace
+
+Corner pace runs automatically during ghost generation. Supply a track and car.
+The three speed factors are built into the executable. No replay archive,
+training step or prior run on this layout is needed.
+
+**Route search** starts testing corner speeds after a worker finishes a lap.
+It spends one in eight evaluations on sections of its fastest verified lap,
+starting near the finish. Each trial keeps the controls up to the approach
+and simulates the remaining drive. After testing three speeds in each of 16
+sections, it also varies the line and steering lookahead. If a section trial
+improved the verified time within the last 48 trials, the worker then spends
+half its evaluations on section trials. Finding a faster route or going 48
+section trials without a gain restores the one-in-eight schedule. The route
+optimizer keeps its own checkpoints and random sequence to explore other
+branches throughout.
+
+**State search** uses the same corner targets when trying different ways
+to finish a section of a verified lap. It varies the speed for alternate
+exits over the next four route segments. The highest-ranked exit keeps its
+usual controller. Both controllers that follow the recorded lap remain
+available for every exit. These trials use existing continuation slots.
+Routes with a barrel roll launch profile keep that profile.
+
+Both methods compare complete laps including penalties. The report counts
+corner trials in `pace_evaluations` and their verified improvements in
+`pace_improvements`. Each trial uses one evaluation from the search budget.
+OWOOT, a successfully verified manual seed and both fine-tuning modes skip
+these trials. To keep improving a generated file, use `--fine-tune` and save
+to a new name.
+
+Use `--strategy legacy` for the original Route search without these trials.
+Scripts passing `--strategy pace` run Route search and still see `pace` in
+the report. See [calibration and benchmarks](corner-pace.md) for results,
+limits and instructions for comparing builds.
+
 ## State planner
 
-`--strategy state` enables the new planner; Android exposes it as **State search
-(preview)** under **Search method**. The route optimizer remains available as
-`--strategy legacy`. Both use the same native physics, resources, replay format,
-penalties, and restrictions. A matching input replay is a verified starting
-candidate, not a required runtime training archive.
+Choose **State search (preview)** in the desktop or Android app or use
+`--strategy state`. Both search methods use the same native physics,
+resources, replay format, penalties and restrictions. A matching input
+replay can supply a verified starting lap.
 
 The state planner keeps a bounded frontier of alternative driving states. It
 preserves differences in position, heading, speed, gear, airborne state, power
@@ -388,7 +428,7 @@ provided their final score is better. Grass, slopes, collisions, gearing, and
 the selected restrictions all act through the same simulation used for replay
 playback.
 
-The legacy route planner enumerates simple directed start-to-finish paths through the
+The route planner enumerates simple directed start-to-finish paths through the
 track's branch connections. On extended tracks, a candidate route must include
 every blue checkpoint or every red checkpoint; a color absent from the track
 does not provide an empty alternative. Each complete color has its own search

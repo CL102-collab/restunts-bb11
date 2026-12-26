@@ -55,11 +55,18 @@ static const legacy_char STRATEGY_KEY[] = "strategy";
 static const legacy_char REPORT_SUFFIX[] = ".json";
 static const legacy_char *const MODE_VALUES[GENGHOST_MODE_COUNT] = {"generate", "fine-tune",
 																	"gears-only"};
-static const legacy_char *const STRATEGY_VALUES[GENGHOST_SEARCH_COUNT] = {"legacy", "state"};
+static const legacy_char *const STRATEGY_VALUES[GENGHOST_SEARCH_COUNT] = {"route", "state"};
 static const legacy_uint GENERATION_PREFIX_LENGTH = 3U;
 static const legacy_uint FINE_TUNE_PREFIX_LENGTH = 5U;
 static const legacy_uint REPLAY_SLOW_FRAME_RATE = 10U;
 static const legacy_uint TRANSMISSION_AUTOMATIC = 1U;
+
+static const legacy_char *strategy_value(legacy_int strategy)
+{
+	return STRATEGY_VALUES[strategy >= 0 && strategy < GENGHOST_SEARCH_COUNT
+							   ? strategy
+							   : GENGHOST_SEARCH_ROUTE];
+}
 
 static wxString absolute_path(const wxString &path, const wxString &folder)
 {
@@ -249,7 +256,7 @@ const LauncherOption genghost_physics_options[GENGHOST_PHYSICS_COUNT] = {
 
 GenghostOptions::GenghostOptions()
 	: mode(GENGHOST_MODE_GENERATE), seconds(GENGHOST_DEFAULT_SECONDS),
-	  cores(GENGHOST_DEFAULT_CORES), strategy(GENGHOST_SEARCH_LEGACY)
+	  cores(GENGHOST_DEFAULT_CORES), strategy(GENGHOST_SEARCH_ROUTE)
 {
 	for (legacy_int index = 0; index < GENGHOST_PHYSICS_COUNT; ++index) {
 		physics[index] = launcher_option_definitions[genghost_physics_options[index]].initial;
@@ -313,11 +320,8 @@ wxString genghost_save_options(const wxString &path, const GenghostOptions &opti
 	const legacy_int mode = options.mode >= 0 && options.mode < GENGHOST_MODE_COUNT
 								? options.mode
 								: GENGHOST_MODE_GENERATE;
-	const legacy_int strategy = options.strategy >= 0 && options.strategy < GENGHOST_SEARCH_COUNT
-									? options.strategy
-									: GENGHOST_SEARCH_LEGACY;
 	written = config.Write(MODE_KEY, MODE_VALUES[mode]) && written;
-	written = config.Write(STRATEGY_KEY, STRATEGY_VALUES[strategy]) && written;
+	written = config.Write(STRATEGY_KEY, strategy_value(options.strategy)) && written;
 	for (legacy_int index = 0; index < GENGHOST_PHYSICS_COUNT; ++index) {
 		written = config.Write(launcher_option_definitions[genghost_physics_options[index]].key,
 							   options.physics[index]) &&
@@ -456,9 +460,7 @@ std::vector<wxString> genghost_arguments(const wxString &executable, const Gengh
 	arguments.push_back("--cores");
 	arguments.push_back(wxString::Format("%d", options.cores));
 	arguments.push_back("--strategy");
-	arguments.push_back(
-		STRATEGY_VALUES[options.strategy == GENGHOST_SEARCH_STATE ? GENGHOST_SEARCH_STATE
-																  : GENGHOST_SEARCH_LEGACY]);
+	arguments.push_back(strategy_value(options.strategy));
 	arguments.push_back("--output");
 	arguments.push_back(output_path(options));
 	for (legacy_int index = 0; index < GENGHOST_PHYSICS_COUNT; ++index) {
