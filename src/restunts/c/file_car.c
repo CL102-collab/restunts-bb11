@@ -504,11 +504,18 @@ static legacy_u16 file_car_archive_has_physics(legacy_u16 root, const legacy_s8 
 		resource[sizeof("car") - 1U + index] = archive[index];
 	}
 	const legacy_u16 stem_length = sizeof("car") - 1U + FILE_CAR_ID_LENGTH;
-	legacy_s8 path[FILE_CAR_PATH_SIZE];
 	for (legacy_u16 index = 0; file_car_physics_extensions[index] != 0; index++) {
 		resource[stem_length] = 0;
-		if (file_car_append(resource, sizeof(resource), file_car_physics_extensions[index]) &&
-			file_car_source_exists(root, FILE_CAR_SOURCE_ARCHIVE, resource, stem_length, path)) {
+		if (!file_car_append(resource, sizeof(resource), file_car_physics_extensions[index])) {
+			continue;
+		}
+		legacy_s16 found = sdl3_file_match_has_member(resource);
+		if (found < 0) {
+			legacy_s8 path[FILE_CAR_PATH_SIZE];
+			found =
+				file_car_source_exists(root, FILE_CAR_SOURCE_ARCHIVE, resource, stem_length, path);
+		}
+		if (found) {
 			return 1;
 		}
 	}

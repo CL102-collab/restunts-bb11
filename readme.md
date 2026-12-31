@@ -63,7 +63,7 @@ All packages were created by GitHub CI and released as an immutable release dire
   - VGA, EGA, CGA, Tandy
 - Quality-of-Life features
   - Hold Q to rewind
-  - Up to 120 cars at once in the showroom
+  - Up to 2,048 cars in the showroom on SDL3 builds and 120 on other ports
   - Load custom cars from ZIP files
   - Ask confirmation for re-start driving
   - Startup window (for settings)

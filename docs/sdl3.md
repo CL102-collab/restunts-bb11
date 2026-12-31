@@ -431,14 +431,15 @@ artwork uses the packaged image; invalid or ambiguous local artwork uses the
 track's saved built-in fallback. DOS32 stores the packaged image as `antarct.png`
 while tracks retain the canonical `Antarctica.png` reference.
 
-Custom cars are also discovered automatically in `cars/` inside the game-data
+The player and opponent showrooms list up to 2,048 distinct car IDs across loose
+files and ZIP archives, including the stock cars.
+Custom cars are discovered automatically in `cars/` inside the game-data
 folder, beside the executable, and in the bundled car resource directory.
 Native packages include Tesla (`TERR`) and McMurtry (`MCMU`) in `bin/cars/`.
 Keep each car's physics resource, 3D models and dashboard resources together.
 Loose car files in the game-data folder or beside the executable retain priority
-over files in `cars/`; duplicate IDs appear only once in the car menu. Source
-builds also search `assets/cars/`. Browser and Android builds bundle these same
-car resources automatically.
+over files in `cars/`. Source builds also search `assets/cars/`. Browser and
+Android builds bundle these same car resources automatically.
 
 ### ZIP car resources
 

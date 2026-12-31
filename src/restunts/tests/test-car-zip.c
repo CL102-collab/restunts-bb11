@@ -528,7 +528,19 @@ static void test_invalid_archives(void)
 										   sizeof(invalid_deflate), TEST_ZIP_DEFLATED};
 	write_zip("BAD1.zip", &invalid_entry, 1);
 	assert_bad_zip();
-	assert(remove("BAD1.zip") == 0);
+	/* If both names exist, the exact .zip spelling takes priority. A valid
+	 * case variant must not advertise a car the resource loader cannot open. */
+	if (access("BAD1.ZIP", F_OK) != 0) {
+		write_single_zip("BAD1.ZIP", "carbad1.res", TEST_DEFLATE_MARKER);
+		assert_bad_zip();
+		assert(remove("BAD1.zip") == 0);
+		assert(mkdir("BAD1.zip", TEST_DIRECTORY_MODE) == 0);
+		assert_bad_zip();
+		assert(rmdir("BAD1.zip") == 0);
+		assert(remove("BAD1.ZIP") == 0);
+	} else {
+		assert(remove("BAD1.zip") == 0);
+	}
 }
 
 legacy_int main(void)

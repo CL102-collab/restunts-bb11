@@ -68,6 +68,9 @@ void sdl3_car_impact_feedback(void);
 legacy_s16 sdl3_file_replace(const legacy_s8 *temporary, const legacy_s8 *destination);
 /* 1 for any existing directory entry, 0 if absent, -1 if status cannot be read. */
 legacy_s16 sdl3_file_exists(const legacy_s8 *path);
+/* Check a member of the current ZIP search result. A negative result means
+ * the caller must use normal path resolution for ambiguous filenames. */
+legacy_s16 sdl3_file_match_has_member(const legacy_s8 *member);
 #endif
 
 #ifdef __ANDROID__

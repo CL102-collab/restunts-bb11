@@ -1,3 +1,6 @@
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -87,6 +90,15 @@ static const legacy_s16 escape_browse_selections[] = {
 	SHOWROOM_TEST_NEXT, SHOWROOM_TEST_TRANSMISSION, SHOWROOM_TEST_COLOR};
 #define SHOWROOM_TEST_BROWSE_ACTION_COUNT                                                          \
 	(sizeof(escape_browse_selections) / sizeof(escape_browse_selections[0]))
+
+#ifdef RESTUNTS_SDL3
+#define SHOWROOM_TEST_CAPACITY 2048U
+#else
+#define SHOWROOM_TEST_CAPACITY 120U
+#endif
+#define SHOWROOM_TEST_LOAD_COUNT 4U
+static const legacy_s8 (*full_showroom)[FILE_CAR_ID_BUFFER_SIZE];
+static legacy_u16 full_showroom_loads, full_showroom_frees;
 
 #define SHOWROOM_TEST_MODEL_SCALE 20
 #define SHOWROOM_TEST_SCREEN_WIDTH 320
@@ -542,6 +554,15 @@ const legacy_s8 *file_find_next_alt(void)
 
 legacy_u16 file_find_car_ids(legacy_s8 car_ids[][FILE_CAR_ID_BUFFER_SIZE], legacy_u16 capacity)
 {
+	assert(capacity == SHOWROOM_TEST_CAPACITY);
+	if (full_showroom != 0) {
+		/* Return the IDs in reverse order to exercise the showroom sort. */
+		for (legacy_u16 index = 0; index < capacity; index++) {
+			assert(snprintf((legacy_char *)car_ids[index], FILE_CAR_ID_BUFFER_SIZE, "%04u",
+							capacity - 1U - index) == FILE_CAR_ID_LENGTH);
+		}
+		return capacity;
+	}
 	const legacy_s8 *found =
 		file_combine_and_find(0, car_resource_wildcard, car_resource_extension);
 	legacy_u16 count = 0;
@@ -884,11 +905,21 @@ legacy_u16 shape2d_get_width(const struct SHAPE2D *shape)
 
 void shape3d_free_car_shapes(void)
 {
+	if (full_showroom != 0) {
+		full_showroom_frees++;
+		assert(full_showroom_frees == full_showroom_loads);
+	}
 	trace_word(1031);
 }
 
 void shape3d_load_car_shapes(legacy_s8 *carid, legacy_s8 *opponent_carid)
 {
+	if (full_showroom != 0) {
+		assert(full_showroom_loads == full_showroom_frees);
+		assert(full_showroom_loads < SHOWROOM_TEST_LOAD_COUNT);
+		assert(_strcmp(carid, full_showroom[full_showroom_loads]) == 0);
+		full_showroom_loads++;
+	}
 	trace_word(1032);
 	trace_text(carid);
 	trace_text(opponent_carid);
@@ -1179,7 +1210,11 @@ static void run_car_case(legacy_u32 index)
 		oppresources[i] = (legacy_s8 *)&fixture_shapes[1];
 	}
 	trace_word(index);
-	legacy_s8 car_id[5] = "COUN";
+	legacy_s8 car_id[FILE_CAR_ID_BUFFER_SIZE] = "COUN";
+	if (full_showroom != 0) {
+		_strcpy(car_id, full_showroom[0]);
+		full_showroom_loads = full_showroom_frees = 0;
+	}
 	legacy_u16 opponent_type = index % 3U == 0U ? 2U : 0U;
 	if (display_toggle_test != 0) {
 		opponent_type = (display_scenario & 4U) != 0 ? 2U : 0U;
@@ -1188,6 +1223,11 @@ static void run_car_case(legacy_u32 index)
 		opponent_type = escape_opponent;
 	}
 	run_car_menu(car_id, &material, &transmission, opponent_type);
+	if (full_showroom != 0) {
+		assert(full_showroom_loads == SHOWROOM_TEST_LOAD_COUNT);
+		assert(full_showroom_frees == full_showroom_loads);
+		assert(_strcmp(car_id, full_showroom[SHOWROOM_TEST_LOAD_COUNT - 1U]) == 0);
+	}
 	if (escape_test != 0) {
 		legacy_u8 browsed = escape_mode == SHOWROOM_TEST_ESCAPE_BROWSED;
 		assert(_strcmp(car_id, (const legacy_s8 *)(browsed != 0 ? "VETT" : "COUN")) == 0);
@@ -1209,6 +1249,25 @@ static void run_car_case(legacy_u32 index)
 	trace_word(framespersec);
 	trace_word(idle_expired);
 	trace_word(waitflag);
+}
+
+static void test_full_showroom(void)
+{
+	/* The default input sequence selects Next twice, then Previous. */
+	static const legacy_s8 cases[][SHOWROOM_TEST_LOAD_COUNT][FILE_CAR_ID_BUFFER_SIZE] = {
+#ifdef RESTUNTS_SDL3
+		{"0255", "0256", "0257", "0256"},
+		{"2046", "2047", "0000", "2047"},
+#else
+		{"0118", "0119", "0000", "0119"},
+#endif
+	};
+	for (legacy_u16 index = 0; index < sizeof(cases) / sizeof(cases[0]); index++) {
+		full_showroom = cases[index];
+		run_car_case(1); /* Player */
+		run_car_case(3); /* Opponent */
+	}
+	full_showroom = 0;
 }
 
 static void test_display_toggles(void)
@@ -1331,6 +1390,7 @@ int main(void)
 #endif
 	test_display_toggles();
 	test_car_escape_back();
+	test_full_showroom();
 	puts("Car menu interaction snapshots passed (102 scenarios).");
 	return 0;
 }

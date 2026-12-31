@@ -160,6 +160,7 @@ static legacy_int commit_file(const legacy_char *path, legacy_int removed)
 }
 #endif
 static legacy_s16 file_error;
+static legacy_char match_directory[FILE_PATH_SIZE];
 static legacy_char **matches;
 static size_t match_count;
 static size_t match_index;
@@ -658,6 +659,35 @@ static legacy_u16 file_find_name_supported(const legacy_char *name)
 	return extended_file_name_supported(name, FILE_NAME_SIZE);
 }
 
+/* Use the enumerated path instead of rescanning a large car directory for
+ * every ZIP. Case-only duplicates still need the normal exact-name rules. */
+legacy_s16 sdl3_file_match_has_member(const legacy_s8 *member)
+{
+	if (match_index == 0 || match_directory[0] == 0) {
+		return -1;
+	}
+	size_t index = match_index - 1U;
+	const legacy_char *name = matches[index];
+	if ((index > 0 && compare_names(matches[index - 1U], name) == 0) ||
+		(match_index < match_count && compare_names(matches[match_index], name) == 0)) {
+		return -1;
+	}
+
+	legacy_char path[FILE_PATH_SIZE];
+	legacy_int size = snprintf(path, sizeof(path), "%s/%s/%s", match_directory, name,
+							   (const legacy_char *)member);
+	if (size < 0 || (size_t)size >= sizeof(path)) {
+		return 0;
+	}
+	legacy_u32 length;
+	legacy_u8 *bytes = open_archive_member(path, &length);
+	if (bytes == NULL) {
+		return 0;
+	}
+	free(bytes);
+	return 1;
+}
+
 const legacy_s8 *dos_file_find_next(void)
 {
 	return match_index < match_count ? (const legacy_s8 *)matches[match_index++] : NULL;
@@ -687,6 +717,7 @@ const legacy_s8 *dos_file_find_first(const legacy_s8 *query)
 	if (directory == NULL) {
 		return NULL;
 	}
+	strcpy(match_directory, directory_name);
 	const legacy_char *entry;
 	while ((entry = native_directory_read(directory)) != NULL) {
 		if (entry[0] == '.' || !file_find_name_supported(entry) ||
@@ -697,6 +728,8 @@ const legacy_s8 *dos_file_find_first(const legacy_s8 *query)
 		if (snprintf(full_path, sizeof(full_path), "%s/%s", directory_name, entry) >=
 				(legacy_s32)sizeof(full_path) ||
 			!native_regular_file(full_path)) {
+			/* A skipped entry could shadow a case variant in normal path resolution. */
+			match_directory[0] = 0;
 			continue;
 		}
 		legacy_char **grown = realloc(matches, (match_count + 1) * sizeof(*matches));

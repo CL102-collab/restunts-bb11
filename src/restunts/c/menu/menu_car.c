@@ -1,3 +1,6 @@
+#ifdef RESTUNTS_SDL3
+#include <stdlib.h>
+#endif
 #include "../fileio.h"
 #include "../video/video_color.h"
 #include "../legacy.h"
@@ -30,12 +33,18 @@
 
 #define GAME_RESOURCE_FILE_INDEX 2
 #define CAR_MENU_PLAYER_MODE 0U
+#ifdef RESTUNTS_SDL3
+#define CAR_MENU_MAXIMUM_CARS 2048U
+#define CAR_MENU_NO_CAR LEGACY_U16_MAX
+typedef legacy_u16 car_menu_index;
+#else
 #define CAR_MENU_MAXIMUM_CARS 120U
-#define CAR_ID_LENGTH 4U
-#define CAR_ID_BUFFER_SIZE (CAR_ID_LENGTH + 1U)
+#define CAR_MENU_NO_CAR LEGACY_U8_MAX
+typedef legacy_u8 car_menu_index;
+#endif
 #define CAR_RESOURCE_ID_OFFSET 3U
 #define CAR_MENU_BUTTON_COUNT 5U
-#define CAR_MENU_NO_SELECTION 255U
+#define CAR_MENU_NO_BUTTON LEGACY_U8_MAX
 #define CAR_MENU_WAIT_TICKS 90
 #define CAR_MENU_IDLE_LIMIT_TICKS 12000
 #define CAR_MENU_BUTTON_WIDTH 86
@@ -101,7 +110,7 @@ static void car_menu_draw_standard_button(legacy_s8 far *text, legacy_u16 button
 }
 
 struct CAR_MENU_STATE {
-	legacy_s8 car_ids[CAR_MENU_MAXIMUM_CARS][CAR_ID_BUFFER_SIZE];
+	legacy_s8 car_ids[CAR_MENU_MAXIMUM_CARS][FILE_CAR_ID_BUFFER_SIZE];
 	legacy_s8 far *car_resource;
 	void far *selector_resource;
 	struct SPRITE far *opponent_sprite;
@@ -109,7 +118,7 @@ struct CAR_MENU_STATE {
 	struct RECTANGLE current_rect;
 	struct RECTANGLE previous_rect;
 	struct RECTANGLE union_rect;
-	legacy_u8 car_count, car_index, previous_car_index;
+	car_menu_index car_count, car_index, previous_car_index;
 	legacy_u8 selected, previous_selected, blit_mode;
 	legacy_u8 render_phase, car_ready, render_deferred;
 	legacy_s16 rotation, rotation_delta;
@@ -121,16 +130,26 @@ struct CAR_MENU_STATE {
 #endif
 };
 
+#ifdef RESTUNTS_SDL3
+static legacy_int car_menu_compare_ids(const void *left, const void *right)
+{
+	return strcmp(left, right);
+}
+#endif
+
 static legacy_s16 car_menu_find_cars(struct CAR_MENU_STATE *menu, legacy_s8 *car_id)
 {
 	ensure_file_exists(GAME_RESOURCE_FILE_INDEX);
-	menu->car_count = (legacy_u8)file_find_car_ids(menu->car_ids, CAR_MENU_MAXIMUM_CARS);
+	menu->car_count = (car_menu_index)file_find_car_ids(menu->car_ids, CAR_MENU_MAXIMUM_CARS);
 	if (menu->car_count == 0) {
 		return 0;
 	}
 
 	legacy_u16 j;
-	legacy_s8 swap_id[CAR_ID_BUFFER_SIZE];
+#ifdef RESTUNTS_SDL3
+	qsort(menu->car_ids, menu->car_count, sizeof(menu->car_ids[0]), car_menu_compare_ids);
+#else
+	legacy_s8 swap_id[FILE_CAR_ID_BUFFER_SIZE];
 	for (legacy_u16 i = 0; i + 1U < menu->car_count; i++) {
 		for (j = i + 1U; j < menu->car_count; j++) {
 			if (strcmp(menu->car_ids[i], menu->car_ids[j]) > 0) {
@@ -140,16 +159,17 @@ static legacy_s16 car_menu_find_cars(struct CAR_MENU_STATE *menu, legacy_s8 *car
 			}
 		}
 	}
+#endif
 
 	menu->car_index = 0;
 	for (legacy_u16 i = 0; i < menu->car_count; i++) {
-		for (j = 0; j < CAR_ID_LENGTH; j++) {
+		for (j = 0; j < FILE_CAR_ID_LENGTH; j++) {
 			if (menu->car_ids[i][j] != car_id[j]) {
 				break;
 			}
 		}
-		if (j == CAR_ID_LENGTH) {
-			menu->car_index = (legacy_u8)i;
+		if (j == FILE_CAR_ID_LENGTH) {
+			menu->car_index = (car_menu_index)i;
 		}
 	}
 
@@ -191,7 +211,7 @@ static void car_menu_initialize(struct CAR_MENU_STATE *menu)
 		car_menu_redraw_cliprect.right = CAR_MENU_SCREEN_WIDTH;
 	}
 
-	menu->previous_car_index = CAR_MENU_NO_SELECTION;
+	menu->previous_car_index = CAR_MENU_NO_CAR;
 	menu->rotation = 0;
 #ifdef RESTUNTS_SDL3
 	hires_showroom_presentation_initialize(&menu->hires);
@@ -199,7 +219,7 @@ static void car_menu_initialize(struct CAR_MENU_STATE *menu)
 	menu->selected = CAR_MENU_DONE_BUTTON;
 	menu_reset_animation_timers();
 	menu->rotation_delta = 0;
-	menu->previous_selected = CAR_MENU_NO_SELECTION;
+	menu->previous_selected = CAR_MENU_NO_BUTTON;
 	set_projection(CAR_MENU_PROJECTION_X_SCALE, CAR_MENU_PROJECTION_Y_SCALE, CAR_MENU_SCREEN_WIDTH,
 				   CAR_MENU_PROJECTION_HEIGHT);
 	(void)timer_get_delta_alt();
@@ -261,13 +281,13 @@ static void car_menu_draw_description(struct CAR_MENU_STATE *menu)
 
 static void car_menu_load_car(struct CAR_MENU_STATE *menu)
 {
-	if (menu->previous_car_index != CAR_MENU_NO_SELECTION) {
+	if (menu->previous_car_index != CAR_MENU_NO_CAR) {
 		unload_resource(menu->car_resource);
 		shape3d_free_car_shapes();
 	}
 
 	shape3d_load_car_shapes(menu->car_ids[menu->car_index], gameconfig.game_opponentcarid);
-	for (legacy_u16 i = 0; i < CAR_ID_LENGTH; i++) {
+	for (legacy_u16 i = 0; i < FILE_CAR_ID_LENGTH; i++) {
 		car_resource_name[i + CAR_RESOURCE_ID_OFFSET] = menu->car_ids[menu->car_index][i];
 	}
 	menu->car_resource = (legacy_s8 far *)file_load_resfile(car_resource_name);
@@ -320,7 +340,7 @@ static void car_menu_load_car(struct CAR_MENU_STATE *menu)
 #ifdef RESTUNTS_SDL3
 	hires_showroom_reset_clock(&menu->hires);
 #endif
-	menu->previous_selected = CAR_MENU_NO_SELECTION;
+	menu->previous_selected = CAR_MENU_NO_BUTTON;
 	menu->previous_rect.left = 0;
 	menu->previous_rect.right = CAR_MENU_SCREEN_WIDTH;
 	menu->previous_rect.top = 0;
@@ -459,7 +479,7 @@ static void car_menu_render_preview(struct CAR_MENU_STATE *menu)
 static void car_menu_draw_selection(struct CAR_MENU_STATE *menu)
 {
 	if (menu->previous_selected != menu->selected) {
-		if (menu->previous_selected != CAR_MENU_NO_SELECTION) {
+		if (menu->previous_selected != CAR_MENU_NO_BUTTON) {
 			sprite_select_screen_compat();
 			sprite_set_target_clip_bounds(
 				carmenu_buttons[0].x1,
@@ -521,8 +541,8 @@ static legacy_s16 car_menu_activate_selection(struct CAR_MENU_STATE *menu)
 		}
 		return 0;
 	} else if (menu->selected == CAR_MENU_PREVIOUS_BUTTON) {
-		menu->car_index = menu->car_index == 0 ? (legacy_u8)(menu->car_count - 1U)
-											   : (legacy_u8)(menu->car_index - 1U);
+		menu->car_index = menu->car_index == 0 ? (car_menu_index)(menu->car_count - 1U)
+											   : (car_menu_index)(menu->car_index - 1U);
 		return 0;
 	} else if (menu->selected == CAR_MENU_TRANSMISSION_BUTTON) {
 		*menu->transmission = (legacy_s8)((legacy_u8)*menu->transmission ^ TRANSMISSION_MODE_MASK);
@@ -598,7 +618,7 @@ static void car_menu_release(struct CAR_MENU_STATE *menu, legacy_s8 *car_id)
 	}
 	mmgr_free((legacy_s8 far *)menu->selector_resource);
 	mouse_draw_opaque_check();
-	for (legacy_u16 i = 0; i < CAR_ID_LENGTH; i++) {
+	for (legacy_u16 i = 0; i < FILE_CAR_ID_LENGTH; i++) {
 		car_id[i] = menu->car_ids[menu->car_index][i];
 	}
 	idle_expired = 0;
